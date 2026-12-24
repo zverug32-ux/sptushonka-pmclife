@@ -66,3 +66,10 @@ PMC Life keeps a bounded history of the latest 500 meaningful world events. Even
 - Observed / NemesisFirstContact or NemesisContact: created when telemetry confirms the current rival was registered in the player's raid.
 
 The local read-only endpoint is GET /pmclife/world-events. The in-game World Activity view presents these records newest-first. Simulated and observed sources are not merged into a single performance statistic. The WorldEvents collection is additive to schema v7; older saves initialize it as empty.
+
+
+## Social relationship telemetry
+
+When the client reports multiple persistent PMC encounters with the same non-empty SPT group ID in one raid, the server records pairwise observed co-raid relationships. Empty and all-zero group IDs are ignored, and opposing sides are not paired. Each pair is deduplicated per raid. Observed PMC kills update directional rivalry.
+
+Off-screen squad operations also update pairwise relationships, but they increment SimulatedSharedRaids rather than ObservedSharedRaids. The aggregate SharedRaids value remains for compatibility; dashboard projections preserve legacy schema-v7 counts as observed history. Relationship events are included in the world activity feed.

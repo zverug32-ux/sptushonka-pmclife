@@ -38,3 +38,5 @@ These are domain tests. They do not replace runtime validation against an actual
 
 24. A simulated squad operation is written to persistent world activity history.
 25. World-event IDs are idempotent and history retains only the newest 500 records.
+26. Simulated co-raids increase affinity and simulated shared-raid counts without inflating observed counts.
+27. Observed co-raids and combat keep directional relationship state and source-separated counters.

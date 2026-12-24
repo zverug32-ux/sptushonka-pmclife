@@ -1,4 +1,4 @@
-# Implemented systems — PMC Life 0.12.0
+# Implemented systems — PMC Life 0.12.1
 
 ## Runtime flow
 
@@ -142,3 +142,13 @@ The client source is in `src/PMC.Life.Client`. It targets `net10.0` and uses the
 - The Overview panel shows the latest world events when available.
 - Event sources remain distinct: Simulated is off-screen world activity; Observed is a confirmed in-game telemetry record.
 - The event history is an additive schema-v7 field. Existing saves initialize an empty history and continue to load without a schema bump.
+
+
+## Persistent social relationships — server 0.12.1 / client 0.3.1
+
+- When two persistent PMC careers are observed in the same valid SPT group during a raid, PMC Life records an observed shared-raid relationship.
+- Real PMC kills strengthen rivalry and reduce affinity.
+- Off-screen simulated squad operations strengthen relationships between persistent squad members.
+- Shared raid totals retain separate observed and simulated counters. Older schema-v7 saves treat legacy shared-raid counts as observed; new simulated activity does not erase that history.
+- Relationship events appear in World Activity and the operative career dossier.
+- Co-raid matching ignores empty and all-zero SPT group identifiers and requires matching PMC sides.
