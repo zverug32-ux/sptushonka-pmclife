@@ -46,11 +46,3 @@ Press the **Pause** key to toggle the native Unity Canvas/uGUI PMC Network inter
 - **Nemesis:** the section stays hidden until the current rival is recorded in one of the player's raids. A replacement identity remains hidden until its own first in-raid contact.
 
 The client refreshes automatically while open and also has a manual Refresh action. First contact means the client observer confirmed that the Nemesis was present in the same raid; it does not claim the player visually spotted the bot.
-
-
-
-Press the **Pause** key to toggle the read-only PMC Network interface. It displays persistent population metrics, squad ranking, operative dossiers and (after first contact) the player's Nemesis dossier. Use the Refresh button to fetch updated server data; the overlay also refreshes automatically while open.
-
-## PMC Network 0.2.0
-
-The Pause key opens the native Unity Canvas/uGUI interface. The old IMGUI debug window is not used. Views include Overview, Squads, Operatives and (after first contact) Nemesis. Squad rows open a detailed roster and performance dossier. Recent operative cards open career dossiers. The Nemesis navigation item is absent until the server records the current rival's encounter AID in accepted raid telemetry.
