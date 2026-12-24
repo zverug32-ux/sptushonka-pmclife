@@ -35,6 +35,73 @@ public sealed class NemesisRulesTests
     }
 }
 
+public sealed class NemesisVisibilityRulesTests
+{
+    [Fact]
+    public void AssignedRivalIsHiddenUntilAnInRaidContactIsRecorded()
+    {
+        var world = new PmcPlayerWorldState
+        {
+            NemesisCareerId = "assigned-rival",
+            NemesisAssignedUtc = DateTimeOffset.Parse("2026-12-24T10:00:00Z"),
+        };
+
+        Assert.False(NemesisRules.HasEverBeenEncountered(world));
+        Assert.False(NemesisRules.IsCurrentRivalRevealed(world));
+    }
+
+    [Fact]
+    public void FirstContactRevealsTheCurrentRival()
+    {
+        var assigned = DateTimeOffset.Parse("2026-12-24T10:00:00Z");
+        var world = new PmcPlayerWorldState
+        {
+            NemesisCareerId = "assigned-rival",
+            NemesisAssignedUtc = assigned,
+            NemesisEncounters = 1,
+            LastNemesisEncounterUtc = assigned.AddMinutes(2),
+            CurrentNemesisRevealed = true,
+        };
+
+        Assert.True(NemesisRules.HasEverBeenEncountered(world));
+        Assert.True(NemesisRules.IsCurrentRivalRevealed(world));
+    }
+
+    [Fact]
+    public void ReplacementRemainsHiddenUntilItsOwnFirstContact()
+    {
+        var previousContact = DateTimeOffset.Parse("2026-12-20T10:00:00Z");
+        var replacementAssigned = previousContact.AddDays(4);
+        var world = new PmcPlayerWorldState
+        {
+            NemesisCareerId = "replacement-rival",
+            NemesisEncounters = 3,
+            LastNemesisEncounterUtc = previousContact,
+            NemesisAssignedUtc = replacementAssigned,
+            CurrentNemesisRevealed = false,
+        };
+
+        Assert.True(NemesisRules.HasEverBeenEncountered(world));
+        Assert.False(NemesisRules.IsCurrentRivalRevealed(world));
+    }
+
+    [Fact]
+    public void ExistingSaveRetainsPreviouslyRevealedCurrentRival()
+    {
+        var assigned = DateTimeOffset.Parse("2026-12-20T10:00:00Z");
+        var world = new PmcPlayerWorldState
+        {
+            NemesisCareerId = "legacy-rival",
+            NemesisEncounters = 2,
+            NemesisAssignedUtc = assigned,
+            LastNemesisEncounterUtc = assigned.AddHours(1),
+            CurrentNemesisRevealed = false,
+        };
+
+        Assert.True(NemesisRules.IsCurrentRivalRevealed(world));
+    }
+}
+
 public sealed class SquadRankingEngineTests
 {
     [Fact]

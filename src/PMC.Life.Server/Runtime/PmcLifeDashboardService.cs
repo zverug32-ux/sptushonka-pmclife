@@ -113,22 +113,38 @@ public sealed class PmcLifeDashboardService
             if (!state.PlayerWorlds.TryGetValue(playerProfileId, out var world))
                 return new PmcLifeNemesisSummary { Status = "Awaiting player activity" };
 
-            state.Careers.TryGetValue(world.NemesisCareerId, out var current);
+            state.Careers.TryGetValue(world.NemesisCareerId, out var assigned);
+            bool currentRevealed = assigned is not null && NemesisRules.IsCurrentRivalRevealed(world);
+            bool hasEncountered = NemesisRules.HasEverBeenEncountered(world);
+            var current = currentRevealed ? assigned : null;
+
             DateTimeOffset eligible = world.NextSpawnCheckUtc > world.NemesisCooldownUntilUtc
                 ? world.NextSpawnCheckUtc
                 : world.NemesisCooldownUntilUtc;
+            DateTimeOffset? firstContact = world.NemesisFirstContactUtc > DateTimeOffset.UnixEpoch
+                ? world.NemesisFirstContactUtc
+                : hasEncountered && world.LastNemesisEncounterUtc > DateTimeOffset.UnixEpoch
+                    ? world.LastNemesisEncounterUtc
+                    : null;
 
-            return new PmcLifeNemesisSummary
-            {
-                Status = current is not null
-                    ? "Active"
+            string status = current is not null
+                ? "Active"
+                : assigned is not null
+                    ? hasEncountered ? "Replacement awaiting contact" : "Awaiting first contact"
                     : world.NemesisDefeatedByPlayer
                         ? "Defeated — replacement pending"
                         : !string.IsNullOrWhiteSpace(world.LastNemesisOutcome)
                             ? "Rival lost — replacement pending"
                             : world.PlayerLevel < 10
                                 ? "Locked until level 10"
-                                : "Not yet identified",
+                                : "Not yet identified";
+
+            return new PmcLifeNemesisSummary
+            {
+                Status = status,
+                HasEncounteredNemesis = hasEncountered,
+                CurrentNemesisRevealed = currentRevealed,
+                FirstContactUtc = firstContact,
                 PlayerLevel = world.PlayerLevel,
                 PlayerHeat = Math.Round(world.PlayerHeat, 1),
                 CurrentNemesisCareerId = current?.Id ?? string.Empty,
@@ -142,10 +158,17 @@ public sealed class PmcLifeDashboardService
                 NemesisKillsOfPlayer = world.NemesisKillsOfPlayer,
                 NemesisDeathsByPlayer = world.NemesisDeathsByPlayer,
                 NextSpawnEligibleUtc = eligible > DateTimeOffset.UnixEpoch ? eligible : null,
-                History = world.History.OrderByDescending(item => item.OccurredUtc).Take(20).ToList(),
+                History = world.History
+                    .Where(item => currentRevealed || string.IsNullOrWhiteSpace(world.NemesisCareerId)
+                        || item.CareerId != world.NemesisCareerId)
+                    .OrderByDescending(item => item.OccurredUtc)
+                    .Take(20)
+                    .ToList(),
             };
         }
     }
+
+
 
     public PmcLifeCareerDetail? GetCareer(string careerId)
     {

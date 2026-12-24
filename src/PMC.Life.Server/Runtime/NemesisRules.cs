@@ -1,3 +1,5 @@
+using PMC.Life.Server.Models;
+
 namespace PMC.Life.Server.Runtime;
 
 /// <summary>
@@ -20,4 +22,13 @@ public static class NemesisRules
         double notoriety = Math.Clamp(playerHeat, 0, 100) * 0.0003;
         return Math.Clamp(0.025 + progression + notoriety, 0, 0.15);
     }
+
+    public static bool HasEverBeenEncountered(PmcPlayerWorldState world) =>
+        world.NemesisEncounters > 0;
+
+    public static bool IsCurrentRivalRevealed(PmcPlayerWorldState world) =>
+        world.CurrentNemesisRevealed
+        || (world.NemesisEncounters > 0
+            && world.LastNemesisEncounterUtc > DateTimeOffset.UnixEpoch
+            && world.LastNemesisEncounterUtc >= world.NemesisAssignedUtc);
 }

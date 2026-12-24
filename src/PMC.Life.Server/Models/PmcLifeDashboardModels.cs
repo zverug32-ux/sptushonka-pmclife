@@ -83,6 +83,9 @@ public sealed class PmcLifeSquadRanking
 public sealed class PmcLifeNemesisSummary
 {
     public string Status { get; set; } = string.Empty;
+    public bool HasEncounteredNemesis { get; set; }
+    public bool CurrentNemesisRevealed { get; set; }
+    public DateTimeOffset? FirstContactUtc { get; set; }
     public int PlayerLevel { get; set; }
     public double PlayerHeat { get; set; }
     public string CurrentNemesisCareerId { get; set; } = string.Empty;

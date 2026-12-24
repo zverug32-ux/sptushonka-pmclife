@@ -93,6 +93,7 @@ public sealed class NemesisService
                 {
                     world.NemesisCareerId = string.Empty;
                     world.NemesisSide = string.Empty;
+                    world.CurrentNemesisRevealed = false;
                     stateChanged = true;
                     return null;
                 }
@@ -130,15 +131,8 @@ public sealed class NemesisService
                 world.NemesisCareerId = currentNemesis.Id;
                 world.NemesisSide = currentNemesis.Side;
                 world.NemesisAssignedUtc = now;
+                world.CurrentNemesisRevealed = false;
                 world.NemesisDefeatedByPlayer = false;
-                AddHistory(world, new PmcNemesisHistoryEntry
-                {
-                    CareerId = currentNemesis.Id,
-                    Nickname = currentNemesis.Nickname,
-                    Event = "Identified",
-                    Outcome = "New personal rival assigned",
-                    OccurredUtc = now,
-                });
             }
 
             world.NemesisSpawnCount++;
@@ -154,6 +148,35 @@ public sealed class NemesisService
         {
             return _repository.State.PlayerWorlds.TryGetValue(playerProfileId, out var world)
                 && world.NemesisCareerId == careerId;
+        }
+    }
+
+    /// <summary>
+    /// Records that the current rival was present in the player's raid and observed by the
+    /// client telemetry bridge. This is a same-raid encounter, not a visual line-of-sight claim.
+    /// </summary>
+    public bool RecordContact(
+        string playerProfileId,
+        string raidId,
+        string careerId,
+        string nickname,
+        DateTimeOffset occurredUtc
+    )
+    {
+        if (!MongoId.IsValidMongoId(playerProfileId)
+            || !Guid.TryParseExact(raidId, "N", out _)
+            || string.IsNullOrWhiteSpace(careerId))
+            return false;
+
+        lock (_repository.SyncRoot)
+        {
+            var state = _repository.State;
+            if (!state.PlayerWorlds.TryGetValue(playerProfileId, out var world)
+                || world.NemesisCareerId != careerId
+                || !state.Careers.TryGetValue(careerId, out var career))
+                return false;
+
+            return RecordContactLocked(state, world, career, raidId, occurredUtc);
         }
     }
 
@@ -188,8 +211,8 @@ public sealed class NemesisService
             if (!state.Careers.TryGetValue(careerId, out var career))
                 return false;
 
-            world.NemesisEncounters++;
-            world.LastNemesisEncounterUtc = occurredUtc;
+            // Fallback for older clients that only send a final raid snapshot.
+            RecordContactLocked(state, world, career, raidId, occurredUtc);
             if (killedPlayer)
             {
                 world.NemesisKillsOfPlayer++;
@@ -207,6 +230,7 @@ public sealed class NemesisService
                 world.LastNemesisOutcome = killedByPlayer ? "Defeated by player" : "Killed during raid";
                 world.NemesisCareerId = string.Empty;
                 world.NemesisSide = string.Empty;
+                world.CurrentNemesisRevealed = false;
                 world.NemesisCooldownUntilUtc = occurredUtc.AddDays(killedByPlayer ? 3 : 7);
                 world.NemesisDeathsByPlayer += killedByPlayer ? 1 : 0;
                 world.PlayerHeat = Math.Clamp(world.PlayerHeat + (killedByPlayer ? 10 : 3), 0, 100);
@@ -244,6 +268,55 @@ public sealed class NemesisService
             world.UpdatedUtc = occurredUtc;
             return true;
         }
+    }
+
+    private static bool RecordContactLocked(
+        PopulationState state,
+        PmcPlayerWorldState world,
+        PmcCareer career,
+        string raidId,
+        DateTimeOffset occurredUtc
+    )
+    {
+        string eventId = $"{raidId}:nemesis-contact:{career.Id}";
+        if (state.EventLedger.ContainsKey(eventId))
+            return false;
+
+        bool firstContactForRival = !NemesisRules.IsCurrentRivalRevealed(world);
+        world.CurrentNemesisRevealed = true;
+        world.NemesisEncounters++;
+        world.LastNemesisEncounterUtc = occurredUtc;
+        if (world.NemesisFirstContactUtc <= DateTimeOffset.UnixEpoch)
+            world.NemesisFirstContactUtc = occurredUtc;
+
+        string eventName = firstContactForRival ? "First Contact" : "Encounter";
+        string outcome = firstContactForRival
+            ? "First in-raid contact confirmed"
+            : "Rival encountered in raid";
+
+        AddHistory(world, new PmcNemesisHistoryEntry
+        {
+            CareerId = career.Id,
+            Nickname = career.Nickname,
+            RaidId = raidId,
+            Event = eventName,
+            Outcome = outcome,
+            OccurredUtc = occurredUtc,
+        });
+
+        state.EventLedger[eventId] = new PmcRaidEvent
+        {
+            EventId = eventId,
+            RaidId = raidId,
+            EventType = firstContactForRival ? "NemesisFirstContact" : "NemesisContact",
+            CareerId = career.Id,
+            OccurredUtc = occurredUtc,
+            Outcome = outcome,
+        };
+
+        TrimEventLedger(state.EventLedger);
+        world.UpdatedUtc = occurredUtc;
+        return true;
     }
 
     private static void AddHistory(PmcPlayerWorldState world, PmcNemesisHistoryEntry entry)

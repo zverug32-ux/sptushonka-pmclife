@@ -12,6 +12,7 @@ public sealed class PmcPlayerWorldState
     public double PlayerHeat { get; set; }
     public string NemesisCareerId { get; set; } = string.Empty;
     public string NemesisSide { get; set; } = string.Empty;
+    public bool CurrentNemesisRevealed { get; set; }
     public string LastNemesisCareerId { get; set; } = string.Empty;
     public string LastNemesisNickname { get; set; } = string.Empty;
     public string LastNemesisOutcome { get; set; } = string.Empty;
@@ -24,6 +25,7 @@ public sealed class PmcPlayerWorldState
     public DateTimeOffset NemesisAssignedUtc { get; set; } = DateTimeOffset.UnixEpoch;
     public DateTimeOffset LastNemesisSpawnUtc { get; set; } = DateTimeOffset.UnixEpoch;
     public DateTimeOffset LastNemesisEncounterUtc { get; set; } = DateTimeOffset.UnixEpoch;
+    public DateTimeOffset NemesisFirstContactUtc { get; set; } = DateTimeOffset.UnixEpoch;
     public DateTimeOffset LastSpawnCheckUtc { get; set; } = DateTimeOffset.UnixEpoch;
     public DateTimeOffset NextSpawnCheckUtc { get; set; } = DateTimeOffset.UnixEpoch;
     public DateTimeOffset NemesisCooldownUntilUtc { get; set; } = DateTimeOffset.UnixEpoch;

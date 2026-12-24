@@ -67,6 +67,7 @@ public sealed class PmcRaidActivityService
         var pendingOutcomes = new List<PmcRaidOutcomeReport>();
         var pendingEncounterSaves = new Dictionary<int, PmcEncounter>();
         var pendingKills = new HashSet<(string EventId, string AttackerCareerId, string VictimCareerId)>();
+        var pendingNemesisContacts = new List<(string CareerId, string Nickname)>();
         var pendingNemesisOutcomes = new List<(string CareerId, string Nickname, string Outcome, bool KilledByPlayer, bool KilledPlayer, DateTimeOffset OccurredUtc)>();
         string session = sessionId.ToString();
         bool playerWorldChanged = _nemesisService.RecordPlayerProgress(session, request.PlayerLevel, request.PlayerSide);
@@ -110,6 +111,12 @@ public sealed class PmcRaidActivityService
                 encounter.LastReportedNearExtract |= bot.NearExtract;
                 encounter.LastReportedLootValue = Math.Max(encounter.LastReportedLootValue, bot.LootValue);
                 pendingEncounterSaves[encounter.AccountId] = encounter;
+
+                if (encounter.IsNemesis
+                    && _repository.State.Careers.TryGetValue(encounter.CareerId, out var encounteredNemesis))
+                {
+                    pendingNemesisContacts.Add((encounter.CareerId, encounteredNemesis.Nickname));
+                }
 
                 // Unregister/despawn is not a final outcome. A PMC can be removed from the
                 // active world before the raid ends; only death, confirmed extraction, or the
@@ -188,6 +195,19 @@ public sealed class PmcRaidActivityService
                 pendingOutcomes.Add(outcome);
         }
 
+        foreach (var contact in pendingNemesisContacts
+            .GroupBy(item => item.CareerId, StringComparer.Ordinal)
+            .Select(group => group.First()))
+        {
+            playerWorldChanged |= _nemesisService.RecordContact(
+                session,
+                request.RaidId,
+                contact.CareerId,
+                contact.Nickname,
+                DateTimeOffset.UtcNow
+            );
+        }
+
         foreach (var nemesisOutcome in pendingNemesisOutcomes)
         {
             playerWorldChanged |= _nemesisService.RecordEncounter(
@@ -237,6 +257,8 @@ public sealed class PmcRaidActivityService
             try
             {
                 response.OutcomesApplied = _outcomes.ApplyBatch(pendingOutcomes);
+                if (response.OutcomesApplied == 0 && playerWorldChanged)
+                    _repository.SaveAsync(CancellationToken.None).GetAwaiter().GetResult();
             }
             catch (Exception ex)
             {
