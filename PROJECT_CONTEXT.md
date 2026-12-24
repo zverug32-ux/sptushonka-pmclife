@@ -150,7 +150,7 @@ Do not lock in exact classes, interfaces, database technology, or patch points u
 - Native PMC profile search exposes only spawned careers with complete customization ObjectIds. Profile views recover missing appearance IDs from the latest encounter snapshot and fall through to SPT if any required ID is still unavailable, rather than sending invalid values to the client.
 - Seven automated domain tests run in CI before packaging.
 
-**Server build/test status:** PMC Life 0.10.2 passed GitHub Actions run #51643726024: Release build succeeded, all 7 domain tests passed, and the installable server ZIP including dashboard assets was uploaded. [Run #51643726024](https://github.com/zverug32-ux/sptushonka-pmclife/actions/runs/51643726024).
+**Server build/test status:** PMC Life 0.10.2 is merged into `main` (PR #1, merge commit `a19831f`). The main-branch GitHub Actions run #51644601306 passed: Release build succeeded, all 7 domain tests passed, and the installable server ZIP including dashboard assets was uploaded. [Run #51644601306](https://github.com/zverug32-ux/sptushonka-pmclife/actions/runs/51644601306).
 
 **Client build status:** client source is not compiled by GitHub Actions because the runner has no SPT game assemblies. It must be built locally with `scripts/build-client.ps1` against the user's SPT 5.0 installation. Its runtime behaviour has not been verified.
 
@@ -173,7 +173,7 @@ When continuing this project:
 
 1. Read this file, `docs/PBT_SOURCE_AUDIT.md`, `docs/SPT_5_COMPATIBILITY.md`, `docs/IDENTITY_MODEL.md`, and `docs/BUILD_AND_INSTALL.md` first.
 2. Inspect the current GitHub branch and latest commits; do not assume the documented state is still current.
-3. Continue in `zverug32-ux/sptushonka-pmclife`; never use the Radar repository for PMC Life.
+3. Continue in `zverug32-ux/sptushonka-pmclife` on the `main` branch; never use the Radar repository for PMC Life.
 4. Use the original PBT repository as a reference only and verify licensing before copying code.
 5. Keep confirmed facts, proposals and unresolved questions clearly separated.
 6. Update this file after important architectural decisions, completed milestones, API discoveries or blockers.
