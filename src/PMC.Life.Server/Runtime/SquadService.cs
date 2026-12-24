@@ -15,7 +15,7 @@ public sealed class SquadService
 {
     private static readonly string[] SquadNames =
     [
-        "Grey Wolves", "Northstar", "Black Tide", "Iron Ward",
+        "Grey Wolves", "Northstar", "Blue Ridge", "Iron Ward",
         "Raven Cell", "Dustline", "Silent Company", "Cold Echo",
         "Stone Vipers", "Night Relay", "Redoubt", "Long Watch"
     ];
@@ -34,8 +34,18 @@ public sealed class SquadService
         lock (_repository.SyncRoot)
         {
             var state = _repository.State;
-            foreach (var squad in state.Squads.Values.ToArray())
+            var usedSquadNames = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            foreach (var squad in state.Squads.Values.OrderBy(item => item.CreatedUtc).ThenBy(item => item.Id).ToArray())
             {
+                if (string.IsNullOrWhiteSpace(squad.Name) || !usedSquadNames.Add(squad.Name))
+                {
+                    squad.Name = PickSquadName(squad.Id);
+                    while (!usedSquadNames.Add(squad.Name))
+                    {
+                        squad.Name += "X";
+                    }
+                    changes++;
+                }
                 squad.MemberCareerIds = squad.MemberCareerIds
                     .Where(id => state.Careers.TryGetValue(id, out var career) && !career.Retired && career.Side == squad.Side)
                     .Distinct(StringComparer.Ordinal)
@@ -308,7 +318,7 @@ public sealed class SquadService
 
     private static string RoleFor(string archetype) => archetype switch
     {
-        "Veteran" => "Leader",
+        "Veteran" => "Veteran",
         "Aggressive" => "Assault",
         "Survivor" => "Support",
         "Rookie" => "Scout",
@@ -318,7 +328,9 @@ public sealed class SquadService
     private static string PickSquadName(string seed)
     {
         int index = (int)(StableRoll(seed + ":name") * SquadNames.Length);
-        return SquadNames[Math.Min(index, SquadNames.Length - 1)];
+        string baseName = SquadNames[Math.Min(index, SquadNames.Length - 1)];
+        string suffix = seed.Length >= 6 ? seed[..6].ToUpperInvariant() : seed.ToUpperInvariant();
+        return $"{baseName} {suffix}";
     }
 
     private static double StableRoll(string seed)
