@@ -151,6 +151,28 @@ public static class WorldSimulationEngine
 
             squad.Reputation = Math.Clamp(squad.Reputation + kills * 0.2, -100, 100);
             squad.LastActiveUtc = day.AddDays(1);
+
+            var leader = state.Careers.TryGetValue(squad.LeaderCareerId, out var leaderCareer)
+                ? leaderCareer
+                : members[0];
+            string outcome = survived ? "Survived" : "Losses";
+            PmcWorldEventRules.Record(state, new PmcWorldEvent
+            {
+                Id = $"sim-squad:{squad.Id}:{dayKey}",
+                EventType = "SquadOperation",
+                Source = "Simulated",
+                RaidId = "SIM-" + dayKey,
+                CareerId = leader.Id,
+                CareerNickname = leader.Nickname,
+                SquadId = squad.Id,
+                SquadName = squad.Name,
+                Side = squad.Side,
+                Title = survived ? $"{squad.Name} completed an operation" : $"{squad.Name} suffered losses",
+                Description = $"{members.Count} operatives deployed · {kills} PMC kills · {outcome}",
+                Outcome = outcome,
+                KillCount = kills,
+                OccurredUtc = day.AddDays(1),
+            });
         }
     }
 

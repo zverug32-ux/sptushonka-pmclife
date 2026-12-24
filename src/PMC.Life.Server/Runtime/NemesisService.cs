@@ -314,6 +314,21 @@ public sealed class NemesisService
             Outcome = outcome,
         };
 
+        PmcWorldEventRules.Record(state, new PmcWorldEvent
+        {
+            Id = eventId,
+            EventType = firstContactForRival ? "NemesisFirstContact" : "NemesisContact",
+            Source = "Observed",
+            RaidId = raidId,
+            CareerId = career.Id,
+            CareerNickname = career.Nickname,
+            Side = career.Side,
+            Title = firstContactForRival ? "Personal rival encountered" : "Personal rival contact renewed",
+            Description = $"{career.Nickname} was registered in the same raid as the player.",
+            Outcome = outcome,
+            OccurredUtc = occurredUtc,
+        });
+
         TrimEventLedger(state.EventLedger);
         world.UpdatedUtc = occurredUtc;
         return true;

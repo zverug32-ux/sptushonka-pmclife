@@ -19,4 +19,5 @@ public sealed class PopulationState
     public Dictionary<string, PmcRelationship> Relationships { get; set; } = new(StringComparer.Ordinal);
     public Dictionary<string, PmcSquad> Squads { get; set; } = new(StringComparer.Ordinal);
     public Dictionary<string, PmcPlayerWorldState> PlayerWorlds { get; set; } = new(StringComparer.Ordinal);
+    public List<PmcWorldEvent> WorldEvents { get; set; } = [];
 }

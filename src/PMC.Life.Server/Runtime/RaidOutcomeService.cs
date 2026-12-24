@@ -115,6 +115,33 @@ public sealed class RaidOutcomeService
                     Outcome = report.Outcome,
                 });
 
+                state.Squads.TryGetValue(career.SquadId, out var observedSquad);
+                string outcomeTitle = report.Outcome switch
+                {
+                    "Survived" => $"{career.Nickname} returned from a raid",
+                    "Died" => $"{career.Nickname} was lost in a raid",
+                    "RunThrough" => $"{career.Nickname} completed a run-through",
+                    "Left" => $"{career.Nickname} left a raid",
+                    _ => $"{career.Nickname} was last seen in a raid",
+                };
+                PmcWorldEventRules.Record(state, new PmcWorldEvent
+                {
+                    Id = "observed-raid:" + report.EventId,
+                    EventType = "RaidOutcome",
+                    Source = "Observed",
+                    RaidId = report.RaidId,
+                    CareerId = career.Id,
+                    CareerNickname = career.Nickname,
+                    SquadId = career.SquadId,
+                    SquadName = observedSquad?.Name ?? string.Empty,
+                    Side = career.Side,
+                    Title = outcomeTitle,
+                    Description = $"{report.PmcKills} PMC kills · {report.ScavKills} SCAV kills · {report.ActiveSeconds}s active",
+                    Outcome = report.Outcome,
+                    KillCount = report.PmcKills,
+                    OccurredUtc = report.OccurredUtc,
+                });
+
                 encountersToPersist[encounter.AccountId] = encounter;
                 applied++;
             }
