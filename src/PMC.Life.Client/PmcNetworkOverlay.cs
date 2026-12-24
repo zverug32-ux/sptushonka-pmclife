@@ -204,6 +204,10 @@ public sealed class PmcNetworkOverlay : MonoBehaviour
     private string _squadSearch = string.Empty;
     private int _squadOffset;
     private bool _pendingSquadSearchRender;
+    private string _worldEventSearch = string.Empty;
+    private int _worldEventOffset;
+    private string _worldEventSourceFilter = "ALL";
+    private bool _pendingWorldActivityRender;
     private string _selectedSquadId = string.Empty;
     private string _error = string.Empty;
     private NetworkTab _tab;
@@ -236,9 +240,10 @@ public sealed class PmcNetworkOverlay : MonoBehaviour
         if (Input.GetKeyDown(KeyCode.Pause))
             SetOpen(!_open);
 
-        if (_open && _pendingSquadSearchRender)
+        if (_open && (_pendingSquadSearchRender || _pendingWorldActivityRender))
         {
             _pendingSquadSearchRender = false;
+            _pendingWorldActivityRender = false;
             RenderPage();
         }
 
@@ -625,18 +630,46 @@ public sealed class PmcNetworkOverlay : MonoBehaviour
         MetricCard("ACTIVE SQUADS", Number(_overview.SquadCount), "CURRENT NETWORK", 1014, 76, 316, Bear);
 
         var timeline = CreatePanel(_pageRoot!, "World Activity Timeline", 0, 204, 850, 528, PanelRaised);
-        PanelHeading(timeline, "EVENT TIMELINE", "MOST RECENT WORLD RECORDS  /  NEWEST FIRST", 16);
-        if (_worldEvents.Length == 0)
+        var filteredEvents = _worldEvents
+            .Where(item => _worldEventSourceFilter == "ALL"
+                || item.Source.Equals(_worldEventSourceFilter, StringComparison.OrdinalIgnoreCase))
+            .Where(item =>
+            {
+                if (string.IsNullOrWhiteSpace(_worldEventSearch))
+                    return true;
+
+                string term = _worldEventSearch.Trim();
+                return item.Title.Contains(term, StringComparison.OrdinalIgnoreCase)
+                    || item.Description.Contains(term, StringComparison.OrdinalIgnoreCase)
+                    || item.SquadName.Contains(term, StringComparison.OrdinalIgnoreCase)
+                    || item.CareerNickname.Contains(term, StringComparison.OrdinalIgnoreCase)
+                    || item.EventType.Contains(term, StringComparison.OrdinalIgnoreCase)
+                    || item.Side.Contains(term, StringComparison.OrdinalIgnoreCase);
+            })
+            .ToArray();
+
+        if (_worldEventOffset >= filteredEvents.Length)
+            _worldEventOffset = Math.Max(0, ((filteredEvents.Length - 1) / 7) * 7);
+
+        PanelHeading(timeline, "EVENT TIMELINE", $"{filteredEvents.Length:N0} MATCHING EVENTS  /  NEWEST FIRST", 15);
+        CreateSearchInput(timeline, "World Event Search", "SEARCH EVENT / SQUAD / OPERATIVE", 278, 14, 270, 32, _worldEventSearch, SearchWorldEvents);
+        CreateButton(timeline, "Clear World Event Search", "CLEAR", 556, 14, 66, 32, () => SearchWorldEvents(string.Empty), false);
+        CreateButton(timeline, "World Events All", "ALL", 632, 14, 58, 32, () => SetWorldEventFilter("ALL"), _worldEventSourceFilter == "ALL");
+        CreateButton(timeline, "World Events Observed", "OBS", 696, 14, 62, 32, () => SetWorldEventFilter("OBSERVED"), _worldEventSourceFilter == "OBSERVED");
+        CreateButton(timeline, "World Events Simulated", "SIM", 764, 14, 66, 32, () => SetWorldEventFilter("SIMULATED"), _worldEventSourceFilter == "SIMULATED");
+
+        var pageEvents = filteredEvents.Skip(_worldEventOffset).Take(7).ToArray();
+        if (filteredEvents.Length == 0)
         {
-            EmptyState(timeline, "NO WORLD EVENTS RECORDED",
-                "Squad operations appear here as the off-screen simulation advances. Observed raid outcomes are added after telemetry is accepted.",
+            EmptyState(timeline, "NO MATCHING WORLD EVENTS",
+                "Try another search or switch between observed and simulated records.",
                 40, 100, 770, 280);
         }
         else
         {
-            for (int i = 0; i < _worldEvents.Length && i < 8; i++)
+            for (int i = 0; i < pageEvents.Length; i++)
             {
-                var item = _worldEvents[i];
+                var item = pageEvents[i];
                 float y = 66 + i * 56;
                 var row = CreatePanel(timeline, "World Event " + i, 16, y, 818, 50, PanelSoft, false);
                 Color sourceColor = EventSourceColor(item.Source);
@@ -646,6 +679,28 @@ public sealed class PmcNetworkOverlay : MonoBehaviour
                 CreateText(row, "Event Time", FormatLastSeen(item.OccurredUtc), 7, TextMuted, 652, 14, 154, 18, false, TextAlignmentOptions.MidlineRight);
             }
         }
+
+        int first = pageEvents.Length == 0 ? 0 : _worldEventOffset + 1;
+        int last = pageEvents.Length == 0 ? 0 : _worldEventOffset + pageEvents.Length;
+        CreateText(timeline, "World Event Page", $"{first:N0}-{last:N0}  /  {filteredEvents.Length:N0}", 8, TextMuted, 310, 490, 220, 20, false, TextAlignmentOptions.Center);
+        var previousEventsButton = CreateButton(timeline, "World Events Previous", "←  PREVIOUS", 18, 482, 140, 30, () =>
+        {
+            if (_worldEventOffset >= 7)
+            {
+                _worldEventOffset -= 7;
+                RenderPage();
+            }
+        }, false);
+        previousEventsButton.interactable = _worldEventOffset >= 7;
+        var nextEventsButton = CreateButton(timeline, "World Events Next", "NEXT  →", 692, 482, 140, 30, () =>
+        {
+            if (_worldEventOffset + 7 < filteredEvents.Length)
+            {
+                _worldEventOffset += 7;
+                RenderPage();
+            }
+        }, false);
+        nextEventsButton.interactable = _worldEventOffset + 7 < filteredEvents.Length;
 
         var intelligence = CreatePanel(_pageRoot!, "World Activity Intelligence", 870, 204, 464, 528, PanelRaised);
         PanelHeading(intelligence, "WORLD INTELLIGENCE", "EVENT SOURCE BREAKDOWN", 15);
@@ -663,6 +718,20 @@ public sealed class PmcNetworkOverlay : MonoBehaviour
         CreateText(intelligence, "World Activity Note",
             "SIMULATED records describe off-screen operations. OBSERVED records come from accepted in-game telemetry. The two sources are never merged into one performance statistic.",
             9, TextMuted, 20, 350, 420, 104, false);
+    }
+
+    private void SearchWorldEvents(string value)
+    {
+        _worldEventSearch = value?.Trim() ?? string.Empty;
+        _worldEventOffset = 0;
+        _pendingWorldActivityRender = true;
+    }
+
+    private void SetWorldEventFilter(string source)
+    {
+        _worldEventSourceFilter = source;
+        _worldEventOffset = 0;
+        _pendingWorldActivityRender = true;
     }
 
     private static Color EventSourceColor(string source) =>
