@@ -16,6 +16,7 @@ public sealed class PopulationRepository : IDisposable
 
     private readonly ModHelper _modHelper;
     private readonly SemaphoreSlim _saveGate = new(1, 1);
+    internal object SyncRoot { get; } = new();
     private string? _populationPath;
     private FileStream? _ownershipLock;
 
@@ -78,7 +79,12 @@ public sealed class PopulationRepository : IDisposable
 
         try
         {
-            State.UpdatedUtc = DateTimeOffset.UtcNow;
+            byte[] snapshot;
+            lock (SyncRoot)
+            {
+                State.UpdatedUtc = DateTimeOffset.UtcNow;
+                snapshot = JsonSerializer.SerializeToUtf8Bytes(State, JsonOptions);
+            }
 
             await using (var stream = new FileStream(
                 temporaryPath,
@@ -88,7 +94,7 @@ public sealed class PopulationRepository : IDisposable
                 bufferSize: 16 * 1024,
                 options: FileOptions.Asynchronous | FileOptions.WriteThrough))
             {
-                await JsonSerializer.SerializeAsync(stream, State, JsonOptions, cancellationToken);
+                await stream.WriteAsync(snapshot, cancellationToken);
                 await stream.FlushAsync(cancellationToken);
             }
 
@@ -109,6 +115,5 @@ public sealed class PopulationRepository : IDisposable
     {
         _ownershipLock?.Dispose();
         _ownershipLock = null;
-        _saveGate.Dispose();
     }
 }
