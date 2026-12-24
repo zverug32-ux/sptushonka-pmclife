@@ -11,7 +11,7 @@ The workflow:
 
 ## Download the latest package
 
-Open the [Actions workflow runs](https://github.com/zverug32-ux/sptushonka-pmclife/actions/workflows/build.yml), select a successful run, and download the `PMC-Life-0.1.1` artifact.
+Open the [Actions workflow runs](https://github.com/zverug32-ux/sptushonka-pmclife/actions/workflows/build.yml), select a successful run, and download the `PMC-Life-0.1.2` artifact.
 
 Artifacts are temporary CI outputs and expire after 7 days. They are not GitHub Releases.
 
@@ -24,10 +24,10 @@ Artifacts are temporary CI outputs and expire after 7 days. They are not GitHub 
 5. Check the server log for the BotCallsigns name import messages and `[PMC Life]` initialization.
 6. Enter a raid and inspect the server log for the first generated PMC observations.
 
-PMC Life's metadata requires BotCallsigns GUID `com.harmonyzt.botcallsigns` version `>=3.0.0 <4.0.0`. PMC Life loads its name bridge after BotCallsigns and copies the resulting USEC/BEAR lists into SPT 5.0's PMC-specific name pools.
+PMC Life requires BotCallsigns GUID `com.harmonyzt.botcallsigns` version `>=3.0.0 <4.0.0`. It imports the dependency's lists into SPT's PMC pools, then seeds one persistent career for every unique faction + callsign.
 
 ## Prototype warning
 
 A successful CI build proves compilation against the SPT 5.0.0 package set; it does not prove runtime compatibility in every SPT installation.
 
-BotCallsigns and SPT's unique-name cache reduce name collisions, but the current identity key is still faction + source nickname. A collision across raids can still resolve to one career. Back up data before testing and do not treat this build as a production release.
+SPT's unique-name cache prevents same-name PMC spawns within a raid for its configured PMC roles. The cache is reset for a new raid; PMC Life deliberately maps a reused faction + callsign to the same career. Same-raid duplicate names caused by another mod bypassing SPT's cache remain ambiguous. Back up data before testing and do not treat this build as a production release.
