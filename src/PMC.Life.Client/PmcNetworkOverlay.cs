@@ -157,6 +157,7 @@ public sealed class PmcNetworkOverlay : MonoBehaviour
 
     private GameObject? _canvasObject;
     private GameObject? _windowObject;
+    private GameObject? _ownedEventSystem;
     private RectTransform? _pageRoot;
     private TextMeshProUGUI? _headerStatus;
     private OverviewDto _overview = new();
@@ -204,6 +205,8 @@ public sealed class PmcNetworkOverlay : MonoBehaviour
         RestoreCursor();
         if (_canvasObject != null)
             Destroy(_canvasObject);
+        if (_ownedEventSystem != null)
+            Destroy(_ownedEventSystem);
     }
 
     private void BuildInterface()
@@ -250,7 +253,6 @@ public sealed class PmcNetworkOverlay : MonoBehaviour
         _pageRoot = CreateRect(window, "Page Content");
         Stretch(_pageRoot, 244, 24, 24, 106);
 
-        EnsureEventSystem();
         SelectTab(NetworkTab.Overview);
     }
 
@@ -321,13 +323,13 @@ public sealed class PmcNetworkOverlay : MonoBehaviour
 
     private void EnsureEventSystem()
     {
-        if (EventSystem.current != null) return;
+        if (EventSystem.current != null || _ownedEventSystem != null) return;
 
-        var eventSystem = new GameObject("PMC Life Event System");
-        eventSystem.AddComponent<EventSystem>();
-        eventSystem.AddComponent<StandaloneInputModule>();
-        DontDestroyOnLoad(eventSystem);
-        Plugin.Trace("No EventSystem was active; created a fallback UI event system.");
+        _ownedEventSystem = new GameObject("PMC Life Event System");
+        _ownedEventSystem.AddComponent<EventSystem>();
+        _ownedEventSystem.AddComponent<StandaloneInputModule>();
+        DontDestroyOnLoad(_ownedEventSystem);
+        Plugin.Trace("No EventSystem was active when the interface opened; created a fallback UI event system.");
     }
 
     private void SetOpen(bool open)
@@ -341,6 +343,7 @@ public sealed class PmcNetworkOverlay : MonoBehaviour
 
         if (open)
         {
+            EnsureEventSystem();
             _previousCursorVisible = Cursor.visible;
             _previousCursorLock = Cursor.lockState;
             _cursorStateSaved = true;
