@@ -147,7 +147,7 @@ Do not lock in exact classes, interfaces, database technology, or patch points u
 - Optional BepInEx client observer source in `src/PMC.Life.Client`, plus `scripts/build-client.ps1`. It tracks PMC spawns, active time, deaths, PMC/scav kills and kill links; extraction status is used only if exposed by the client profile. Exact SPT XP/loot is not yet captured.
 - Bundled read-only `wwwroot` dashboard with population search and career detail views, including actual squad member rosters.
 - Dashboard browser API uses GET path routes and `responsecompressed: 0`; SPT 5 shuffles every POST/PUT body before routing, so plain browser JSON POST requests are not compatible even with `requestcompressed: 0`.
-- Native PMC profile views validate customization ObjectIds, recover missing values from the latest encounter snapshot where possible, and send null rather than empty strings for unavailable appearance IDs.
+- Native PMC profile search exposes only spawned careers with complete customization ObjectIds. Profile views recover missing appearance IDs from the latest encounter snapshot and fall through to SPT if any required ID is still unavailable, rather than sending invalid values to the client.
 - Seven automated domain tests run in CI before packaging.
 
 **Server build/test status:** PMC Life 0.10.2 passed GitHub Actions run #51643726024: Release build succeeded, all 7 domain tests passed, and the installable server ZIP including dashboard assets was uploaded. [Run #51643726024](https://github.com/zverug32-ux/sptushonka-pmclife/actions/runs/51643726024).
