@@ -1,19 +1,19 @@
 # PMC Life identity prototype
 
-Status: persistent callsign roster implemented; version 0.1.2 Release build and ZIP packaging passed in GitHub Actions run #40; in-game verification pending.
+Status: persistent callsign roster implemented; version 0.1.2 Release build and ZIP packaging passed in GitHub Actions run #40. Version 0.1.3 fixes BotCallsigns import using the dependency's actual JSON files; CI and in-game verification pending.
 
 ## Name source and dependency
 
 PMC Life requires [BotCallsigns 3.x for SPT 5.0](https://github.com/harmonyzt/BotCallsigns/tree/SPT-5.0), identified by mod GUID `com.harmonyzt.botcallsigns` and version range `>=3.0.0 <4.0.0`.
 
-BotCallsigns' SPT 5.0 branch edits `BotTable.Types["usec"]` and `BotTable.Types["bear"]`. SPT 5.0's PMC nickname generator reads a separate source: `PmcConfig.PmcNames`. PMC Life therefore copies the post-BotCallsigns lists into the actual USEC/BEAR PMC name pools.
+BotCallsigns' SPT 5.0 branch loads `nameData/usec_new.json` and `nameData/bear_new.json`, plus optional `nameData/userDefinedNames.json` according to `config.json`. SPT 5.0's PMC nickname generator reads a separate source: `PmcConfig.PmcNames`. PMC Life reads those same source files and merges the resulting faction-specific lists into the actual USEC/BEAR PMC name pools. When `IncludeDefaultNames` is enabled, the existing SPT PMC names are retained; when disabled, the imported BotCallsigns and enabled user-defined names replace them.
 
 Load order:
 - BotCallsigns name loader: `PostLoad + 1`.
 - PMC Life name bridge: `PostLoad + 50`.
 - PMC Life population startup: `PostLoad + 100`.
 
-The bridge trims and deduplicates names case-insensitively. If a faction list is missing or empty, it retains SPT's original pool and logs a warning.
+The bridge trims and deduplicates names case-insensitively. If a source file is missing or empty, it retains SPT's original pool and logs a warning. It locates the dependency folder relative to PMC Life's own mod folder.
 
 ## Persistent roster seeding
 
