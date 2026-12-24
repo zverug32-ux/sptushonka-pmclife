@@ -1,4 +1,4 @@
-# Implemented systems — PMC Life 0.7.0
+# Implemented systems — PMC Life 0.8.0
 
 ## Runtime flow
 
@@ -7,7 +7,7 @@ SPT startup
   ├─ BotCallsigns loads its name pools
   └─ PMC Life PostLoad + 100
        ├─ acquire Data/population.lock
-       ├─ migrate Data/population.json to schema v5 (backup first)
+       ├─ migrate Data/population.json to schema v6 (backup first)
        ├─ load Data/encounters/*.json
        ├─ reserve player/career/encounter AIDs
        ├─ repair stable career identity records
@@ -45,7 +45,7 @@ The source identity key remains normalized faction + callsign. This is reliable 
 ## Data storage
 
 - `Data/population.json`: careers, source index, event ledger, relationships, squads and simulation clock.
-- `Data/population.json.schema-v1.bak` / `.schema-v2.bak`: pre-migration backups for schema v1/v2/v3/v4.
+- `Data/population.json.schema-v1.bak` / `.schema-v2.bak`: pre-migration backups for schema v1/v2/v3/v4/v5.
 - `Data/population.lock`: exclusive writer lock.
 - `Data/encounters/{AID}.json`: one record per generated spawn, including equipment/customization snapshots, pruned after 30 days.
 
@@ -71,7 +71,7 @@ Relationships use a canonical sorted career pair. Co-raid events increase affini
 ### Native profile integration
 Profile search returns persistent career AccountIds. Profile view accepts either a stable career AccountId or a session-scoped encounter AID. It includes the latest saved generated equipment snapshot; hideout, skills, quests and achievements remain future work.
 
-## Automated domain tests\n\nThe CI workflow runs seven tests before packaging: case-insensitive identity keys, Unicode normalization, deterministic simulation, first-spawn gating, separation of synthetic and observed stats, retired/unspawned filtering, and the 30-day catch-up cap.\n\n## Deliberate non-goals for this version
+## Automated domain tests\n\nThe CI workflow runs seven tests before packaging: case-insensitive identity keys, Unicode normalization, deterministic simulation, first-spawn gating, separation of synthetic and observed stats, retired/unspawned filtering, and the 30-day catch-up cap.\n\n## Optional client observer\n\nThe client source is in `src/PMC.Life.Client`. It targets netstandard2.1 and references the local SPT 5.0 BepInEx/game assemblies. Use `scripts/build-client.ps1` to build and install it locally. GitHub Actions cannot compile this project without a local SPT installation, so only the server assembly and domain tests are CI-verified.\n\n## Deliberate non-goals for this version
 
 - No dependency on SPTushonka Radar.
 - No modification/fork of Gravity or SAIN.
