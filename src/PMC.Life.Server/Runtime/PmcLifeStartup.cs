@@ -111,7 +111,7 @@ public sealed class PmcLifeStartup : IOnLoad, IDisposable
             bool shouldSave = _populationService.RecordGenerated(bot, details, sessionId);
             bool squadChanged = bot.Info?.Side is string side
                 && bot.Info.Nickname is string nickname
-                && _squadService.AssignIfEligible(side, nickname);
+                && _squadService.AssignIfEligible(side, nickname, bot.GroupId, sessionId.ToString());
             if (shouldSave || squadChanged)
             {
                 SaveImmediately();
