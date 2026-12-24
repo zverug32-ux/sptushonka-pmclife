@@ -56,7 +56,7 @@ public sealed class PopulationService
                     continue;
                 }
 
-                state.SourceIndex.TryAdd(BuildKey(career.Side, career.SourceNickname), career.Id);
+                state.SourceIndex.TryAdd(PmcIdentityKey.Build(career.Side, career.SourceNickname), career.Id);
             }
         }
     }
@@ -217,7 +217,7 @@ public sealed class PopulationService
 
                 foreach (string sourceNickname in names)
                 {
-                    string sourceKey = BuildKey(side, sourceNickname);
+                    string sourceKey = PmcIdentityKey.Build(side, sourceNickname);
                     if (
                         state.SourceIndex.TryGetValue(sourceKey, out string? existingId)
                         && state.Careers.ContainsKey(existingId)
@@ -283,7 +283,7 @@ public sealed class PopulationService
         }
 
         string sourceNickname = info.Nickname.Trim();
-        string sourceKey = BuildKey(side, sourceNickname);
+        string sourceKey = PmcIdentityKey.Build(side, sourceNickname);
 
         lock (_repository.SyncRoot)
         {
@@ -432,11 +432,6 @@ public sealed class PopulationService
         {
             appearance.Voice = new MongoId(career.Voice);
         }
-    }
-
-    private static string BuildKey(string side, string nickname)
-    {
-        return side.Trim().ToUpperInvariant() + ":" + nickname.Trim().Normalize(NormalizationForm.FormC).ToUpperInvariant();
     }
 
     private static string PickArchetype(string seed)
