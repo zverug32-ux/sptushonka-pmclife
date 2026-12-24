@@ -37,6 +37,10 @@ public sealed class RaidOutcomeService
             || report.RaidId.Length > 128
             || report.ExperienceGained is < 0 or > 100_000
             || report.PmcKills is < 0 or > 512
+            || report.ScavKills is < 0 or > 1024
+            || report.UsecKills is < 0 or > 512
+            || report.BearKills is < 0 or > 512
+            || report.LootValue is < 0 or > 100_000_000
             || report.ActiveSeconds is < 0 or > 21_600
             || report.Outcome is not ("Survived" or "Died" or "Missing" or "Left" or "RunThrough")
             || !MongoId.IsValidMongoId(report.SessionId)
@@ -71,6 +75,22 @@ public sealed class RaidOutcomeService
             int killDelta = report.PmcKills;
             career.Raids++;
             career.PmcKills += killDelta;
+            career.ScavKills += report.ScavKills;
+            career.UsecKills += report.UsecKills;
+            career.BearKills += report.BearKills;
+            if (report.KilledPlayer)
+            {
+                career.PlayerKills++;
+            }
+            if (report.KilledByPlayer)
+            {
+                career.DeathsToPlayer++;
+            }
+            if (report.NearExtract)
+            {
+                career.NearExtracts++;
+            }
+            career.TotalLootValue += report.LootValue;
             career.TotalPlaytimeSeconds += report.ActiveSeconds;
             career.LastSeenUtc = report.OccurredUtc;
 
