@@ -238,6 +238,7 @@ public sealed class PmcLifeDashboardService
                         KillsByOther = isA ? item.KillsByB : item.KillsByA,
                         Affinity = item.Affinity,
                         Rivalry = item.Rivalry,
+                        Status = PmcRelationshipRules.GetStatus(item),
                     };
                 })
                 .OrderByDescending(item => item.Rivalry + item.Affinity)

@@ -121,6 +121,7 @@ public sealed class PmcLifeRelationshipSummary
     public long KillsByOther { get; set; }
     public double Affinity { get; set; }
     public double Rivalry { get; set; }
+    public string Status { get; set; } = "NEUTRAL";
 }
 
 public sealed class PmcLifeCareerDetail

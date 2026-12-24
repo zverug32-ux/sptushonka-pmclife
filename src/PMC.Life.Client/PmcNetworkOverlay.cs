@@ -139,6 +139,7 @@ public sealed class PmcNetworkOverlay : MonoBehaviour
         public long KillsByOther { get; set; }
         public double Affinity { get; set; }
         public double Rivalry { get; set; }
+        public string Status { get; set; } = "NEUTRAL";
     }
 
     private sealed class CareerDetailDto
@@ -1077,6 +1078,14 @@ public sealed class PmcNetworkOverlay : MonoBehaviour
             float y = 60 + index * 52;
             var row = CreatePanel(relationships, "Relationship " + index, 18, y, 1298, 44, PanelSoft, false);
             CreateText(row, "Relationship Name", relation.OtherNickname, 10, TextMain, 14, 10, 320, 22, true);
+            Color statusColor = relation.Status switch
+            {
+                "ALLY" => Accent,
+                "RIVAL" or "CONFLICT" => Amber,
+                "HOSTILE" => new Color(0.70f, 0.48f, 0.53f, 1f),
+                _ => TextMuted,
+            };
+            CreateText(row, "Relationship Status", relation.Status, 8, statusColor, 250, 10, 90, 22, true);
             CreateText(row, "Relationship Shared Raids", $"RAIDS {relation.SharedRaids:N0}  /  OBS {relation.ObservedSharedRaids:N0}  /  SIM {relation.SimulatedSharedRaids:N0}", 7, TextMuted, 350, 10, 270, 22, false);
             CreateText(row, "Relationship Affinity", $"AFFINITY  {relation.Affinity:0}", 8, Accent, 640, 10, 140, 22, true);
             CreateText(row, "Relationship Rivalry", $"RIVALRY  {relation.Rivalry:0}", 8, Amber, 840, 10, 140, 22, true);

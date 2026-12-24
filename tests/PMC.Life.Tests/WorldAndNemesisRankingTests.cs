@@ -47,6 +47,37 @@ public sealed class PmcRelationshipRulesTests
     }
 
     [Fact]
+    public void RelationshipStatusMovesFromKnownToAllyWithRepeatedCoRaids()
+    {
+        var relationship = new PmcRelationship();
+        var now = DateTimeOffset.Parse("2026-12-24T12:00:00Z");
+
+        PmcRelationshipRules.ApplyCoRaid(relationship, now);
+        Assert.Equal("KNOWN", PmcRelationshipRules.GetStatus(relationship));
+
+        for (int i = 0; i < 14; i++)
+            PmcRelationshipRules.ApplyCoRaid(relationship, now.AddMinutes(i + 1));
+
+        Assert.Equal("ALLY", PmcRelationshipRules.GetStatus(relationship));
+    }
+
+    [Fact]
+    public void RelationshipStatusMovesThroughConflictRivalAndHostile()
+    {
+        var relationship = new PmcRelationship { CareerAId = "a", CareerBId = "b" };
+        var now = DateTimeOffset.Parse("2026-12-24T12:00:00Z");
+
+        PmcRelationshipRules.ApplyCombat(relationship, "a", now);
+        Assert.Equal("CONFLICT", PmcRelationshipRules.GetStatus(relationship));
+
+        PmcRelationshipRules.ApplyCombat(relationship, "a", now.AddMinutes(1));
+        Assert.Equal("RIVAL", PmcRelationshipRules.GetStatus(relationship));
+
+        PmcRelationshipRules.ApplyCombat(relationship, "a", now.AddMinutes(2));
+        Assert.Equal("HOSTILE", PmcRelationshipRules.GetStatus(relationship));
+    }
+
+    [Fact]
     public void CombatBuildsRivalryAndTracksAttackerDirection()
     {
         var relationship = new PmcRelationship

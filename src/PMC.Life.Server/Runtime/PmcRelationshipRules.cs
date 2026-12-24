@@ -16,6 +16,21 @@ public static class PmcRelationshipRules
         relationship.LastInteractionUtc = occurredUtc;
     }
 
+    public static string GetStatus(PmcRelationship relationship)
+    {
+        if (relationship.Rivalry >= 60)
+            return "HOSTILE";
+        if (relationship.Rivalry >= 30)
+            return "RIVAL";
+        if (relationship.Affinity >= 45)
+            return "ALLY";
+        if (relationship.Rivalry >= 10)
+            return "CONFLICT";
+        if (relationship.SharedRaids > 0)
+            return "KNOWN";
+        return "NEUTRAL";
+    }
+
     public static void ApplyCoRaid(PmcRelationship relationship, DateTimeOffset occurredUtc, bool simulated = false)
     {
         relationship.SharedRaids++;
