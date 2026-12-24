@@ -8,7 +8,7 @@ PMC Life is independent from SPTushonka Radar. The Radar is a separate project a
 
 - .NET 10 server project using the stable SPTushonka 5.0.0 NuGet packages.
 - Required SPT mod dependency: [BotCallsigns 3.x for SPT 5.0](https://github.com/harmonyzt/BotCallsigns/tree/SPT-5.0), enforced by PMC Life mod metadata.
-- Compatibility bridge imports BotCallsigns' USEC/BEAR lists into SPT 5.0's actual PMC name pools.
+- Compatibility bridge reads BotCallsigns' faction-specific JSON files and imports USEC/BEAR lists into SPT 5.0's actual PMC name pools, including optional user-defined names and the dependency's default-name setting.
 - Startup seeds one persistent career for every unique faction + callsign in the configured PMC pools.
 - A generated PMC is resolved to the pre-existing career by faction + source nickname; first observed appearance, level and experience are retained.
 - Versioned population JSON with atomic replacement and an exclusive data-directory lock.
@@ -22,7 +22,7 @@ PMC Life is independent from SPTushonka Radar. The Radar is a separate project a
 
 Install [BotCallsigns, SPT-5.0 branch](https://github.com/harmonyzt/BotCallsigns/tree/SPT-5.0) before PMC Life. The server metadata enforces this dependency.
 
-The bridge is necessary because BotCallsigns edits `BotTable.Types["usec"]` and `BotTable.Types["bear"]`, while SPT 5.0's PMC nickname generator reads `PmcConfig.PmcNames`. PMC Life copies the post-BotCallsigns name lists into those actual PMC pools after BotCallsigns loads.
+The bridge is necessary because BotCallsigns edits `BotTable.Types["usec"]` and `BotTable.Types["bear"]`, while SPT 5.0's PMC nickname generator reads `PmcConfig.PmcNames`. PMC Life reads the same faction-specific JSON files BotCallsigns loads, then merges those names into the actual PMC pools after the dependency loads.
 
 ## Reference implementation
 
