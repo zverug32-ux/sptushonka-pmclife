@@ -63,15 +63,14 @@ public sealed class SquadTacticsRulesTests
         members[0].Traits["teamwork"] = 0.95;
         members[0].Traits["discipline"] = 0.95;
         var capableLeader = CreateSquad(members, ("leader", "Leader"), ("support", "Rifleman"), ("scout", "Rifleman"), ("assault", "Rifleman"));
+        double capableLeaderBonus = SquadTacticsRules.Calculate(capableLeader, members).OperationChanceBonus;
 
         members[0].Traits["teamwork"] = 0.05;
         members[0].Traits["discipline"] = 0.05;
         var weakLeader = CreateSquad(members, ("leader", "Leader"), ("support", "Rifleman"), ("scout", "Rifleman"), ("assault", "Rifleman"));
+        double weakLeaderBonus = SquadTacticsRules.Calculate(weakLeader, members).OperationChanceBonus;
 
-        Assert.True(
-            SquadTacticsRules.Calculate(capableLeader, members).OperationChanceBonus
-            > SquadTacticsRules.Calculate(weakLeader, members).OperationChanceBonus
-        );
+        Assert.True(capableLeaderBonus > weakLeaderBonus);
     }
 
     [Fact]
