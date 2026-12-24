@@ -129,23 +129,25 @@ Do not lock in exact classes, interfaces, database technology, or patch points u
 ## 9. Current status and next action
 
 **Implemented in GitHub:**
-- `src/PMC.Life.Server/` .NET 10 server project pinned to SPTushonka package version `5.0.0`.
+- `src/PMC.Life.Server/` .NET 10 server project pinned to stable SPTushonka packages `5.0.0`.
 - SPT `IModMetadata` and DI startup class.
-- Version-1 population/career models.
-- JSON population repository with atomic replace and exclusive lock file.
-- Observational Harmony postfix on `BotGenerator.PrepareAndGenerateBot(MongoId, BotGenerationDetails)`. It currently logs only the first three PMC generations and does not mutate bots.
-- GitHub Actions build workflow.
-- `docs/SPT_5_COMPATIBILITY.md` with verified hook signatures and known PBT porting breaks.
+- Version-1 population/career models and a persistent source index.
+- JSON population repository with an exclusive lock file, synchronized snapshots and atomic replacement.
+- Verified Harmony postfix on `BotGenerator.PrepareAndGenerateBot(MongoId, BotGenerationDetails)`.
+- First identity prototype: resolves by faction + source nickname, captures/reapplies head/body/feet/hands/voice IDs, and retains the highest observed level/experience.
+- New careers are saved immediately; a 30-second checkpoint and shutdown save persist later changes.
+- GitHub Actions build passed on commit `97bb6961cd8e738152fa8a8237688bd412d08ebe` (run 13). The assistant environment itself has no .NET SDK.
+- `docs/SPT_5_COMPATIBILITY.md` and `docs/IDENTITY_MODEL.md` document verified APIs and prototype limitations.
 
-**Not yet verified:** no local .NET SDK was available in the assistant environment, so no local compilation was possible. Await the GitHub Actions build result, then test in an actual SPT 5.0.0 installation.
+**Not yet verified:** the DLL has not been installed or tested in an actual SPT 5.0.0 game/server. The current identity key can merge distinct PMCs if they share the same faction and source nickname. AIDs/profile-view mapping and raid outcome telemetry are not implemented.
 
-**Immediate next action:** get a green build. Fix compiler errors first. Then add a tested stable career selection/identity layer and encounter mapping without copying PBT code until licensing is confirmed.
+**Immediate next action:** test the server mod in SPT 5.0.0, then improve identity disambiguation and encounter mapping before adding raid outcome telemetry.
 
 ## 10. Instructions for a future assistant
 
 When continuing this project:
 
-1. Read this file, `docs/PBT_SOURCE_AUDIT.md`, and `docs/SPT_5_COMPATIBILITY.md` first.
+1. Read this file, `docs/PBT_SOURCE_AUDIT.md`, `docs/SPT_5_COMPATIBILITY.md`, and `docs/IDENTITY_MODEL.md` first.
 2. Inspect the current GitHub branch and latest commits; do not assume the documented state is still current.
 3. Continue in `zverug32-ux/sptushonka-pmclife`; never use the Radar repository for PMC Life.
 4. Use the original PBT repository as a reference only and verify licensing before copying code.
