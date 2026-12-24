@@ -173,6 +173,51 @@ public static class WorldSimulationEngine
                 KillCount = kills,
                 OccurredUtc = day.AddDays(1),
             });
+
+            for (int i = 0; i < members.Count; i++)
+            {
+                for (int j = i + 1; j < members.Count; j++)
+                {
+                    var first = members[i];
+                    var second = members[j];
+                    string careerAId = string.CompareOrdinal(first.Id, second.Id) <= 0 ? first.Id : second.Id;
+                    string careerBId = string.CompareOrdinal(first.Id, second.Id) <= 0 ? second.Id : first.Id;
+                    string relationshipKey = $"{careerAId}:{careerBId}";
+
+                    if (!state.Relationships.TryGetValue(relationshipKey, out var relationship))
+                    {
+                        relationship = new PmcRelationship
+                        {
+                            CareerAId = careerAId,
+                            CareerBId = careerBId,
+                            FirstInteractionUtc = day.AddDays(1),
+                            LastInteractionUtc = day.AddDays(1),
+                        };
+                        state.Relationships[relationshipKey] = relationship;
+                    }
+
+                    string eventId = $"sim-co-raid:{squad.Id}:{dayKey}:{careerAId}:{careerBId}";
+                    if (PmcWorldEventRules.Record(state, new PmcWorldEvent
+                    {
+                        Id = eventId,
+                        EventType = "CoRaid",
+                        Source = "Simulated",
+                        RaidId = "SIM-" + dayKey,
+                        CareerId = careerAId,
+                        CareerNickname = state.Careers[careerAId].Nickname,
+                        SquadId = squad.Id,
+                        SquadName = squad.Name,
+                        Side = squad.Side,
+                        Title = $"{state.Careers[careerAId].Nickname} and {state.Careers[careerBId].Nickname} operated together",
+                        Description = "Shared a simulated squad operation; affinity increased.",
+                        Outcome = "Simulated Co-Raid",
+                        OccurredUtc = day.AddDays(1),
+                    }))
+                    {
+                        PmcRelationshipRules.ApplyCoRaid(relationship, day.AddDays(1), simulated: true);
+                    }
+                }
+            }
         }
     }
 

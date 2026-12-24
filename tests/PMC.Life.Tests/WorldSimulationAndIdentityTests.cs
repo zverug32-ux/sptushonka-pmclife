@@ -155,6 +155,10 @@ public sealed class WorldSimulationEngineTests
             && item.EventType == "SquadOperation"
             && item.SquadId == "squad-0"
             && item.SquadName == "Grey Wolves");
+        var relationship = Assert.Single(state.Relationships.Values);
+        Assert.Equal(1, relationship.SharedRaids);
+        Assert.Equal(0, relationship.ObservedSharedRaids);
+        Assert.Equal(1, relationship.SimulatedSharedRaids);
     }
 
     private static PopulationState CreateState()

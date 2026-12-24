@@ -115,6 +115,8 @@ public sealed class PmcLifeRelationshipSummary
     public string OtherCareerId { get; set; } = string.Empty;
     public string OtherNickname { get; set; } = string.Empty;
     public long SharedRaids { get; set; }
+    public long ObservedSharedRaids { get; set; }
+    public long SimulatedSharedRaids { get; set; }
     public long KillsByThisCareer { get; set; }
     public long KillsByOther { get; set; }
     public double Affinity { get; set; }

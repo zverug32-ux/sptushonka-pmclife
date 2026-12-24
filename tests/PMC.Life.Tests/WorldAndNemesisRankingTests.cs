@@ -21,9 +21,29 @@ public sealed class PmcRelationshipRulesTests
         PmcRelationshipRules.ApplyCoRaid(relationship, now);
 
         Assert.Equal(1, relationship.SharedRaids);
+        Assert.Equal(1, relationship.ObservedSharedRaids);
+        Assert.Equal(0, relationship.SimulatedSharedRaids);
         Assert.Equal(13, relationship.Affinity);
         Assert.Equal(18, relationship.Rivalry);
         Assert.Equal(now, relationship.LastInteractionUtc);
+    }
+
+    [Fact]
+    public void SimulatedCoRaidBuildsAffinityWithoutInflatingObservedRaids()
+    {
+        var relationship = new PmcRelationship
+        {
+            CareerAId = "career-a",
+            CareerBId = "career-b",
+        };
+        var now = DateTimeOffset.Parse("2026-12-24T12:00:00Z");
+
+        PmcRelationshipRules.ApplyCoRaid(relationship, now, simulated: true);
+
+        Assert.Equal(1, relationship.SharedRaids);
+        Assert.Equal(0, relationship.ObservedSharedRaids);
+        Assert.Equal(1, relationship.SimulatedSharedRaids);
+        Assert.Equal(3, relationship.Affinity);
     }
 
     [Fact]

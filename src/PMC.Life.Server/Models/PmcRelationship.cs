@@ -8,6 +8,8 @@ public sealed class PmcRelationship
     public string CareerAId { get; set; } = string.Empty;
     public string CareerBId { get; set; } = string.Empty;
     public long SharedRaids { get; set; }
+    public long ObservedSharedRaids { get; set; }
+    public long SimulatedSharedRaids { get; set; }
     public long KillsByA { get; set; }
     public long KillsByB { get; set; }
     public double Affinity { get; set; }

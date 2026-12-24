@@ -16,9 +16,13 @@ public static class PmcRelationshipRules
         relationship.LastInteractionUtc = occurredUtc;
     }
 
-    public static void ApplyCoRaid(PmcRelationship relationship, DateTimeOffset occurredUtc)
+    public static void ApplyCoRaid(PmcRelationship relationship, DateTimeOffset occurredUtc, bool simulated = false)
     {
         relationship.SharedRaids++;
+        if (simulated)
+            relationship.SimulatedSharedRaids++;
+        else
+            relationship.ObservedSharedRaids++;
         relationship.Affinity = Math.Clamp(relationship.Affinity + 3, -100, 100);
         relationship.Rivalry = Math.Clamp(relationship.Rivalry - 2, 0, 100);
         relationship.LastInteractionUtc = occurredUtc;

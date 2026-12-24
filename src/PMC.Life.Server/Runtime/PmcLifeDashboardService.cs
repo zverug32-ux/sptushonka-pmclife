@@ -228,6 +228,10 @@ public sealed class PmcLifeDashboardService
                         OtherCareerId = otherId,
                         OtherNickname = otherCareer?.Nickname ?? "Unknown PMC",
                         SharedRaids = item.SharedRaids,
+                        ObservedSharedRaids = item.ObservedSharedRaids == 0 && item.SimulatedSharedRaids == 0
+                            ? item.SharedRaids
+                            : item.ObservedSharedRaids,
+                        SimulatedSharedRaids = item.SimulatedSharedRaids,
                         KillsByThisCareer = isA ? item.KillsByA : item.KillsByB,
                         KillsByOther = isA ? item.KillsByB : item.KillsByA,
                         Affinity = item.Affinity,
