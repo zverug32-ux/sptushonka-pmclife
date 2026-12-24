@@ -1,27 +1,47 @@
 namespace PMC.Life.Server.Models;
 
 /// <summary>
-/// Persistent identity and career state for one simulated PMC.
-/// Raid-specific runtime profile and inventory identifiers belong to an Encounter, not this model.
+/// Long-lived PMC identity and career. Runtime bot/profile IDs are encounter-scoped.
 /// </summary>
 public sealed class PmcCareer
 {
+    // Internal stable identity. ProfileId is the 24-character EFT-facing identity.
     public string Id { get; set; } = Guid.NewGuid().ToString("N");
+    public string ProfileId { get; set; } = string.Empty;
+    public int AccountId { get; set; }
+
     public string SourceNickname { get; set; } = string.Empty;
     public string Nickname { get; set; } = string.Empty;
     public string Side { get; set; } = string.Empty;
-    public string Archetype { get; set; } = string.Empty;
+    public string Archetype { get; set; } = "Rookie";
 
     public DateTimeOffset CreatedUtc { get; set; } = DateTimeOffset.UtcNow;
     public DateTimeOffset LastSeenUtc { get; set; } = DateTimeOffset.UtcNow;
+    public DateTimeOffset LastSimulationUtc { get; set; } = DateTimeOffset.UnixEpoch;
 
+    // Observed in-game progression.
     public int Experience { get; set; }
     public int Level { get; set; } = 1;
-
     public long Raids { get; set; }
     public long Survived { get; set; }
     public long Deaths { get; set; }
     public long PmcKills { get; set; }
+    public long TotalPlaytimeSeconds { get; set; }
+    public int CurrentSurvivalStreak { get; set; }
+    public int BestSurvivalStreak { get; set; }
+
+    // Personality parameters are generated once and remain stable.
+    public double SurvivalRating { get; set; } = 0.5;
+    public double AggressionRating { get; set; } = 0.5;
+
+    // Off-screen simulation is deliberately kept separate from observed game statistics.
+    public long SimulatedRaids { get; set; }
+    public long SimulatedSurvived { get; set; }
+    public long SimulatedDeaths { get; set; }
+    public long SimulatedPmcKills { get; set; }
+    public long SimulatedExperience { get; set; }
+    public int SimulatedSurvivalStreak { get; set; }
+    public int SimulatedBestSurvivalStreak { get; set; }
 
     public bool Retired { get; set; }
     public bool HasSpawned { get; set; }
