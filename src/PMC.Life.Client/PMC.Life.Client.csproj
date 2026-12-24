@@ -21,27 +21,27 @@
       <Private>false</Private>
     </Reference>
     <Reference Include="Assembly-CSharp">
-      <HintPath>$(GameRoot)/EscapeFromTarkov_Data/Managed/Assembly-CSharp.dll</HintPath>
+      <HintPath>$(GameRoot)/BepInEx/interop/Assembly-CSharp.dll</HintPath>
       <Private>false</Private>
     </Reference>
     <Reference Include="Comfort">
-      <HintPath>$(GameRoot)/EscapeFromTarkov_Data/Managed/Comfort.dll</HintPath>
+      <HintPath>$(GameRoot)/BepInEx/interop/Comfort.dll</HintPath>
       <Private>false</Private>
     </Reference>
     <Reference Include="Comfort.Unity">
-      <HintPath>$(GameRoot)/EscapeFromTarkov_Data/Managed/Comfort.Unity.dll</HintPath>
+      <HintPath>$(GameRoot)/BepInEx/interop/Comfort.Unity.dll</HintPath>
       <Private>false</Private>
     </Reference>
     <Reference Include="UnityEngine">
-      <HintPath>$(GameRoot)/EscapeFromTarkov_Data/Managed/UnityEngine.dll</HintPath>
+      <HintPath>$(GameRoot)/BepInEx/interop/UnityEngine.dll</HintPath>
       <Private>false</Private>
     </Reference>
     <Reference Include="UnityEngine.CoreModule">
-      <HintPath>$(GameRoot)/EscapeFromTarkov_Data/Managed/UnityEngine.CoreModule.dll</HintPath>
+      <HintPath>$(GameRoot)/BepInEx/interop/UnityEngine.CoreModule.dll</HintPath>
       <Private>false</Private>
     </Reference>
     <Reference Include="Newtonsoft.Json">
-      <HintPath>$(GameRoot)/EscapeFromTarkov_Data/Managed/Newtonsoft.Json.dll</HintPath>
+      <HintPath>$(GameRoot)/BepInEx/interop/Newtonsoft.Json.dll</HintPath>
       <Private>false</Private>
     </Reference>
   </ItemGroup>

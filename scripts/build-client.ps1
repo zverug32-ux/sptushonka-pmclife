@@ -13,6 +13,23 @@ if ([string]::IsNullOrWhiteSpace($GameRoot) -or !(Test-Path (Join-Path $GameRoot
     throw "Set SPT_GAME_ROOT or pass -GameRoot pointing to your SPT 5.0 installation."
 }
 
+$requiredFiles = @(
+    "BepInEx\core\BepInEx.dll",
+    "BepInEx\core\0Harmony.dll",
+    "BepInEx\plugins\spt\spt-common.dll",
+    "BepInEx\interop\Assembly-CSharp.dll",
+    "BepInEx\interop\Comfort.dll",
+    "BepInEx\interop\Comfort.Unity.dll",
+    "BepInEx\interop\UnityEngine.dll",
+    "BepInEx\interop\UnityEngine.CoreModule.dll",
+    "BepInEx\interop\Newtonsoft.Json.dll"
+)
+$missingFiles = @($requiredFiles | Where-Object { !(Test-Path (Join-Path $GameRoot $_)) })
+if ($missingFiles.Count -gt 0) {
+    $missingList = $missingFiles -join [Environment]::NewLine + "  "
+    throw "Missing SPT build references under '$GameRoot':" + [Environment]::NewLine + "  $missingList" + [Environment]::NewLine + "Check the SPT 5.0 installation and the BepInEx/interop folder."
+}
+
 $project = Join-Path $PSScriptRoot "..\src\PMC.Life.Client\PMC.Life.Client.csproj"
 dotnet build $project --configuration Release "/p:GameRoot=$GameRoot"
 if ($LASTEXITCODE -ne 0) {
