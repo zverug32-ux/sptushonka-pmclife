@@ -1,5 +1,6 @@
 using System.Security.Cryptography;
 using System.Text.Json;
+using System.Text.Json;
 using PMC.Life.Server.Models;
 using SPTarkov.Common.Models.Logging;
 using SPTarkov.DI.Annotations;
@@ -122,18 +123,36 @@ public sealed class EncounterRepository
         {
             if (state.Careers.TryGetValue(encounter.CareerId, out var career))
             {
+                bool careerChanged = false;
                 if (!career.HasSpawned)
                 {
                     career.HasSpawned = true;
                     career.FirstSpawnUtc = encounter.GeneratedUtc;
-                    career.LastSeenUtc = encounter.GeneratedUtc;
-                    repaired++;
+                    careerChanged = true;
                 }
                 else if (career.FirstSpawnUtc <= DateTimeOffset.UnixEpoch)
                 {
                     career.FirstSpawnUtc = career.LastSeenUtc > DateTimeOffset.UnixEpoch
                         ? career.LastSeenUtc
                         : encounter.GeneratedUtc;
+                    careerChanged = true;
+                }
+
+                if (career.LastSeenUtc < encounter.GeneratedUtc)
+                {
+                    career.LastSeenUtc = encounter.GeneratedUtc;
+                    careerChanged = true;
+                }
+
+                int previousLevel = career.Level;
+                int previousExperience = career.Experience;
+                career.Level = Math.Max(career.Level, encounter.GeneratedLevel);
+                career.Experience = Math.Max(career.Experience, encounter.GeneratedExperience);
+                careerChanged |= career.Level != previousLevel || career.Experience != previousExperience;
+
+                careerChanged |= RestoreAppearance(career, encounter.CustomizationJson);
+                if (careerChanged)
+                {
                     repaired++;
                 }
             }
@@ -152,6 +171,57 @@ public sealed class EncounterRepository
         }
 
         return repaired;
+    }
+
+    private static bool RestoreAppearance(PmcCareer career, string customizationJson)
+    {
+        if (string.IsNullOrWhiteSpace(customizationJson))
+        {
+            return false;
+        }
+
+        try
+        {
+            using JsonDocument document = JsonDocument.Parse(customizationJson);
+            JsonElement root = document.RootElement;
+            bool changed = false;
+            changed |= RestoreValue(root, "head", value => career.Head = value, career.Head);
+            changed |= RestoreValue(root, "body", value => career.Body = value, career.Body);
+            changed |= RestoreValue(root, "feet", value => career.Feet = value, career.Feet);
+            changed |= RestoreValue(root, "hands", value => career.Hands = value, career.Hands);
+            changed |= RestoreValue(root, "voice", value => career.Voice = value, career.Voice);
+            return changed;
+        }
+        catch
+        {
+            return false;
+        }
+    }
+
+    private static bool RestoreValue(JsonElement root, string propertyName, Action<string> assign, string current)
+    {
+        if (!string.IsNullOrWhiteSpace(current))
+        {
+            return false;
+        }
+
+        foreach (JsonProperty property in root.EnumerateObject())
+        {
+            if (
+                property.Name.Equals(propertyName, StringComparison.OrdinalIgnoreCase)
+                && property.Value.ValueKind == JsonValueKind.String
+            )
+            {
+                string? value = property.Value.GetString();
+                if (!string.IsNullOrWhiteSpace(value))
+                {
+                    assign(value);
+                    return true;
+                }
+            }
+        }
+
+        return false;
     }
 
     public int Prune(DateTimeOffset now, TimeSpan retention)
