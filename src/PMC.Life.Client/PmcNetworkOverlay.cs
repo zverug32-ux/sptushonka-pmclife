@@ -825,7 +825,7 @@ public sealed class PmcNetworkOverlay : MonoBehaviour
         int first = filteredSquads.Length == 0 ? 0 : _squadOffset + 1;
         int last = _squadOffset + pageSquads.Length;
         CreateText(directory, "Squad Page", $"{first:N0}-{last:N0}  /  {filteredSquads.Length:N0}", 8, TextMuted, 310, 490, 220, 20, false, TextAlignmentOptions.Center);
-        CreateButton(directory, "Squad Previous", "←  PREVIOUS", 18, 482, 140, 30, () =>
+        var previousSquadButton = CreateButton(directory, "Squad Previous", "←  PREVIOUS", 18, 482, 140, 30, () =>
         {
             if (_squadOffset >= 7)
             {
@@ -833,7 +833,8 @@ public sealed class PmcNetworkOverlay : MonoBehaviour
                 RenderPage();
             }
         }, false);
-        CreateButton(directory, "Squad Next", "NEXT  →", 692, 482, 140, 30, () =>
+        previousSquadButton.interactable = _squadOffset >= 7;
+        var nextSquadButton = CreateButton(directory, "Squad Next", "NEXT  →", 692, 482, 140, 30, () =>
         {
             if (_squadOffset + 7 < filteredSquads.Length)
             {
@@ -841,6 +842,7 @@ public sealed class PmcNetworkOverlay : MonoBehaviour
                 RenderPage();
             }
         }, false);
+        nextSquadButton.interactable = _squadOffset + 7 < filteredSquads.Length;
 
         var dossier = CreatePanel(_pageRoot!, "Selected Squad Dossier", 870, 204, 464, 528, PanelRaised);
         PanelHeading(dossier, "SQUAD DOSSIER", "PERSISTENT GROUP RECORD", 15);
@@ -1012,10 +1014,12 @@ public sealed class PmcNetworkOverlay : MonoBehaviour
             CreateText(row, "Career Survival", $"{career.SurvivalRate:0}%", 10, Accent, 1130, 10, 110, 22, true);
         }
 
+        if (_operativeOffset >= _overview.MatchingCareers)
+            _operativeOffset = Math.Max(0, ((_overview.MatchingCareers - 1) / 10) * 10);
         int first = _overview.Careers.Length == 0 ? 0 : _operativeOffset + 1;
         int last = _operativeOffset + _overview.Careers.Length;
         CreateText(panel, "Roster Page", $"{first:N0}-{last:N0}  /  {_overview.MatchingCareers:N0}", 8, TextMuted, 520, 622, 280, 20, false, TextAlignmentOptions.Center);
-        CreateButton(panel, "Roster Previous", "←  PREVIOUS", 18, 618, 150, 30, () =>
+        var previousRosterButton = CreateButton(panel, "Roster Previous", "←  PREVIOUS", 18, 618, 150, 30, () =>
         {
             if (_operativeOffset >= 10)
             {
@@ -1023,7 +1027,8 @@ public sealed class PmcNetworkOverlay : MonoBehaviour
                 Refresh();
             }
         }, false);
-        CreateButton(panel, "Roster Next", "NEXT  →", 1160, 618, 150, 30, () =>
+        previousRosterButton.interactable = _operativeOffset >= 10;
+        var nextRosterButton = CreateButton(panel, "Roster Next", "NEXT  →", 1160, 618, 150, 30, () =>
         {
             if (_operativeOffset + 10 < _overview.MatchingCareers)
             {
@@ -1031,6 +1036,7 @@ public sealed class PmcNetworkOverlay : MonoBehaviour
                 Refresh();
             }
         }, false);
+        nextRosterButton.interactable = _operativeOffset + 10 < _overview.MatchingCareers;
     }
 
     private void SearchOperatives(string value)
