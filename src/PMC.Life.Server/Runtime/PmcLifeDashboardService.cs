@@ -39,7 +39,8 @@ public sealed class PmcLifeDashboardService
                     || career.Side.Contains(term, StringComparison.OrdinalIgnoreCase)
                     || career.Archetype.Contains(term, StringComparison.OrdinalIgnoreCase)
                     || career.Biography.Contains(term, StringComparison.OrdinalIgnoreCase)
-                    || (state.Squads.TryGetValue(career.SquadId, out var squad)
+                    || (!string.IsNullOrWhiteSpace(career.SquadId)
+                        && state.Squads.TryGetValue(career.SquadId, out var squad)
                         && squad.Name.Contains(term, StringComparison.OrdinalIgnoreCase))
                 );
             }
