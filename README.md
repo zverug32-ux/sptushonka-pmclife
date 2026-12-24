@@ -26,6 +26,7 @@ The initial reference for research is [Harmony_Profiles (PBT)](https://github.co
 - [PBT source audit](docs/PBT_SOURCE_AUDIT.md)
 - [SPT 5.0 compatibility audit](docs/SPT_5_COMPATIBILITY.md)
 - [Current identity prototype and limitations](docs/IDENTITY_MODEL.md)
+- [Build and install instructions](docs/BUILD_AND_INSTALL.md)
 
 ## Boundaries
 
