@@ -6,7 +6,7 @@ namespace PMC.Life.Server.Models;
 /// </summary>
 public sealed class PopulationState
 {
-    public const int CurrentSchemaVersion = 4;
+    public const int CurrentSchemaVersion = 5;
 
     public int SchemaVersion { get; set; } = CurrentSchemaVersion;
     public DateTimeOffset CreatedUtc { get; set; } = DateTimeOffset.UtcNow;
