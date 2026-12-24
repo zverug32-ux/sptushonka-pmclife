@@ -66,6 +66,21 @@ public sealed class PmcNetworkOverlay : MonoBehaviour
         public string OccurredUtc { get; set; } = string.Empty;
     }
 
+    private sealed class WorldEventDto
+    {
+        public string Id { get; set; } = string.Empty;
+        public string EventType { get; set; } = string.Empty;
+        public string Source { get; set; } = string.Empty;
+        public string CareerNickname { get; set; } = string.Empty;
+        public string SquadName { get; set; } = string.Empty;
+        public string Side { get; set; } = string.Empty;
+        public string Title { get; set; } = string.Empty;
+        public string Description { get; set; } = string.Empty;
+        public string Outcome { get; set; } = string.Empty;
+        public int KillCount { get; set; }
+        public string OccurredUtc { get; set; } = string.Empty;
+    }
+
     private sealed class NemesisDto
     {
         public string Status { get; set; } = string.Empty;
@@ -145,7 +160,7 @@ public sealed class PmcNetworkOverlay : MonoBehaviour
         public CareerSummaryDto[] Careers { get; set; } = [];
     }
 
-    private enum NetworkTab { Overview, Squads, Population, Nemesis }
+    private enum NetworkTab { Overview, Squads, WorldActivity, Population, Nemesis }
 
     private static readonly Color Backdrop = new(0.012f, 0.018f, 0.021f, 0.86f);
     private static readonly Color Panel = new(0.045f, 0.057f, 0.060f, 1f);
@@ -176,6 +191,7 @@ public sealed class PmcNetworkOverlay : MonoBehaviour
     private TextMeshProUGUI? _headerStatus;
     private OverviewDto _overview = new();
     private SquadRankingDto[] _squads = [];
+    private WorldEventDto[] _worldEvents = [];
     private NemesisDto _nemesis = new();
     private CareerDetailDto? _selectedCareer;
     private string _selectedCareerId = string.Empty;
@@ -306,8 +322,9 @@ public sealed class PmcNetworkOverlay : MonoBehaviour
         {
             ("OVERVIEW", "01", NetworkTab.Overview),
             ("SQUADS", "02", NetworkTab.Squads),
-            ("OPERATIVES", "03", NetworkTab.Population),
-            ("NEMESIS", "04", NetworkTab.Nemesis)
+            ("WORLD ACTIVITY", "03", NetworkTab.WorldActivity),
+            ("OPERATIVES", "04", NetworkTab.Population),
+            ("NEMESIS", "05", NetworkTab.Nemesis)
         };
 
         for (int i = 0; i < tabs.Length; i++)
@@ -431,10 +448,12 @@ public sealed class PmcNetworkOverlay : MonoBehaviour
         {
             string overviewJson = RequestHandler.GetJson("/pmclife/dashboard/0/24/");
             string squadJson = RequestHandler.GetJson("/pmclife/squads");
+            string worldEventsJson = RequestHandler.GetJson("/pmclife/world-events");
             string nemesisJson = RequestHandler.GetJson("/pmclife/nemesis");
 
             _overview = JsonSerializer.Deserialize<OverviewDto>(overviewJson, _jsonOptions) ?? new OverviewDto();
             _squads = JsonSerializer.Deserialize<SquadRankingDto[]>(squadJson, _jsonOptions) ?? [];
+            _worldEvents = JsonSerializer.Deserialize<WorldEventDto[]>(worldEventsJson, _jsonOptions) ?? [];
             _nemesis = JsonSerializer.Deserialize<NemesisDto>(nemesisJson, _jsonOptions) ?? new NemesisDto();
             if (_tab == NetworkTab.Nemesis && !_nemesis.HasEncounteredNemesis)
                 _tab = NetworkTab.Overview;
@@ -479,6 +498,9 @@ public sealed class PmcNetworkOverlay : MonoBehaviour
                 break;
             case NetworkTab.Squads:
                 BuildSquadsPage();
+                break;
+            case NetworkTab.WorldActivity:
+                BuildWorldActivityPage();
                 break;
             case NetworkTab.Nemesis:
                 BuildNemesisPage();
@@ -545,14 +567,88 @@ public sealed class PmcNetworkOverlay : MonoBehaviour
 
     private void BuildWorldStatusSummary(RectTransform parent)
     {
-        MiniMetric(parent, "SIMULATED PMC", Number(_overview.SimulatedCareers), 18, 82, 220);
-        MiniMetric(parent, "RELATIONSHIPS", Number(_overview.RelationshipCount), 254, 82, 220);
-        MiniMetric(parent, "OBSERVED PMC KILLS", Number(_overview.ObservedPmcKills), 18, 166, 220);
-        MiniMetric(parent, "OBSERVED LOSSES", Number(_overview.ObservedDeaths), 254, 166, 220);
-        CreateText(parent, "World Activity Note",
-            "Off-screen operations advance independently. Real raid outcomes remain separate from simulated activity.",
-            10, TextMuted, 20, 254, 480, 48, false);
+        if (_worldEvents.Length == 0)
+        {
+            MiniMetric(parent, "SIMULATED PMC", Number(_overview.SimulatedCareers), 18, 82, 220);
+            MiniMetric(parent, "RELATIONSHIPS", Number(_overview.RelationshipCount), 254, 82, 220);
+            MiniMetric(parent, "OBSERVED PMC KILLS", Number(_overview.ObservedPmcKills), 18, 166, 220);
+            MiniMetric(parent, "OBSERVED LOSSES", Number(_overview.ObservedDeaths), 254, 166, 220);
+            CreateText(parent, "World Activity Note",
+                "Off-screen operations advance independently. Real raid outcomes remain separate from simulated activity.",
+                10, TextMuted, 20, 254, 480, 48, false);
+            return;
+        }
+
+        for (int i = 0; i < _worldEvents.Length && i < 3; i++)
+        {
+            var item = _worldEvents[i];
+            float y = 82 + i * 72;
+            Color sourceColor = EventSourceColor(item.Source);
+            CreateText(parent, "Activity Source " + i, item.Source.ToUpperInvariant(), 8, sourceColor, 18, y, 92, 16, true);
+            CreateText(parent, "Activity Title " + i, item.Title, 10, TextMain, 116, y - 2, 370, 19, true);
+            CreateText(parent, "Activity Description " + i, item.Description, 8, TextMuted, 116, y + 22, 370, 16, false);
+            CreateText(parent, "Activity Time " + i, FormatLastSeen(item.OccurredUtc), 7, TextMuted, 116, y + 42, 370, 14, false);
+            if (i < 2)
+                CreateImage(parent, "Activity Divider " + i, 18, y + 62, 480, 1, Border);
+        }
     }
+
+    private void BuildWorldActivityPage()
+    {
+        BuildPageHeading("WORLD ACTIVITY", "A PERSISTENT EVENT LOG  /  VIRTUAL OPERATIONS AND CONFIRMED RAID OUTCOMES");
+
+        int simulated = _worldEvents.Count(item => item.Source.Equals("Simulated", StringComparison.OrdinalIgnoreCase));
+        int observed = _worldEvents.Count(item => item.Source.Equals("Observed", StringComparison.OrdinalIgnoreCase));
+        MetricCard("RECENT EVENTS", Number(_worldEvents.Length), "LATEST PERSISTENT RECORDS", 0, 76, 316, Accent);
+        MetricCard("SIMULATED", Number(simulated), "OFF-SCREEN OPERATIONS", 338, 76, 316, Amber);
+        MetricCard("OBSERVED", Number(observed), "PLAYER-WORLD TELEMETRY", 676, 76, 316, Usec);
+        MetricCard("ACTIVE SQUADS", Number(_overview.SquadCount), "CURRENT NETWORK", 1014, 76, 316, Bear);
+
+        var timeline = CreatePanel(_pageRoot!, "World Activity Timeline", 0, 204, 850, 528, PanelRaised);
+        PanelHeading(timeline, "EVENT TIMELINE", "MOST RECENT WORLD RECORDS  /  NEWEST FIRST", 16);
+        if (_worldEvents.Length == 0)
+        {
+            EmptyState(timeline, "NO WORLD EVENTS RECORDED",
+                "Squad operations appear here as the off-screen simulation advances. Observed raid outcomes are added after telemetry is accepted.",
+                40, 100, 770, 280);
+        }
+        else
+        {
+            for (int i = 0; i < _worldEvents.Length && i < 8; i++)
+            {
+                var item = _worldEvents[i];
+                float y = 66 + i * 56;
+                var row = CreatePanel(timeline, "World Event " + i, 16, y, 818, 50, PanelSoft, false);
+                Color sourceColor = EventSourceColor(item.Source);
+                CreateText(row, "Event Source", item.Source.ToUpperInvariant(), 8, sourceColor, 12, 14, 94, 20, true);
+                CreateText(row, "Event Title", item.Title, 10, TextMain, 112, 5, 530, 19, true);
+                CreateText(row, "Event Description", item.Description, 8, TextMuted, 112, 26, 530, 16, false);
+                CreateText(row, "Event Time", FormatLastSeen(item.OccurredUtc), 7, TextMuted, 652, 14, 154, 18, false, TextAlignmentOptions.MidlineRight);
+            }
+        }
+
+        var intelligence = CreatePanel(_pageRoot!, "World Activity Intelligence", 870, 204, 464, 528, PanelRaised);
+        PanelHeading(intelligence, "WORLD INTELLIGENCE", "EVENT SOURCE BREAKDOWN", 15);
+        MiniMetric(intelligence, "SIMULATED EVENTS", Number(simulated), 20, 88, 196);
+        MiniMetric(intelligence, "OBSERVED EVENTS", Number(observed), 236, 88, 196);
+        MiniMetric(intelligence, "PMC KILLS LOGGED", Number(_worldEvents.Sum(item => item.KillCount)), 20, 174, 196);
+        MiniMetric(intelligence, "SQUADS TRACKED", Number(_overview.SquadCount), 236, 174, 196);
+
+        int usecEvents = _worldEvents.Count(item => item.Side.Equals("usec", StringComparison.OrdinalIgnoreCase));
+        int bearEvents = _worldEvents.Count(item => item.Side.Equals("bear", StringComparison.OrdinalIgnoreCase));
+        CreateText(intelligence, "Faction Activity Label", "FACTION ACTIVITY", 9, TextMuted, 20, 266, 420, 18, true);
+        CreateText(intelligence, "USEC Activity", $"USEC  /  {usecEvents:N0} EVENTS", 9, Usec, 20, 294, 200, 18, true);
+        CreateText(intelligence, "BEAR Activity", $"BEAR  /  {bearEvents:N0} EVENTS", 9, Bear, 236, 294, 200, 18, true);
+        CreateImage(intelligence, "World Activity Divider", 20, 328, 424, 1, Border);
+        CreateText(intelligence, "World Activity Note",
+            "SIMULATED records describe off-screen operations. OBSERVED records come from accepted in-game telemetry. The two sources are never merged into one performance statistic.",
+            9, TextMuted, 20, 350, 420, 104, false);
+    }
+
+    private static Color EventSourceColor(string source) =>
+        source.Equals("Simulated", StringComparison.OrdinalIgnoreCase) ? Amber : Accent;
+
+
 
     private void BuildRecentContactsPanel()
     {
