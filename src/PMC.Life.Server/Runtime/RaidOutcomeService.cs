@@ -120,7 +120,10 @@ public sealed class RaidOutcomeService
             _repository.SaveAsync(CancellationToken.None).GetAwaiter().GetResult();
             if (encounterToPersist is not null)
             {
-                _encounters.Save(encounterToPersist);
+                lock (_repository.SyncRoot)
+                {
+                    _encounters.Save(encounterToPersist);
+                }
             }
 
             return true;
