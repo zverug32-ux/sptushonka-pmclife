@@ -1,17 +1,12 @@
 using System.Reflection;
+using System.Text.Json;
+using System.Threading.Tasks;
 using EFT;
-using HarmonyLib;
-using Newtonsoft.Json;
-using Newtonsoft.Json.Linq;
-using SPT.Common.Http;
+using SPTushonka.Common.Http;
 using UnityEngine;
 
 namespace PMC.Life.Client;
 
-/// <summary>
-/// Observes PMC bot spawns, deaths and bot-to-bot kills. Reports cumulative snapshots to the
-/// server; server-side encounter/session validation and event IDs make retries idempotent.
-/// </summary>
 internal static class RaidActivity
 {
     private sealed class Observation
@@ -32,6 +27,35 @@ internal static class RaidActivity
         public int BearKills;
         public long LootValue;
         public readonly HashSet<int> KilledPmcAccountIds = [];
+    }
+
+    private sealed class ActivityReport
+    {
+        public int ProtocolVersion { get; set; } = 1;
+        public string RaidId { get; set; } = string.Empty;
+        public string Map { get; set; } = string.Empty;
+        public bool RaidEnded { get; set; }
+        public List<BotActivityReport> Bots { get; set; } = [];
+    }
+
+    private sealed class BotActivityReport
+    {
+        public int AccountId { get; set; }
+        public string RuntimeProfileId { get; set; } = string.Empty;
+        public int ActiveSeconds { get; set; }
+        public int ExperienceGained { get; set; }
+        public bool Finished { get; set; }
+        public bool Died { get; set; }
+        public bool Extracted { get; set; }
+        public int PmcKills { get; set; }
+        public int ScavKills { get; set; }
+        public int UsecKills { get; set; }
+        public int BearKills { get; set; }
+        public bool KilledByPlayer { get; set; }
+        public bool KilledPlayer { get; set; }
+        public bool NearExtract { get; set; }
+        public long LootValue { get; set; }
+        public List<int> KilledPmcAccountIds { get; set; } = [];
     }
 
     private const int MinimumAccountId = 1_500_000_000;
@@ -55,26 +79,18 @@ internal static class RaidActivity
         _world = world;
         _observing = true;
         _nextUpload = Time.realtimeSinceStartup + 45;
-
-        foreach (IPlayer player in world.RegisteredPlayers)
-        {
-            Register(player);
-        }
-
+        foreach (IPlayer player in world.RegisteredPlayers) Register(player);
         Plugin.Trace($"Raid observer started on {_map}; initial PMC count: {Bots.Count}.");
     }
 
-    internal static void PlayerRegistered(IPlayer __0)
+    internal static void PlayerRegistered(IPlayer player)
     {
-        if (_observing)
-        {
-            Register(__0);
-        }
+        if (_observing) Register(player);
     }
 
-    internal static void PlayerUnregistered(IPlayer __0)
+    internal static void PlayerUnregistered(IPlayer player)
     {
-        if (_observing && Bots.TryGetValue(__0.ProfileId, out Observation? bot))
+        if (_observing && Bots.TryGetValue(player.ProfileId, out Observation? bot))
         {
             CheckDead(bot);
             bot.Extracted |= HasSuccessfulExit(bot.Player);
@@ -82,17 +98,13 @@ internal static class RaidActivity
         }
     }
 
-    internal static void WorldDisposed()
-    {
-        End();
-    }
+    internal static void WorldDisposed() => End();
 
     private static void Register(IPlayer player)
     {
         try
         {
-            if (
-                !_observing
+            if (!_observing
                 || player is not Player bot
                 || !bot.IsAI
                 || bot.Profile.Side is not (EPlayerSide.Bear or EPlayerSide.Usec)
@@ -100,11 +112,8 @@ internal static class RaidActivity
                 || bot.HealthController?.IsAlive != true
                 || !int.TryParse(bot.Profile.AccountId, out int accountId)
                 || accountId is < MinimumAccountId or >= MaximumAccountId
-                || Bots.Count >= 256
-            )
-            {
+                || Bots.Count >= 256)
                 return;
-            }
 
             Bots.Add(bot.ProfileId, new Observation
             {
@@ -120,62 +129,35 @@ internal static class RaidActivity
         }
     }
 
-    internal static void PlayerKilled(Player victim, IPlayer aggressor, bool alreadyFound)
+    internal static void PlayerKilled(Player victim, IPlayer aggressor)
     {
-        if (
-            !_observing
-            || alreadyFound
-            || ReferenceEquals(aggressor, victim)
-            || !Deaths.Add(victim.ProfileId)
-        )
-        {
+        if (!_observing || aggressor is null || ReferenceEquals(aggressor, victim) || !Deaths.Add(victim.ProfileId))
             return;
-        }
 
         if (Bots.TryGetValue(victim.ProfileId, out Observation? dead))
         {
             dead.Died = true;
             dead.Stopped ??= Time.realtimeSinceStartup;
-            if (aggressor is Player { IsYourPlayer: true })
-            {
-                dead.KilledByPlayer = true;
-            }
+            if (aggressor is Player { IsYourPlayer: true }) dead.KilledByPlayer = true;
         }
 
         if (aggressor is Player killer && Bots.TryGetValue(killer.ProfileId, out Observation? killerBot))
         {
-            if (victim.IsYourPlayer)
-            {
-                killerBot.KilledPlayer = true;
-            }
-            else if (victim.Profile.Side == EPlayerSide.Savage)
-            {
-                killerBot.ScavKills++;
-            }
+            if (victim.IsYourPlayer) killerBot.KilledPlayer = true;
+            else if (victim.Profile.Side == EPlayerSide.Savage) killerBot.ScavKills++;
             else if (victim.Profile.Side is EPlayerSide.Bear or EPlayerSide.Usec)
             {
                 killerBot.PmcKills++;
-                if (victim.Profile.Side == EPlayerSide.Usec)
-                {
-                    killerBot.UsecKills++;
-                }
-                else
-                {
-                    killerBot.BearKills++;
-                }
+                if (victim.Profile.Side == EPlayerSide.Usec) killerBot.UsecKills++;
+                else killerBot.BearKills++;
 
                 if (int.TryParse(victim.Profile.AccountId, out int victimAccountId)
                     && victimAccountId is >= MinimumAccountId and < MaximumAccountId)
-                {
                     killerBot.KilledPmcAccountIds.Add(victimAccountId);
-                }
             }
         }
 
-        if (victim.IsYourPlayer)
-        {
-            End();
-        }
+        if (victim.IsYourPlayer) End();
     }
 
     private static void CheckDead(Observation bot)
@@ -188,57 +170,35 @@ internal static class RaidActivity
                 bot.Stopped ??= Time.realtimeSinceStartup;
             }
         }
-        catch
-        {
-            // The player object may already be disposed during world teardown.
-        }
+        catch { /* The player object may already be disposed during world teardown. */ }
     }
 
     private static bool HasSuccessfulExit(Player? player)
     {
-        if (player?.Profile?.Info is not object info)
-        {
-            return false;
-        }
-
+        if (player?.Profile?.Info is not object info) return false;
         try
         {
             PropertyInfo? property = info.GetType().GetProperty("ExitStatus");
             string? status = property?.GetValue(info)?.ToString();
             return status is "Survived" or "Runner";
         }
-        catch
-        {
-            return false;
-        }
+        catch { return false; }
     }
 
     internal static void Tick()
     {
-        if (!_observing || Time.realtimeSinceStartup < _nextUpload || !_pending.IsCompleted)
-        {
-            return;
-        }
-
+        if (!_observing || Time.realtimeSinceStartup < _nextUpload || !_pending.IsCompleted) return;
         _nextUpload = Time.realtimeSinceStartup + 45;
         if (_world is not null)
         {
-            foreach (IPlayer player in _world.RegisteredPlayers)
-            {
-                Register(player);
-            }
+            foreach (IPlayer player in _world.RegisteredPlayers) Register(player);
         }
-
         Flush(raidEnded: false);
     }
 
     internal static void End()
     {
-        if (!_observing)
-        {
-            return;
-        }
-
+        if (!_observing) return;
         _observing = false;
         _world = null;
         foreach (Observation bot in Bots.Values)
@@ -247,83 +207,79 @@ internal static class RaidActivity
             bot.Extracted |= HasSuccessfulExit(bot.Player);
             bot.Stopped ??= Time.realtimeSinceStartup;
         }
-
         Flush(raidEnded: true);
         Plugin.Trace($"Raid observer ended. Tracked PMC encounters: {Bots.Count}.");
     }
 
     private static void Flush(bool raidEnded)
     {
-        if (Bots.Count == 0 || string.IsNullOrWhiteSpace(_raidId))
-        {
-            return;
-        }
+        if (Bots.Count == 0 || string.IsNullOrWhiteSpace(_raidId)) return;
 
-        var entries = new JArray();
-        foreach (Observation bot in Bots.Values)
+        var report = new ActivityReport
         {
-            CheckDead(bot);
-            int activeSeconds = Math.Clamp(
-                (int)((bot.Stopped ?? Time.realtimeSinceStartup) - bot.Started),
-                0,
-                21_600
-            );
-
-            entries.Add(new JObject
+            RaidId = _raidId,
+            Map = _map,
+            RaidEnded = raidEnded,
+            Bots = Bots.Values.Select(bot =>
             {
-                ["AccountId"] = bot.AccountId,
-                ["RuntimeProfileId"] = bot.RuntimeProfileId,
-                ["ActiveSeconds"] = activeSeconds,
-                ["ExperienceGained"] = 0,
-                ["Finished"] = bot.Stopped.HasValue,
-                ["Died"] = bot.Died,
-                ["Extracted"] = bot.Extracted,
-                ["PmcKills"] = bot.PmcKills,
-                ["ScavKills"] = bot.ScavKills,
-                ["UsecKills"] = bot.UsecKills,
-                ["BearKills"] = bot.BearKills,
-                ["KilledByPlayer"] = bot.KilledByPlayer,
-                ["KilledPlayer"] = bot.KilledPlayer,
-                ["NearExtract"] = bot.NearExtract,
-                ["LootValue"] = bot.LootValue,
-                ["KilledPmcAccountIds"] = new JArray(bot.KilledPmcAccountIds),
-            });
-        }
+                CheckDead(bot);
+                int activeSeconds = Math.Clamp((int)((bot.Stopped ?? Time.realtimeSinceStartup) - bot.Started), 0, 21_600);
+                return new BotActivityReport
+                {
+                    AccountId = bot.AccountId,
+                    RuntimeProfileId = bot.RuntimeProfileId,
+                    ActiveSeconds = activeSeconds,
+                    ExperienceGained = 0,
+                    Finished = bot.Stopped.HasValue,
+                    Died = bot.Died,
+                    Extracted = bot.Extracted,
+                    PmcKills = bot.PmcKills,
+                    ScavKills = bot.ScavKills,
+                    UsecKills = bot.UsecKills,
+                    BearKills = bot.BearKills,
+                    KilledByPlayer = bot.KilledByPlayer,
+                    KilledPlayer = bot.KilledPlayer,
+                    NearExtract = bot.NearExtract,
+                    LootValue = bot.LootValue,
+                    KilledPmcAccountIds = bot.KilledPmcAccountIds.ToList(),
+                };
+            }).ToList(),
+        };
 
-        string payload = new JObject
-        {
-            ["ProtocolVersion"] = 1,
-            ["RaidId"] = _raidId,
-            ["Map"] = _map,
-            ["RaidEnded"] = raidEnded,
-            ["Bots"] = entries,
-        }.ToString(Formatting.None);
-
-        _pending = SendAfter(_pending, payload);
+        _pending = SendAfter(_pending, JsonSerializer.Serialize(report));
     }
 
     private static async Task SendAfter(Task previous, string payload)
     {
-        await previous;
+        try { await previous.ConfigureAwait(false); }
+        catch { /* Still attempt the newer cumulative snapshot. */ }
+
         try
         {
             string responseJson = await RequestHandler.PostJsonAsync("/pmclife/activity", payload);
-            JObject response = JObject.Parse(responseJson);
-            if (response.Value<int>("ProtocolVersion") != 1 || response.Value<bool?>("Accepted") != true)
+            using JsonDocument response = JsonDocument.Parse(responseJson);
+            JsonElement root = response.RootElement;
+            bool accepted = root.TryGetProperty("Accepted", out JsonElement acceptedValue)
+                && acceptedValue.ValueKind == JsonValueKind.True;
+            int protocol = root.TryGetProperty("ProtocolVersion", out JsonElement protocolValue)
+                && protocolValue.TryGetInt32(out int parsedProtocol) ? parsedProtocol : 0;
+
+            if (protocol != 1 || !accepted)
             {
                 Plugin.Report("SPT server rejected a PMC Life activity report: " + responseJson);
                 return;
             }
 
-            Plugin.Trace(
-                $"Activity report accepted: {response.Value<int>("AcceptedBots")} PMC(s), " +
-                $"{response.Value<int>("OutcomesApplied")} final outcome(s), " +
-                $"{response.Value<int>("RelationshipsApplied")} relationship event(s)."
-            );
+            Plugin.Trace($"Activity report accepted: {ReadInt(root, "AcceptedBots")} PMC(s), "
+                + $"{ReadInt(root, "OutcomesApplied")} final outcome(s), "
+                + $"{ReadInt(root, "RelationshipsApplied")} relationship event(s).");
         }
         catch (Exception ex)
         {
             Plugin.Report("PMC Life activity upload failed; a later cumulative report will retry: " + ex.Message);
         }
     }
+
+    private static int ReadInt(JsonElement root, string propertyName) =>
+        root.TryGetProperty(propertyName, out JsonElement value) && value.TryGetInt32(out int result) ? result : 0;
 }
