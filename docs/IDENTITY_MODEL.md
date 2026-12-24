@@ -1,54 +1,95 @@
-# PMC Life identity prototype
+# PMC Life identity and encounter model
 
-Status: persistent callsign roster implemented; version 0.1.2 Release build and ZIP packaging passed in GitHub Actions run #40. Version 0.1.3 fixes BotCallsigns import using the dependency's actual JSON files; CI and in-game verification pending.
+Status: persistent roster, stable career/profile identities and per-spawn encounter aliases are implemented. Native profile search/view hooks and a basic profile response are included. Live raid verification is pending.
 
-## Name source and dependency
+## 1. Three different identifiers
 
-PMC Life requires [BotCallsigns 3.x for SPT 5.0](https://github.com/harmonyzt/BotCallsigns/tree/SPT-5.0), identified by mod GUID `com.harmonyzt.botcallsigns` and version range `>=3.0.0 <4.0.0`.
+PMC Life deliberately separates:
 
-BotCallsigns' SPT 5.0 branch loads `nameData/usec_new.json` and `nameData/bear_new.json`, plus optional `nameData/userDefinedNames.json` according to `config.json`. SPT 5.0's PMC nickname generator reads a separate source: `PmcConfig.PmcNames`. PMC Life reads those same source files and merges the resulting faction-specific lists into the actual USEC/BEAR PMC name pools. When `IncludeDefaultNames` is enabled, the existing SPT PMC names are retained; when disabled, the imported BotCallsigns and enabled user-defined names replace them.
+- **CareerId:** internal stable key for the long-lived PMC career. Existing v0.1.x records retain their original internal IDs.
+- **ProfileId + Career AccountId:** stable EFT-facing profile identity used by native profile search. ProfileId is a 24-character MongoId; Career AccountId is a persistent numeric ID.
+- **Encounter AccountId (AID):** a new random numeric alias for each generated spawn. It is stored in `Data/encounters/{AID}.json` before being assigned to `BotBase.Aid`.
+
+This avoids using the runtime bot profile ID or a temporary encounter alias as the long-term career key. Account IDs are allocated from a reserved range and checked against loaded player profile AIDs and existing PMC career/encounter IDs.
+
+## 2. Name source and dependency
+
+PMC Life requires [BotCallsigns 3.x for SPT 5.0](https://github.com/harmonyzt/BotCallsigns/tree/SPT-5.0), GUID `com.harmonyzt.botcallsigns`, version range `>=3.0.0 <4.0.0`.
+
+BotCallsigns loads `nameData/usec_new.json` and `nameData/bear_new.json`, plus optional `nameData/userDefinedNames.json` according to `config.json`. SPT 5.0's PMC nickname generator reads `PmcConfig.PmcNames`. PMC Life reads those same source files and merges the resulting faction-specific lists into the actual PMC name pools.
 
 Load order:
 - BotCallsigns name loader: `PostLoad + 1`.
 - PMC Life name bridge: `PostLoad + 50`.
 - PMC Life population startup: `PostLoad + 100`.
 
-The bridge trims and deduplicates names case-insensitively. If a source file is missing or empty, it retains SPT's original pool and logs a warning. It locates the dependency folder relative to PMC Life's own mod folder.
+The bridge trims and deduplicates names case-insensitively. If a source file is missing or empty, it retains SPT's original pool and logs a warning.
 
-## Persistent roster seeding
+## 3. Persistent roster and schema migrations
 
-At startup, after loading population data and rebuilding its index, `PopulationService.SeedFromNamePools()` walks the configured `PmcConfig.PmcNames` lists:
+At startup:
+1. Load `Data/population.json` and acquire the exclusive population lock.
+2. Migrate schema v1/v2 to v3, preserving a `.schema-vN.bak` copy before writing.
+3. Load per-spawn encounter aliases from `Data/encounters/`.
+4. Reserve player, career and encounter account IDs.
+5. Repair missing ProfileIds, AccountIds, archetypes, personality traits and biographies for existing careers.
+6. Seed one persistent career for every unique faction + callsign in SPT's PMC name pools.
+7. Repair squad references and advance the off-screen simulation clock.
+8. Install generation and native profile hooks.
 
-1. Normalize the faction to `Usec` or `Bear`.
-2. Deduplicate callsigns within that faction.
-3. For each callsign without an existing career, create a persistent `PmcCareer` and add it to `SourceIndex` under `side:nickname`.
-4. Save the expanded roster before installing the bot-generation hook.
+Population snapshots use a temporary file followed by atomic replacement. Encounter aliases are saved individually so a PMC spawn does not rewrite the entire population document. Encounter files older than 30 days are pruned at startup.
 
-This creates a persistent roster entry for every configured PMC callsign, not only characters that have already spawned. A name from the pool therefore has a career ready before its first encounter.
+## 4. Generation and encounter assignment
 
-## Generation and identity resolution
-
-The server postfix observes SPT 5.0's `BotGenerator.PrepareAndGenerateBot` after native generation.
+The Harmony postfix observes SPT 5.0's `BotGenerator.PrepareAndGenerateBot(MongoId, BotGenerationDetails)`.
 
 For each eligible PMC:
-1. Read the generated faction and source nickname.
-2. Resolve `side:nickname` in the persistent source index.
-3. Update last-seen time, level and experience.
-4. On first spawn, capture head/body/feet/hands/voice appearance IDs and save the record immediately.
-5. On later spawns, reapply the stored appearance and keep the highest observed level/experience.
-6. If a third-party mod introduces a new callsign after startup, create a career lazily and index it.
+1. Resolve the career by normalized faction + source nickname.
+2. Update observed level/experience and last-seen time.
+3. Capture missing appearance IDs or reapply the previously saved head/body/feet/hands/voice.
+4. Allocate a unique encounter AID and store session ID, runtime profile ID, map and generated level/experience/prestige.
+5. Persist the encounter file.
+6. Assign the encounter AID to `BotBase.Aid`.
 
-SPT 5.0's default `botRolesThatMustHaveUniqueName` includes `pmcusec` and `pmcbear`. Its `BotNameService` cache prevents duplicate names within a raid, and SPT clears that cache before generating bots for a new raid. PMC Life intentionally treats the same faction + callsign appearing in later raids as the same persistent character.
+The career remains stable across raids; each spawn receives a distinct encounter alias. SPT's configured PMC unique-name cache reduces same-raid nickname collisions. A same-faction duplicate generated by a third-party mod that bypasses this cache remains ambiguous.
 
-## Persistence
+## 5. Native profile search and view
 
-Population state is stored in `Data/population.json`. Saves use a serialized snapshot, a temporary file followed by replacement, and an exclusive lock file to prevent two server processes from writing the same data directory.
+PMC Life patches SPT's `ProfileController.SearchProfiles` and `ProfileController.GetOtherProfile`.
 
-## Current limitations
+- Search results list persistent careers by nickname/source callsign and use the stable career AccountId.
+- Viewing a career AccountId returns its persistent identity and current career counters.
+- Viewing an encounter AID is restricted to the session that generated that encounter.
+- Unknown IDs and failed PMC lookups fall through to SPT's native implementation.
 
-- Faction + callsign is the identity key. If another mod bypasses SPT's unique-name cache and generates two bots with the same faction and callsign in the same raid, they cannot yet be distinguished.
-- PMC Life does not currently assign persistent `Aid` values or maintain encounter-specific account aliases.
-- No profile-view endpoint or raid outcome, kill, death or survival events are implemented yet.
-- Runtime behaviour has not yet been verified in an actual SPT 5.0.0 installation.
+The current profile is intentionally minimal: identity, appearance, observed/simulated counters, empty equipment, and an empty hideout structure. Persistent loadouts, inventory snapshots, skills, quests, achievements and a richer web profile are future work.
 
-Do not describe this prototype as a complete persistent PMC simulation yet.
+## 6. Career, simulation and social state
+
+Each career stores:
+- Observed level, experience, raids, survival, deaths, PMC kills and playtime.
+- Stable archetype, biography and deterministic traits (caution, aggression, teamwork, discipline, curiosity).
+- Separate simulated raids, survival/death totals, simulated kills, simulated XP and simulated streaks.
+- A persistent squad link, when assigned.
+
+The world simulator advances in deterministic daily steps and only simulates careers that have spawned at least once. Synthetic counters are not merged into observed in-game counters.
+
+Squads are same-faction groups of up to four careers with a leader, member roles and cohesion. This is currently persistent world metadata; it does not yet alter SPT's actual group-spawn selection.
+
+Relationships are stored by a canonical career-pair key. Co-raid events improve affinity; combat events increase rivalry and update directional kill counts. Event IDs are idempotency keys, so a retried event is not applied twice.
+
+## 7. Raid outcomes
+
+`RaidOutcomeService` accepts a validated `PmcRaidOutcomeReport` only when the encounter AID, session ID and runtime profile ID all match. It accepts one outcome per encounter, updates observed career totals, progression and the persistent event ledger.
+
+This service is not yet connected to a trusted telemetry adapter. Do not treat simulated outcomes as real raid outcomes, and do not accept arbitrary client-submitted reports as authoritative.
+
+## 8. Current limitations
+
+- Identity resolution is still faction + source callsign. Same-raid duplicate names from a mod bypassing SPT's unique-name cache cannot yet be disambiguated.
+- Raid outcome ingestion has no trusted live telemetry source yet.
+- Profile view does not yet include persistent equipment, hideout, skills, quests or achievements.
+- Squads and relationships are stored, but are not yet connected to actual group-spawn selection or live combat telemetry.
+- Runtime behaviour has not yet been verified in an actual SPT 5.0.0 raid.
+
+Do not describe this as a complete persistent PMC simulation until those integrations are implemented and tested.
