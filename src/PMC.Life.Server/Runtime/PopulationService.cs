@@ -133,6 +133,18 @@ public sealed class PopulationService
                     career.AggressionRating = 0.2 + StableRoll(career.Id + ":aggression") * 0.6;
                     changed++;
                 }
+
+                if (career.Traits is null || career.Traits.Count == 0)
+                {
+                    career.Traits = BuildTraits(career);
+                    changed++;
+                }
+
+                if (string.IsNullOrWhiteSpace(career.Biography))
+                {
+                    career.Biography = BuildBiography(career);
+                    changed++;
+                }
             }
         }
 
@@ -193,6 +205,7 @@ public sealed class PopulationService
                         Archetype = PickArchetype(sourceNickname + ":" + side),
                         SurvivalRating = 0.2 + StableRoll(sourceNickname + ":" + side + ":survival") * 0.6,
                         AggressionRating = 0.2 + StableRoll(sourceNickname + ":" + side + ":aggression") * 0.6,
+                        Traits = BuildTraitsFromSeed(sourceNickname + ":" + side),
                         Level = 1,
                         Experience = 0,
                         HasSpawned = false,
@@ -200,6 +213,7 @@ public sealed class PopulationService
                         LastSeenUtc = DateTimeOffset.UnixEpoch,
                     };
 
+                    career.Biography = BuildBiography(career);
                     state.Careers.Add(career.Id, career);
                     state.SourceIndex[sourceKey] = career.Id;
                     created++;
@@ -261,6 +275,7 @@ public sealed class PopulationService
                     Archetype = PickArchetype(sourceKey),
                     SurvivalRating = 0.2 + StableRoll(sourceKey + ":survival") * 0.6,
                     AggressionRating = 0.2 + StableRoll(sourceKey + ":aggression") * 0.6,
+                    Traits = BuildTraitsFromSeed(sourceKey),
                     Experience = info.Experience ?? 0,
                     Level = info.Level ?? 1,
                     HasSpawned = false,
@@ -268,6 +283,7 @@ public sealed class PopulationService
                     LastSeenUtc = DateTimeOffset.UnixEpoch,
                 };
 
+                career.Biography = BuildBiography(career);
                 state.Careers.Add(career.Id, career);
                 state.SourceIndex[sourceKey] = career.Id;
                 newCareer = true;
@@ -373,6 +389,34 @@ public sealed class PopulationService
         string[] archetypes = ["Rookie", "Casual", "Aggressive", "Survivor", "Veteran"];
         int index = (int)(StableRoll(seed + ":archetype") * archetypes.Length);
         return archetypes[Math.Min(index, archetypes.Length - 1)];
+    }
+
+    private static Dictionary<string, double> BuildTraits(PmcCareer career) =>
+        BuildTraitsFromSeed(career.Id);
+
+    private static Dictionary<string, double> BuildTraitsFromSeed(string seed) => new(StringComparer.Ordinal)
+    {
+        ["caution"] = StableRoll(seed + ":trait:caution"),
+        ["aggression"] = StableRoll(seed + ":trait:aggression"),
+        ["teamwork"] = StableRoll(seed + ":trait:teamwork"),
+        ["discipline"] = StableRoll(seed + ":trait:discipline"),
+        ["curiosity"] = StableRoll(seed + ":trait:curiosity"),
+    };
+
+    private static string BuildBiography(PmcCareer career)
+    {
+        string faction = career.Side == "Bear" ? "BEAR" : "USEC";
+        string style = career.Archetype switch
+        {
+            "Rookie" => "still learning to survive beyond the first contact",
+            "Casual" => "prefers measured routes and avoids unnecessary fights",
+            "Aggressive" => "known for taking initiative when contact begins",
+            "Survivor" => "values extraction and survival over chasing every fight",
+            "Veteran" => "experienced, disciplined and difficult to surprise",
+            _ => "keeps a low profile",
+        };
+
+        return $"{faction} contractor. {style}.";
     }
 
     private static double StableRoll(string seed)
