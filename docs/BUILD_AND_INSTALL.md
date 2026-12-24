@@ -11,7 +11,7 @@ The workflow:
 
 ## Download the latest package
 
-Open the [Actions workflow runs](https://github.com/zverug32-ux/sptushonka-pmclife/actions/workflows/build.yml), select a successful run, and download the `PMC-Life-0.9.0` artifact.
+Version 0.9.0 passed [GitHub Actions run #195](https://github.com/zverug32-ux/sptushonka-pmclife/actions/runs/51636451343). Download the `PMC-Life-0.9.0` artifact from that run. It expires on 31 December 2026. For later builds, open the [Actions workflow runs](https://github.com/zverug32-ux/sptushonka-pmclife/actions/workflows/build.yml) and select the newest successful run.
 
 Artifacts are temporary CI outputs and expire after 7 days. They are CI packages, not GitHub Releases.
 
