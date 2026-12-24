@@ -201,6 +201,7 @@ internal static class RaidActivity
                             && Vector3.Angle(mainPlayer.transform.forward, direction) <= NemesisContactViewAngle))
                     {
                         observation.ContactedPlayer = true;
+                        Plugin.Trace($"Player contact registered with PMC {observation.RuntimeProfileId}.");
                     }
                 }
                 catch
