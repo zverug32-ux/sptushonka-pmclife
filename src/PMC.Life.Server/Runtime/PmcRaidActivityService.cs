@@ -195,6 +195,40 @@ public sealed class PmcRaidActivityService
                 pendingOutcomes.Add(outcome);
         }
 
+        var pendingCoRaids = new HashSet<(string EventId, string FirstCareerId, string SecondCareerId)>();
+        lock (_repository.SyncRoot)
+        {
+            var state = _repository.State;
+            var observedGroups = pendingEncounterSaves.Values
+                .Where(encounter => encounter.RaidId == request.RaidId && !string.IsNullOrWhiteSpace(encounter.SptGroupId))
+                .GroupBy(encounter => encounter.SptGroupId, StringComparer.Ordinal);
+
+            foreach (var group in observedGroups)
+            {
+                string[] memberIds = group
+                    .Select(encounter => encounter.CareerId)
+                    .Distinct(StringComparer.Ordinal)
+                    .OrderBy(id => id, StringComparer.Ordinal)
+                    .ToArray();
+
+                for (int i = 0; i < memberIds.Length; i++)
+                {
+                    if (!state.Careers.TryGetValue(memberIds[i], out var first))
+                        continue;
+
+                    for (int j = i + 1; j < memberIds.Length; j++)
+                    {
+                        if (!state.Careers.TryGetValue(memberIds[j], out var second)
+                            || !first.Side.Equals(second.Side, StringComparison.OrdinalIgnoreCase))
+                            continue;
+
+                        string eventId = $"{request.RaidId}:co-raid:{first.Id}:{second.Id}";
+                        pendingCoRaids.Add((eventId, first.Id, second.Id));
+                    }
+                }
+            }
+        }
+
         foreach (var contact in pendingNemesisContacts
             .GroupBy(item => item.CareerId, StringComparer.Ordinal)
             .Select(group => group.First()))
@@ -252,18 +286,42 @@ public sealed class PmcRaidActivityService
                 response.RelationshipsApplied++;
         }
 
+        foreach (var coRaid in pendingCoRaids)
+        {
+            if (_relationships.RecordCoRaid(
+                coRaid.EventId,
+                request.RaidId,
+                coRaid.FirstCareerId,
+                coRaid.SecondCareerId,
+                DateTimeOffset.UtcNow
+            ))
+                response.RelationshipsApplied++;
+        }
+
         if (pendingOutcomes.Count > 0)
         {
             try
             {
                 response.OutcomesApplied = _outcomes.ApplyBatch(pendingOutcomes);
-                if (response.OutcomesApplied == 0 && playerWorldChanged)
+                if (response.OutcomesApplied == 0 && (playerWorldChanged || response.RelationshipsApplied > 0))
                     _repository.SaveAsync(CancellationToken.None).GetAwaiter().GetResult();
             }
             catch (Exception ex)
             {
                 response.PersistenceFailures++;
                 _logger.Error($"[PMC Life] Could not commit {pendingOutcomes.Count} raid outcome(s). {ex}");
+                if (response.RelationshipsApplied > 0 || playerWorldChanged)
+                {
+                    try
+                    {
+                        _repository.SaveAsync(CancellationToken.None).GetAwaiter().GetResult();
+                    }
+                    catch (Exception saveException)
+                    {
+                        response.PersistenceFailures++;
+                        _logger.Error($"[PMC Life] Could not persist relationship changes after an outcome failure. {saveException}");
+                    }
+                }
             }
         }
         else if (response.RelationshipsApplied > 0 || playerWorldChanged)
