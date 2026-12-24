@@ -91,7 +91,13 @@ public sealed class WorldSimulationEngineTests
     public void Advance_SkipsRetiredAndNeverSpawnedCareers()
     {
         PopulationState state = CreateState();
-        state.Careers["retired"].Retired = true;
+        state.Careers["retired"] = new PmcCareer
+        {
+            Id = "retired",
+            Retired = true,
+            HasSpawned = true,
+            FirstSpawnUtc = new DateTimeOffset(2026, 12, 1, 0, 0, 0, TimeSpan.Zero),
+        };
         state.Careers["not-spawned"] = new PmcCareer
         {
             Id = "not-spawned",
@@ -106,6 +112,21 @@ public sealed class WorldSimulationEngineTests
 
         Assert.Equal(0, state.Careers["retired"].SimulatedRaids);
         Assert.Equal(0, state.Careers["not-spawned"].SimulatedRaids);
+    }
+
+    [Fact]
+    public void Advance_CapsOfflineCatchUpToThirtyDays()
+    {
+        PopulationState state = CreateState();
+        state.LastWorldSimulationUtc = new DateTimeOffset(2026, 10, 1, 0, 0, 0, TimeSpan.Zero);
+
+        var result = WorldSimulationEngine.Advance(
+            state,
+            new DateTimeOffset(2026, 12, 24, 12, 0, 0, TimeSpan.Zero)
+        );
+
+        Assert.Equal(30, result.DaysAdvanced);
+        Assert.Equal(new DateTimeOffset(2026, 12, 24, 0, 0, 0, TimeSpan.Zero), state.LastWorldSimulationUtc);
     }
 
     private static PopulationState CreateState()
