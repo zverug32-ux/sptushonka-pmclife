@@ -19,6 +19,7 @@ public sealed class PmcNetworkOverlay : MonoBehaviour
 {
     private sealed class SquadMemberDto
     {
+        public string CareerId { get; set; } = string.Empty;
         public string Nickname { get; set; } = string.Empty;
         public string Role { get; set; } = string.Empty;
         public int Level { get; set; }
