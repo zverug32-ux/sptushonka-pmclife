@@ -11,16 +11,16 @@ PMC Life is independent from SPTushonka Radar. The Radar is a separate project a
 - **Encounter aliases:** every generated spawn receives a separate random AID alias, persisted to its own file before the alias is published to SPT.
 - **Appearance persistence:** first spawn captures head/body/feet/hands/voice; later spawns reapply the stored appearance.
 - **Native profile integration:** Harmony hooks extend SPT's profile search and profile view with persistent PMC careers.
-- **Career model:** observed stats, simulated stats, archetype, deterministic personality traits and generated biography.
+- **Career model:** observed stats, simulated stats, archetype, deterministic personality traits, generated biography, skill progression, milestones and recent raid history.
 - **Off-screen world simulation:** deterministic daily activity for previously spawned PMCs. Simulated counters remain separate from observed in-game counters.
 - **Squad foundation:** persistent same-faction squads of up to four members, with leader/role metadata.
 - **Relationships:** idempotent combat/co-raid event processing updates persistent rivalry and affinity.
 - **Raid outcome pipeline:** validates encounter/session/runtime-profile identity, prevents duplicate outcomes and updates observed career counters. It is not yet connected to a trusted raid telemetry source.
-- **Persistence:** schema v4, v1/v2/v3 backup migrations, atomic population snapshots, an exclusive data-directory lock, and per-encounter files with 30-day retention.
+- **Persistence:** schema v5, v1/v2/v3/v4 backup migrations, atomic population snapshots, an exclusive data-directory lock, and per-encounter files with 30-day retention.
 
 ## Current status and limitations
 
-This is a **CI-building prototype, not yet verified in a live raid**.
+This is a **CI-tested prototype, not yet verified in a live raid**.
 
 The persistent career key is faction + source callsign. SPT's unique-name cache prevents simultaneous duplicates for configured PMC roles within a raid; the cache resets between raids. A reused faction + callsign across raids intentionally resolves to the same career. If another mod bypasses SPT's cache and creates same-faction duplicate names in one raid, they remain ambiguous.
 
