@@ -13,7 +13,7 @@ The workflow:
 
 ## Download the latest package
 
-The server package `PMC-Life-0.11.0` and client package `PMC-Life-Client-0.1.2` are published as separate artifacts by the latest successful [GitHub Actions run](https://github.com/zverug32-ux/sptushonka-pmclife/actions/workflows/build.yml). Artifacts expire after 7 days.
+The server package `PMC-Life-0.11.0` and client package `PMC-Life-Client-0.1.3` are published as separate artifacts by the latest successful [GitHub Actions run](https://github.com/zverug32-ux/sptushonka-pmclife/actions/workflows/build.yml). Artifacts expire after 7 days.
 
 Artifacts are temporary CI outputs and expire after 7 days. They are CI packages, not GitHub Releases.
 

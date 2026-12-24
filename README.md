@@ -12,6 +12,7 @@ PMC Life is independent from SPTushonka Radar. The Radar is a separate project a
 - **Appearance persistence:** first spawn captures head/body/feet/hands/voice; later spawns reapply the stored appearance.
 - **Native profile integration:** Harmony hooks extend SPT's profile search and profile view with persistent PMC careers.
 - **Local dashboard:** bundled read-only web UI for searching the population and inspecting careers, squads, relationships, milestones and raid history.
+- **In-game PMC Network overlay:** press F8 to open the squad leaderboard and personal Nemesis status from the SPT client. It reads the same server-backed rankings as the local dashboard.
 - **Career model:** observed stats, simulated stats, archetype, deterministic personality traits, generated biography, career XP, level progression, five skill tracks, milestones and the latest 100 observed raid-history entries. Career XP is explicitly separate from native EFT XP.
 - **Off-screen world simulation:** deterministic daily activity for previously spawned PMCs and their persistent squads. Simulated counters remain separate from observed in-game counters.
 - **Personal Nemesis:** each SPT profile can acquire one persistent rival from the PMC population after level 10. Spawn checks scale with player level and heat; the rival retains its career, is permanently retired on death, and can later be replaced. The feature changes PMC identity selection only and does not modify SAIN.
@@ -23,7 +24,7 @@ PMC Life is independent from SPTushonka Radar. The Radar is a separate project a
 
 ## Current status and limitations
 
-This is a **CI-tested prototype, not yet verified in a live raid**. Squad rankings and Nemesis status are exposed in the local dashboard as a development surface; a native in-game screen remains future work.
+This is a **CI-tested prototype, not yet verified in a live raid**. Squad rankings and Nemesis status are exposed in the local dashboard as a development surface; the in-game PMC Network overlay is available from the client plugin with F8.
 
 The persistent career key is faction + source callsign. SPT's unique-name cache prevents simultaneous duplicates for configured PMC roles within a raid; the cache resets between raids. A reused faction + callsign across raids intentionally resolves to the same career. If another mod bypasses SPT's cache and creates same-faction duplicate names in one raid, they remain ambiguous.
 

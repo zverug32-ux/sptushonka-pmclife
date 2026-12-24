@@ -5,7 +5,7 @@ using SPTushonka.Reflection.Patching;
 
 namespace PMC.Life.Client;
 
-[BepInPlugin("com.pmclife.client", "PMC Life Client", "0.1.2")]
+[BepInPlugin("com.pmclife.client", "PMC Life Client", "0.1.3")]
 [BepInDependency("com.sptushonka.core")]
 public sealed class Plugin : BasePlugin
 {
@@ -16,6 +16,7 @@ public sealed class Plugin : BasePlugin
     public override void Load()
     {
         _logger = Log;
+        AddComponent<PmcNetworkOverlay>();
         EnablePatch(new RaidStartedPatch());
         EnablePatch(new PlayerRegisteredPatch());
         EnablePatch(new PlayerUnregisteredPatch());
@@ -23,6 +24,7 @@ public sealed class Plugin : BasePlugin
         EnablePatch(new PlayerKilledPatch());
         ModulePatch.Summarise("PMC Life Client");
         Trace("IL2CPP client observer loaded. Waiting for raid start.");
+        Trace("PMC Network overlay ready. Press F8 in game to open it.");
     }
 
     private static void EnablePatch(ModulePatch patch)
