@@ -29,7 +29,7 @@ The bridge trims and deduplicates names case-insensitively. If a source file is 
 
 At startup:
 1. Load `Data/population.json` and acquire the exclusive population lock.
-2. Migrate schema v1/v2/v3/v3 to v4, preserving a `.schema-vN.bak` copy before writing.
+2. Migrate schema v1/v2/v3/v4/v5 to v6, preserving a `.schema-vN.bak` copy before writing.
 3. Load per-spawn encounter aliases from `Data/encounters/`.
 4. Reserve player, career and encounter account IDs.
 5. Repair missing ProfileIds, AccountIds, first-spawn timestamps, archetypes, personality traits and biographies for existing careers.
@@ -78,11 +78,13 @@ Squads are same-faction groups of up to four careers with a leader, member roles
 
 Relationships are stored by a canonical career-pair key. Co-raid events improve affinity; combat events increase rivalry and update directional kill counts. Event IDs are idempotency keys, so a retried event is not applied twice.
 
-## 7. Raid outcomes
+## 7. Client activity protocol and raid outcomes
 
-`RaidOutcomeService` accepts a validated `PmcRaidOutcomeReport` only when the encounter AID, session ID and runtime profile ID all match. It accepts one outcome per encounter, updates observed career totals, progression and the persistent event ledger.
+The optional client plugin posts cumulative snapshots to `/pmclife/activity`. Each request carries a raid GUID and bot entries containing encounter AID, runtime profile ID, active seconds, death/extraction state, PMC/scav kill counts and killed-PMC encounter AIDs. Repeated snapshots are expected. The server validates every bot against the SPT session, the server-issued encounter AID and exact runtime profile ID; cumulative counters only move forward.
 
-This service is not yet connected to a trusted telemetry adapter. Do not treat simulated outcomes as real raid outcomes, and do not accept arbitrary client-submitted reports as authoritative.
+Kill links are converted into idempotent career-pair combat events. A final bot outcome is applied once per encounter through `RaidOutcomeService`, which updates observed career counters, skill progression, milestones and recent raid history. Population state is saved before the encounter outcome marker; startup reconciliation repairs the marker if the process stops between writes.
+
+The client observer is session-bound but not cryptographically signed; it is intended for local single-player SPT. Exact SPT XP and loot value are not yet reported. A bot is marked Survived only when the client profile exposes a successful exit status; otherwise a finished bot is Missing. Do not treat simulated outcomes as real raid outcomes.
 
 ## 8. Current limitations
 
