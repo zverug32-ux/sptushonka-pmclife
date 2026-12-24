@@ -11,7 +11,7 @@ The workflow:
 
 ## Download the latest package
 
-Version 0.9.0 passed [GitHub Actions run #195](https://github.com/zverug32-ux/sptushonka-pmclife/actions/runs/51636451343). Download the `PMC-Life-0.9.0` artifact from that run. It expires on 31 December 2026. For later builds, open the [Actions workflow runs](https://github.com/zverug32-ux/sptushonka-pmclife/actions/workflows/build.yml) and select the newest successful run.
+Version 0.10.0 passed [GitHub Actions run #216](https://github.com/zverug32-ux/sptushonka-pmclife/actions/runs/51637000231). Download the `PMC-Life-0.10.0` artifact from that run. It expires on 31 December 2026. For later builds, open the [Actions workflow runs](https://github.com/zverug32-ux/sptushonka-pmclife/actions/workflows/build.yml) and select the newest successful run.
 
 Artifacts are temporary CI outputs and expire after 7 days. They are CI packages, not GitHub Releases.
 
@@ -26,7 +26,7 @@ Artifacts are temporary CI outputs and expire after 7 days. They are CI packages
 
 ## Data upgrade
 
-Version 0.9.0 uses population schema v6. Existing schema v1/v2/v3/v4/v5 data is migrated automatically. Before writing the new schema, PMC Life preserves a backup named `population.json.schema-v1.bak`, `.schema-v2.bak`, `.schema-v3.bak`, `.schema-v4.bak` or `.schema-v5.bak`.
+Version 0.10.0 uses population schema v6. Existing schema v1/v2/v3/v4/v5 data is migrated automatically. Before writing the new schema, PMC Life preserves a backup named `population.json.schema-v1.bak`, `.schema-v2.bak`, `.schema-v3.bak`, `.schema-v4.bak` or `.schema-v5.bak`.
 
 Do not delete the `Data` folder when upgrading. Per-spawn encounter aliases are stored under `Data/encounters/`.
 
