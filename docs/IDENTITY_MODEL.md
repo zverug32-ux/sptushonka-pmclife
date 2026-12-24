@@ -37,7 +37,7 @@ At startup:
 7. Repair squad references and advance the off-screen simulation clock.
 8. Install generation and native profile hooks.
 
-Population snapshots use a temporary file followed by atomic replacement. Encounter aliases are saved individually so a PMC spawn does not rewrite the entire population document. Encounter files older than 30 days are pruned at startup.
+Population snapshots use a temporary file followed by atomic replacement. Encounter aliases are saved individually so a PMC spawn does not rewrite the entire population document. Encounter files older than 30 days are pruned at startup. Startup reconciliation repairs career first-spawn/appearance/progression state from encounter snapshots and completes an outcome update if the process stopped between the population and encounter writes.
 
 ## 4. Generation and encounter assignment
 
