@@ -7,8 +7,8 @@ using SPTarkov.DI.Annotations;
 namespace PMC.Life.Server.Runtime;
 
 /// <summary>
-/// Builds and maintains persistent PMC squads from careers that have actually spawned.
-/// Squad membership is world metadata for now; it does not yet force SPT to spawn a squad together.
+/// Maintains persistent PMC squads and correlates members that SPT actually generated
+/// in the same bot group. It records group membership; it does not force future spawn selection.
 /// </summary>
 [Injectable(InjectionType.Singleton)]
 public sealed class SquadService
@@ -21,6 +21,7 @@ public sealed class SquadService
     ];
 
     private readonly PopulationRepository _repository;
+    private readonly Dictionary<string, string> _activeGroupAssignments = new(StringComparer.Ordinal);
 
     public SquadService(PopulationRepository repository)
     {
@@ -78,7 +79,7 @@ public sealed class SquadService
         }
     }
 
-    public bool AssignIfEligible(string side, string nickname)
+    public bool AssignIfEligible(string side, string nickname, string? sptGroupId, string sessionId)
     {
         if (string.IsNullOrWhiteSpace(side) || string.IsNullOrWhiteSpace(nickname))
         {
@@ -94,8 +95,17 @@ public sealed class SquadService
                 || !state.Careers.TryGetValue(careerId, out var career)
                 || !career.HasSpawned
                 || career.Retired
-                || !string.IsNullOrWhiteSpace(career.SquadId)
             )
+            {
+                return false;
+            }
+
+            if (!string.IsNullOrWhiteSpace(sptGroupId))
+            {
+                return AssignObservedGroup(career, sptGroupId, sessionId);
+            }
+
+            if (!string.IsNullOrWhiteSpace(career.SquadId))
             {
                 return false;
             }
@@ -106,39 +116,115 @@ public sealed class SquadService
                 return false;
             }
 
-            var squad = state.Squads.Values
+            var existingSquad = state.Squads.Values
                 .Where(s => !s.Disbanded && s.Side == career.Side && s.MemberCareerIds.Count < 4)
                 .OrderByDescending(s => s.MemberCareerIds.Count)
                 .ThenBy(s => s.CreatedUtc)
                 .FirstOrDefault();
 
-            if (squad is null)
-            {
-                string id = Guid.NewGuid().ToString("N");
-                squad = new PmcSquad
-                {
-                    Id = id,
-                    Name = PickSquadName(id),
-                    Side = career.Side,
-                    CreatedUtc = DateTimeOffset.UtcNow,
-                    LastActiveUtc = DateTimeOffset.UtcNow,
-                    Cohesion = 35 + StableRoll(id + ":cohesion") * 45,
-                };
-                state.Squads.Add(squad.Id, squad);
-            }
-
-            squad.MemberCareerIds.Add(career.Id);
-            squad.Roles[career.Id] = RoleFor(career.Archetype);
-            if (string.IsNullOrWhiteSpace(squad.LeaderCareerId))
-            {
-                squad.LeaderCareerId = career.Id;
-                squad.Roles[career.Id] = "Leader";
-            }
-
-            squad.LastActiveUtc = DateTimeOffset.UtcNow;
-            career.SquadId = squad.Id;
+            var squad = existingSquad ?? CreateSquad(career);
+            AddMember(squad, career);
             return true;
         }
+    }
+
+    private bool AssignObservedGroup(PmcCareer career, string sptGroupId, string sessionId)
+    {
+        var state = _repository.State;
+        string groupKey = sessionId + ":" + sptGroupId;
+
+        if (_activeGroupAssignments.TryGetValue(groupKey, out string? assignedSquadId))
+        {
+            if (string.IsNullOrWhiteSpace(assignedSquadId)
+                || !state.Squads.TryGetValue(assignedSquadId, out var assignedSquad)
+                || assignedSquad.Disbanded
+                || assignedSquad.Side != career.Side
+                || assignedSquad.MemberCareerIds.Count >= 4)
+            {
+                return false;
+            }
+
+            if (career.SquadId == assignedSquad.Id)
+            {
+                return false;
+            }
+
+            if (!string.IsNullOrWhiteSpace(career.SquadId)
+                && state.Squads.TryGetValue(career.SquadId, out var previousSquad))
+            {
+                previousSquad.MemberCareerIds.Remove(career.Id);
+                previousSquad.Roles.Remove(career.Id);
+            }
+
+            AddMember(assignedSquad, career);
+            return true;
+        }
+
+        // If this PMC already belongs to a persistent squad, the current SPT group
+        // is correlated with that squad for the rest of this raid.
+        if (!string.IsNullOrWhiteSpace(career.SquadId)
+            && state.Squads.TryGetValue(career.SquadId, out var currentSquad)
+            && !currentSquad.Disbanded
+            && currentSquad.Side == career.Side)
+        {
+            _activeGroupAssignments[groupKey] = currentSquad.Id;
+            return false;
+        }
+
+        if (StableRoll(career.Id + ":squad-interest") >= 0.32)
+        {
+            // Remember the negative decision so other bots in this same SPT group
+            // are not independently assigned to unrelated persistent squads.
+            _activeGroupAssignments[groupKey] = string.Empty;
+            return false;
+        }
+
+        var createdSquad = CreateSquad(career);
+        AddMember(createdSquad, career);
+        _activeGroupAssignments[groupKey] = createdSquad.Id;
+
+        if (_activeGroupAssignments.Count > 1024)
+        {
+            _activeGroupAssignments.Clear();
+            _activeGroupAssignments[groupKey] = createdSquad.Id;
+        }
+
+        return true;
+    }
+
+    private PmcSquad CreateSquad(PmcCareer career)
+    {
+        string id = Guid.NewGuid().ToString("N");
+        var squad = new PmcSquad
+        {
+            Id = id,
+            Name = PickSquadName(id),
+            Side = career.Side,
+            CreatedUtc = DateTimeOffset.UtcNow,
+            LastActiveUtc = DateTimeOffset.UtcNow,
+            Cohesion = 35 + StableRoll(id + ":cohesion") * 45,
+        };
+        _repository.State.Squads.Add(squad.Id, squad);
+        return squad;
+    }
+
+    private static void AddMember(PmcSquad squad, PmcCareer career)
+    {
+        if (squad.MemberCareerIds.Contains(career.Id, StringComparer.Ordinal))
+        {
+            return;
+        }
+
+        squad.MemberCareerIds.Add(career.Id);
+        squad.Roles[career.Id] = RoleFor(career.Archetype);
+        if (string.IsNullOrWhiteSpace(squad.LeaderCareerId))
+        {
+            squad.LeaderCareerId = career.Id;
+            squad.Roles[career.Id] = "Leader";
+        }
+
+        squad.LastActiveUtc = DateTimeOffset.UtcNow;
+        career.SquadId = squad.Id;
     }
 
     public PmcSquad? GetForCareer(string careerId)
