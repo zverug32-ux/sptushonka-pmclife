@@ -12,6 +12,8 @@ The route is registered by `PmcLifeActivityRouter` and receives the SPT session 
 - `RaidId`: 32-character GUID in `N` format.
 - `Map`: client-reported map label (the server retains the map captured at bot generation).
 - `RaidEnded`: final cumulative snapshot marker.
+- `PlayerLevel`: local player's current level (1–79), used to scale Nemesis heat/spawn checks.
+- `PlayerSide`: `Usec` or `Bear`, used to keep the personal rival in the opposing PMC faction.
 - `Bots`: up to 256 cumulative bot observations.
 
 Each bot entry contains:

@@ -23,6 +23,6 @@ The GitHub Actions build runs the tests after compiling the server project and b
 11. Unknown outcomes become Missing only on the final raid snapshot.
 12. Career XP rewards are deterministic and reflect observed activity.
 13. Explicit XP reports take precedence over derived career XP.
-14. Extreme career XP rewards are capped.
+19. Extreme career XP rewards are capped.
 
 These are domain tests. They do not replace runtime validation against an actual SPT 5.0.0 server or an in-game raid.
