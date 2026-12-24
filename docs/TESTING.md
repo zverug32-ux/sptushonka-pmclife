@@ -23,6 +23,11 @@ The GitHub Actions build runs the tests after compiling the server project and b
 11. Unknown outcomes become Missing only on the final raid snapshot.
 12. Career XP rewards are deterministic and reflect observed activity.
 13. Explicit XP reports take precedence over derived career XP.
+14. Nemesis cannot spawn before player level 10.
+15. Nemesis spawn chance increases with level and heat and is capped at 15%.
+16. Player heat increases with level and remains bounded.
+17. Squad ranking combines observed and simulated operations, kills and outcomes.
+18. Squad popularity increases with accumulated activity.
 19. Extreme career XP rewards are capped.
 
 These are domain tests. They do not replace runtime validation against an actual SPT 5.0.0 server or an in-game raid.

@@ -152,7 +152,7 @@ Do not lock in exact classes, interfaces, database technology, or patch points u
 - Native PMC profile search exposes careers with complete customization ObjectIds. Profile views now construct SPT's typed `GetOtherProfileResponse` directly, include the dogtag field, send a valid customization-stash ObjectId, and log search/view outcomes. Missing required appearance IDs still fall through to SPT rather than being sent to the client.
 - Fourteen automated domain tests run in CI before packaging.
 
-**Server/client build/test status:** PMC Life 0.11.0 server and PMC Life Client 0.1.3 are committed on `main`. GitHub Actions run #51655962383 passed: Release server build, SPT 5.0 IL2CPP client restore/build, all 19 domain tests, and separate installable `PMC-Life-0.11.0` and `PMC-Life-Client-0.1.2` ZIP artifacts. The client now builds against the SP-Tushonka NuGet feed; it no longer requires compiling against the user's local game DLLs.
+**Server/client build/test status:** PMC Life 0.11.0 server and PMC Life Client 0.1.3 are committed on `main`. GitHub Actions run #51655962383 passed: Release server build, SPT 5.0 IL2CPP client restore/build, all 19 domain tests, and separate installable `PMC-Life-0.11.0` and `PMC-Life-Client-0.1.2` ZIP artifacts. The F8 in-game PMC Network overlay is in client 0.1.3 and is awaiting its own CI run. The client now builds against the SP-Tushonka NuGet feed; it no longer requires compiling against the user's local game DLLs.
 
 **Client build status:** the client is compiled in CI against the SP-Tushonka SPT 5.0 NuGet package set and published as a separate ZIP. Local build with `scripts/build-client.ps1` remains available. Its runtime behaviour has not yet been verified in the user's game.
 
