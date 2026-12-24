@@ -41,8 +41,17 @@ public sealed class PmcLifeSquadSummary
     public string Side { get; set; } = string.Empty;
     public string LeaderCareerId { get; set; } = string.Empty;
     public int MemberCount { get; set; }
+    public List<PmcLifeSquadMemberSummary> Members { get; set; } = [];
     public double Cohesion { get; set; }
     public double Reputation { get; set; }
+}
+
+public sealed class PmcLifeSquadMemberSummary
+{
+    public string CareerId { get; set; } = string.Empty;
+    public string Nickname { get; set; } = string.Empty;
+    public string Role { get; set; } = string.Empty;
+    public int Level { get; set; }
 }
 
 public sealed class PmcLifeRelationshipSummary
