@@ -85,7 +85,7 @@ public sealed class SquadService
             return false;
         }
 
-        string sourceKey = BuildKey(side, nickname);
+        string sourceKey = PmcIdentityKey.Build(side, nickname);
         lock (_repository.SyncRoot)
         {
             var state = _repository.State;
@@ -155,9 +155,6 @@ public sealed class SquadService
                 : null;
         }
     }
-
-    private static string BuildKey(string side, string nickname) =>
-        side.Trim().ToUpperInvariant() + ":" + nickname.Trim().Normalize(NormalizationForm.FormC).ToUpperInvariant();
 
     private static string RoleFor(string archetype) => archetype switch
     {
