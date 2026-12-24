@@ -71,7 +71,11 @@ Relationships use a canonical sorted career pair. Co-raid events increase affini
 ### Native profile integration
 Profile search returns persistent career AccountIds. Profile view accepts either a stable career AccountId or a session-scoped encounter AID. It includes the latest saved generated equipment snapshot; hideout, skills, quests and achievements remain future work.
 
-## Automated domain tests\n\nThe CI workflow runs seven tests before packaging: case-insensitive identity keys, Unicode normalization, deterministic simulation, first-spawn gating, separation of synthetic and observed stats, retired/unspawned filtering, and the 30-day catch-up cap.\n\n## Optional client observer\n\nThe client source is in `src/PMC.Life.Client`. It targets netstandard2.1 and references the local SPT 5.0 BepInEx/game assemblies. Use `scripts/build-client.ps1` to build and install it locally. GitHub Actions cannot compile this project without a local SPT installation, so only the server assembly and domain tests are CI-verified.\n\n## Deliberate non-goals for this version
+## Automated domain tests\n\nThe CI workflow runs seven tests before packaging: case-insensitive identity keys, Unicode normalization, deterministic simulation, first-spawn gating, separation of synthetic and observed stats, retired/unspawned filtering, and the 30-day catch-up cap.\n\n## Optional client observer\n\nThe client source is in `src/PMC.Life.Client`. It targets netstandard2.1 and references the local SPT 5.0 BepInEx/game assemblies. Use `scripts/build-client.ps1` to build and install it locally. GitHub Actions cannot compile this project without a local SPT installation, so only the server assembly and domain tests are CI-verified.\n\n## Optional client observer
+
+The client source is in `src/PMC.Life.Client`. It targets netstandard2.1 and references the local SPT 5.0 BepInEx/game assemblies. Use `scripts/build-client.ps1` to build and install it locally. GitHub Actions cannot compile this project without a local SPT installation, so only the server assembly and domain tests are CI-verified.
+
+## Deliberate non-goals for this version
 
 - No dependency on SPTushonka Radar.
 - No modification/fork of Gravity or SAIN.
