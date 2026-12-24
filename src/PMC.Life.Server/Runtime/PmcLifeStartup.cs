@@ -20,6 +20,7 @@ public sealed class PmcLifeStartup : IOnLoad, IDisposable
     private readonly EncounterRepository _encounterRepository;
     private readonly WorldSimulationService _worldSimulationService;
     private readonly PmcProfileService _profileService;
+    private readonly SquadService _squadService;
 
     private Harmony? _harmony;
     private Timer? _checkpointTimer;
@@ -32,7 +33,8 @@ public sealed class PmcLifeStartup : IOnLoad, IDisposable
         PopulationService populationService,
         EncounterRepository encounterRepository,
         WorldSimulationService worldSimulationService,
-        PmcProfileService profileService
+        PmcProfileService profileService,
+        SquadService squadService
     )
     {
         _logger = logger;
@@ -41,6 +43,7 @@ public sealed class PmcLifeStartup : IOnLoad, IDisposable
         _encounterRepository = encounterRepository;
         _worldSimulationService = worldSimulationService;
         _profileService = profileService;
+        _squadService = squadService;
     }
 
     public async Task OnLoadAsync(CancellationToken cancellationToken)
@@ -51,9 +54,10 @@ public sealed class PmcLifeStartup : IOnLoad, IDisposable
         int identityChanges = _populationService.InitializeIdentities();
         int seededCareers = _populationService.SeedFromNamePools();
         int prunedEncounters = _populationService.PruneOldEncounters(DateTimeOffset.UtcNow);
+        int squadRepairs = _squadService.Repair();
         var simulation = _worldSimulationService.Advance(DateTimeOffset.UtcNow);
 
-        if (identityChanges > 0 || seededCareers > 0 || simulation.DaysAdvanced > 0)
+        if (identityChanges > 0 || seededCareers > 0 || squadRepairs > 0 || simulation.DaysAdvanced > 0)
         {
             await _populationRepository.SaveAsync(cancellationToken);
         }
@@ -95,7 +99,7 @@ public sealed class PmcLifeStartup : IOnLoad, IDisposable
         );
 
         _logger.Info(
-            $"[PMC Life] Initialized. Persistent careers: {_populationRepository.State.Careers.Count} ({seededCareers} new callsigns seeded; {identityChanges} identities repaired). Encounters loaded: {_encounterRepository.Encounters.Count}. PMC identity observer installed."
+            $"[PMC Life] Initialized. Persistent careers: {_populationRepository.State.Careers.Count} ({seededCareers} new callsigns seeded; {identityChanges} identities repaired). Encounters loaded: {_encounterRepository.Encounters.Count}; squads: {_populationRepository.State.Squads.Count}. PMC identity observer installed."
         );
     }
 
@@ -104,7 +108,10 @@ public sealed class PmcLifeStartup : IOnLoad, IDisposable
         try
         {
             bool shouldSave = _populationService.RecordGenerated(bot, details, sessionId);
-            if (shouldSave)
+            bool squadChanged = bot.Info?.Side is string side
+                && bot.Info.Nickname is string nickname
+                && _squadService.AssignIfEligible(side, nickname);
+            if (shouldSave || squadChanged)
             {
                 SaveImmediately();
             }
