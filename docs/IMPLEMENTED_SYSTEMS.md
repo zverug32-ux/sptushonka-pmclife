@@ -99,7 +99,7 @@ The server package includes a read-only `wwwroot` dashboard. It uses authenticat
 
 ## Automated domain tests
 
-The CI workflow runs seven tests before packaging: case-insensitive identity keys, Unicode normalization, deterministic simulation, first-spawn gating, separation of synthetic and observed stats, retired/unspawned filtering, and the 30-day catch-up cap.
+The CI workflow runs fourteen tests before packaging: case-insensitive identity keys, Unicode normalization, deterministic simulation, first-spawn gating, separation of synthetic and observed stats, retired/unspawned filtering, the 30-day catch-up cap, raid outcome finalization, and career XP reward rules.
 
 ## Optional client observer
 
