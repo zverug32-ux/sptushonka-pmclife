@@ -21,7 +21,9 @@ The dashboard is read-only. It does not rename, retire, edit or delete careers.
 
 ## API
 
-- `POST /pmclife/dashboard`: overview and paginated career search.
-- `POST /pmclife/career`: one career's details.
+The dashboard uses GET requests deliberately. SPT 5's HTTP listener shuffles every POST/PUT request body before the router sees it; a normal browser `fetch()` body is not in that format. Setting `requestcompressed: 0` does not disable that shuffle.
 
-Both endpoints use SPT's authenticated request/session pipeline. The dashboard is local to the SPT server and does not load external scripts or services.
+- `GET /pmclife/dashboard/{offset}/{limit}/{queryBase64Url}`: overview, search and pagination. The query segment is UTF-8 encoded as unpadded Base64URL; use an empty final segment for an empty search.
+- `GET /pmclife/career/{careerId}`: one career's details.
+
+The browser sends `responsecompressed: 0` so SPT returns ordinary JSON rather than its compressed/shuffled game-client response frame. Both endpoints still pass through SPT's normal local HTTP router/session pipeline. The dashboard does not load external scripts or services.

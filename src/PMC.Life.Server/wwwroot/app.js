@@ -4,17 +4,20 @@ const number = (value) => Number(value || 0).toLocaleString();
 const escapeText = (value) => String(value ?? "");
 let searchTimer = null;
 
-async function post(path, body) {
+function encodePathValue(value) {
+  const bytes = new TextEncoder().encode(value);
+  let binary = "";
+  for (const byte of bytes) binary += String.fromCharCode(byte);
+  return btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/g, "");
+}
+
+async function get(path) {
   const response = await fetch(path, {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      // Browser fetch sends plain JSON; SPT otherwise assumes zlib-compressed game-client payloads.
-      "requestcompressed": "0",
-      "responsecompressed": "0"
-    },
+    method: "GET",
+    // SPT returns plain JSON instead of its compressed/shuffled game-client response frame.
+    headers: { "responsecompressed": "0" },
     credentials: "same-origin",
-    body: JSON.stringify(body)
+    cache: "no-store"
   });
   if (!response.ok) throw new Error(`HTTP ${response.status} ${response.statusText}`);
   return response.json();
@@ -28,9 +31,8 @@ function setStatus(message, isError = false) {
 async function loadOverview() {
   setStatus("Loading PMC population…");
   try {
-    const data = await post("/pmclife/dashboard", {
-      Query: state.query, Offset: state.offset, Limit: state.limit
-    });
+    const encodedQuery = encodePathValue(state.query);
+    const data = await get(`/pmclife/dashboard/${state.offset}/${state.limit}/${encodedQuery}`);
     state.overview = data;
     state.total = data.MatchingCareers || 0;
     $("total-careers").textContent = number(data.TotalCareers);
@@ -89,7 +91,7 @@ async function loadCareer(careerId) {
   state.selectedId = careerId;
   renderRoster(state.overview?.Careers || []);
   try {
-    const detail = await post("/pmclife/career", { CareerId: careerId });
+    const detail = await get(`/pmclife/career/${encodeURIComponent(careerId)}`);
     if (!detail || !detail.Career) throw new Error("Career not found");
     renderDetail(detail);
   } catch (error) {

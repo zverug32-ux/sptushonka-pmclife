@@ -105,6 +105,7 @@ public sealed class PmcProfileService
             int displayedAid = accountId == career.AccountId ? career.AccountId : encounter?.AccountId ?? career.AccountId;
             int experience = accountId == career.AccountId ? career.Experience : encounter?.GeneratedExperience ?? career.Experience;
             JsonObject equipment = ParseEquipment(encounter?.EquipmentJson);
+            JsonObject? customizationSnapshot = ParseCustomization(encounter?.CustomizationJson);
 
             var counters = new JsonArray();
             AddCounter(counters, career.Raids, "Sessions", "Pmc");
@@ -140,11 +141,14 @@ public sealed class PmcProfileService
                 },
                 ["customization"] = new JsonObject
                 {
-                    ["head"] = career.Head,
-                    ["body"] = career.Body,
-                    ["feet"] = career.Feet,
-                    ["hands"] = career.Hands,
-                    ["voice"] = career.Voice,
+                    // The EFT client parses these fields as MongoIDs. Never emit an empty string.
+                    // Older/roster-only careers may have no captured appearance; try the encounter
+                    // snapshot and otherwise serialize null.
+                    ["head"] = GetValidAppearanceId(career.Head, customizationSnapshot, "Head"),
+                    ["body"] = GetValidAppearanceId(career.Body, customizationSnapshot, "Body"),
+                    ["feet"] = GetValidAppearanceId(career.Feet, customizationSnapshot, "Feet"),
+                    ["hands"] = GetValidAppearanceId(career.Hands, customizationSnapshot, "Hands"),
+                    ["voice"] = GetValidAppearanceId(career.Voice, customizationSnapshot, "Voice"),
                 },
                 ["skills"] = new JsonObject
                 {
@@ -187,6 +191,67 @@ public sealed class PmcProfileService
 
             return _jsonUtil.Deserialize<GetOtherProfileResponse>(response.ToJsonString());
         }
+    }
+
+    private static JsonObject? ParseCustomization(string? customizationJson)
+    {
+        if (string.IsNullOrWhiteSpace(customizationJson))
+        {
+            return null;
+        }
+
+        try
+        {
+            return JsonNode.Parse(customizationJson) as JsonObject;
+        }
+        catch
+        {
+            // A malformed optional appearance snapshot must not break profile viewing.
+            return null;
+        }
+    }
+
+    private static string? GetValidAppearanceId(
+        string? careerValue,
+        JsonObject? customizationSnapshot,
+        string propertyName
+    )
+    {
+        if (IsValidMongoId(careerValue))
+        {
+            return careerValue;
+        }
+
+        string? snapshotValue = ReadCustomizationValue(customizationSnapshot, propertyName);
+        return IsValidMongoId(snapshotValue) ? snapshotValue : null;
+    }
+
+    private static bool IsValidMongoId(string? value)
+    {
+        return !string.IsNullOrWhiteSpace(value) && MongoId.IsValidMongoId(value);
+    }
+
+    private static string? ReadCustomizationValue(JsonObject? snapshot, string propertyName)
+    {
+        if (snapshot is null)
+        {
+            return null;
+        }
+
+        string camelCaseName = char.ToLowerInvariant(propertyName[0]) + propertyName[1..];
+        foreach (string key in new[] { propertyName, camelCaseName })
+        {
+            if (
+                snapshot.TryGetPropertyValue(key, out JsonNode? node)
+                && node is JsonValue jsonValue
+                && jsonValue.TryGetValue<string>(out string? value)
+            )
+            {
+                return value;
+            }
+        }
+
+        return null;
     }
 
     private static JsonObject ParseEquipment(string? equipmentJson)
