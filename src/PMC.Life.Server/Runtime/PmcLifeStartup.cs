@@ -50,6 +50,7 @@ public sealed class PmcLifeStartup : IOnLoad, IDisposable
     {
         await _populationRepository.LoadAsync(cancellationToken);
         _encounterRepository.Load();
+        int reconciledEncounters = _encounterRepository.Reconcile(_populationRepository.State);
         _populationService.RebuildIndex();
         int identityChanges = _populationService.InitializeIdentities();
         int seededCareers = _populationService.SeedFromNamePools();
@@ -57,7 +58,7 @@ public sealed class PmcLifeStartup : IOnLoad, IDisposable
         int squadRepairs = _squadService.Repair();
         var simulation = _worldSimulationService.Advance(DateTimeOffset.UtcNow);
 
-        if (identityChanges > 0 || seededCareers > 0 || squadRepairs > 0 || simulation.DaysAdvanced > 0)
+        if (reconciledEncounters > 0 || identityChanges > 0 || seededCareers > 0 || squadRepairs > 0 || simulation.DaysAdvanced > 0)
         {
             await _populationRepository.SaveAsync(cancellationToken);
         }
@@ -99,7 +100,7 @@ public sealed class PmcLifeStartup : IOnLoad, IDisposable
         );
 
         _logger.Info(
-            $"[PMC Life] Initialized. Persistent careers: {_populationRepository.State.Careers.Count} ({seededCareers} new callsigns seeded; {identityChanges} identities repaired). Encounters loaded: {_encounterRepository.Encounters.Count}; squads: {_populationRepository.State.Squads.Count}. PMC identity observer installed."
+            $"[PMC Life] Initialized. Persistent careers: {_populationRepository.State.Careers.Count} ({seededCareers} new callsigns seeded; {identityChanges} identities repaired). Encounters loaded: {_encounterRepository.Encounters.Count} ({reconciledEncounters} reconciled); squads: {_populationRepository.State.Squads.Count}. PMC identity observer installed."
         );
     }
 
