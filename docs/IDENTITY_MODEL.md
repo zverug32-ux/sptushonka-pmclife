@@ -1,46 +1,54 @@
 # PMC Life identity prototype
 
-Status: first implementation in progress; compile and runtime verification pending.
+Status: persistent callsign roster implemented; compile verification pending for version 0.1.2; in-game verification pending.
 
-## Name generation and dependency
+## Name source and dependency
 
 PMC Life requires [BotCallsigns 3.x for SPT 5.0](https://github.com/harmonyzt/BotCallsigns/tree/SPT-5.0), identified by mod GUID `com.harmonyzt.botcallsigns` and version range `>=3.0.0 <4.0.0`.
 
-BotCallsigns' SPT 5.0 branch edits `BotTable.Types["usec"]` and `BotTable.Types["bear"]`. SPT 5.0's PMC nickname generator reads a separate source: `PmcConfig.PmcNames`. Therefore PMC Life includes a compatibility bridge that copies the post-BotCallsigns lists into the actual USEC/BEAR PMC name pools.
+BotCallsigns' SPT 5.0 branch edits `BotTable.Types["usec"]` and `BotTable.Types["bear"]`. SPT 5.0's PMC nickname generator reads a separate source: `PmcConfig.PmcNames`. PMC Life therefore copies the post-BotCallsigns lists into the actual USEC/BEAR PMC name pools.
 
-Load order is explicit:
+Load order:
 - BotCallsigns name loader: `PostLoad + 1`.
 - PMC Life name bridge: `PostLoad + 50`.
 - PMC Life population startup: `PostLoad + 100`.
 
-The bridge deduplicates names case-insensitively and retains SPT's original lists if the dependency does not provide a usable list. The dependency itself is mandatory in mod metadata, so SPT should refuse to load PMC Life if BotCallsigns is missing or outside the declared version range.
+The bridge trims and deduplicates names case-insensitively. If a faction list is missing or empty, it retains SPT's original pool and logs a warning.
 
-SPT 5.0's `BotNameService` also has a unique-name cache for the PMC roles configured in `botRolesThatMustHaveUniqueName`. The expanded pool and SPT's uniqueness handling reduce collisions, but names are not guaranteed permanent identifiers.
+## Persistent roster seeding
 
-## Current identity resolution
+At startup, after loading population data and rebuilding its index, `PopulationService.SeedFromNamePools()` walks the configured `PmcConfig.PmcNames` lists:
+
+1. Normalize the faction to `Usec` or `Bear`.
+2. Deduplicate callsigns within that faction.
+3. For each callsign without an existing career, create a persistent `PmcCareer` and add it to `SourceIndex` under `side:nickname`.
+4. Save the expanded roster before installing the bot-generation hook.
+
+This creates a persistent roster entry for every configured PMC callsign, not only characters that have already spawned. A name from the pool therefore has a career ready before its first encounter.
+
+## Generation and identity resolution
 
 The server postfix observes SPT 5.0's `BotGenerator.PrepareAndGenerateBot` after native generation.
 
-For eligible PMC bots:
-1. Read the generated faction (`Usec` or `Bear`) and source nickname.
-2. Build a normalized source key: `side:nickname`.
-3. If the key exists in the persistent `SourceIndex`, load the associated career.
-4. Update its last-seen timestamp and retain the highest observed level/experience.
-5. Reapply the career's stored head, body, feet, hands and voice customization IDs.
-6. If the key is new, create a career record and store the generated appearance.
+For each eligible PMC:
+1. Read the generated faction and source nickname.
+2. Resolve `side:nickname` in the persistent source index.
+3. Update last-seen time, level and experience.
+4. On first spawn, capture head/body/feet/hands/voice appearance IDs and save the record immediately.
+5. On later spawns, reapply the stored appearance and keep the highest observed level/experience.
+6. If a third-party mod introduces a new callsign after startup, create a career lazily and index it.
+
+SPT 5.0's default `botRolesThatMustHaveUniqueName` includes `pmcusec` and `pmcbear`. Its `BotNameService` cache prevents duplicate names within a raid, and SPT clears that cache before generating bots for a new raid. PMC Life intentionally treats the same faction + callsign appearing in later raids as the same persistent character.
+
+## Persistence
 
 Population state is stored in `Data/population.json`. Saves use a serialized snapshot, a temporary file followed by replacement, and an exclusive lock file to prevent two server processes from writing the same data directory.
 
-## Deliberate boundaries
+## Current limitations
 
-- Native SPT generation remains responsible for bot templates, equipment and runtime profile IDs.
-- PMC Life does not currently alter `BotBase.Aid`.
-- No profile-view endpoint or stable account-ID aliasing is implemented yet.
-- No raid outcome, kill, death or survival events are recorded yet.
-- No APBS, Gravity, SAIN, Radar or client-plugin dependency is introduced.
+- Faction + callsign is the identity key. If another mod bypasses SPT's unique-name cache and generates two bots with the same faction and callsign in the same raid, they cannot yet be distinguished.
+- PMC Life does not currently assign persistent `Aid` values or maintain encounter-specific account aliases.
+- No profile-view endpoint or raid outcome, kill, death or survival events are implemented yet.
+- Runtime behaviour has not yet been verified in an actual SPT 5.0.0 installation.
 
-## Known prototype limitation
-
-The current key is **faction + source nickname**. BotCallsigns plus SPT's unique-name cache reduce the likelihood of same-faction duplicates, but they do not prove that the same name always represents the same PMC across separate raids or that collisions can never occur. A robust encounter-aware matching strategy is still required before release.
-
-Do not describe this prototype as a fully persistent PMC system yet. It currently preserves a career shell and appearance for repeated matching keys.
+Do not describe this prototype as a complete persistent PMC simulation yet.
