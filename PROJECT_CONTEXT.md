@@ -136,8 +136,8 @@ Do not lock in exact classes, interfaces, database technology, or patch points u
 - Verified Harmony postfix on `BotGenerator.PrepareAndGenerateBot(MongoId, BotGenerationDetails)`.
 - First identity prototype: resolves by faction + source nickname, captures/reapplies head/body/feet/hands/voice IDs, and retains the highest observed level/experience.
 - New careers are saved immediately; a 30-second checkpoint and shutdown save persist later changes.
-- GitHub Actions build passed on commit `97bb6961cd8e738152fa8a8237688bd412d08ebe` (run 13). The assistant environment itself has no .NET SDK.
-- `docs/SPT_5_COMPATIBILITY.md` and `docs/IDENTITY_MODEL.md` document verified APIs and prototype limitations.
+- GitHub Actions build and ZIP packaging passed on commit `5416013af3ac44765136cd2f6639ae719747bfa5` (run 18). Artifact `PMC-Life-0.1.0` was uploaded and expires after 7 days. The assistant environment itself has no .NET SDK.
+- `docs/SPT_5_COMPATIBILITY.md`, `docs/IDENTITY_MODEL.md`, and `docs/BUILD_AND_INSTALL.md` document verified APIs, prototype limitations, and installation.
 
 **Not yet verified:** the DLL has not been installed or tested in an actual SPT 5.0.0 game/server. The current identity key can merge distinct PMCs if they share the same faction and source nickname. AIDs/profile-view mapping and raid outcome telemetry are not implemented.
 
