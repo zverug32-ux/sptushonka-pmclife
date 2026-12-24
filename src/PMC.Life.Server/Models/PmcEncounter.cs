@@ -1,0 +1,21 @@
+namespace PMC.Life.Server.Models;
+
+/// <summary>
+/// A temporary EFT-facing alias for one spawn of a persistent PMC career.
+/// A new alias is allocated for every generated encounter; the career identity remains stable.
+/// </summary>
+public sealed class PmcEncounter
+{
+    public int AccountId { get; set; }
+    public string CareerId { get; set; } = string.Empty;
+    public string SessionId { get; set; } = string.Empty;
+    public string RuntimeProfileId { get; set; } = string.Empty;
+    public string Map { get; set; } = string.Empty;
+    public DateTimeOffset GeneratedUtc { get; set; } = DateTimeOffset.UtcNow;
+    public int GeneratedLevel { get; set; } = 1;
+    public int GeneratedExperience { get; set; }
+    public int GeneratedPrestige { get; set; }
+    public bool OutcomeApplied { get; set; }
+    public string Outcome { get; set; } = "Unknown";
+    public DateTimeOffset? EndedUtc { get; set; }
+}
