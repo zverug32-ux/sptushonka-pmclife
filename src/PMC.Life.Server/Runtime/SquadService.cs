@@ -110,12 +110,6 @@ public sealed class SquadService
                 return false;
             }
 
-            // Not every PMC belongs to a formal squad. This choice is stable across restarts.
-            if (StableRoll(career.Id + ":squad-interest") >= 0.32)
-            {
-                return false;
-            }
-
             var existingSquad = state.Squads.Values
                 .Where(s => !s.Disbanded && s.Side == career.Side && s.MemberCareerIds.Count < 4)
                 .OrderByDescending(s => s.MemberCareerIds.Count)
@@ -160,23 +154,23 @@ public sealed class SquadService
             return true;
         }
 
-        // If this PMC already belongs to a persistent squad, the current SPT group
-        // is correlated with that squad for the rest of this raid.
+        // If this PMC already belongs to a persistent squad, correlate the native SPT
+        // group with it. Otherwise create a squad for this group; every spawned PMC is assigned.
         if (!string.IsNullOrWhiteSpace(career.SquadId)
             && state.Squads.TryGetValue(career.SquadId, out var currentSquad)
             && !currentSquad.Disbanded
-            && currentSquad.Side == career.Side)
+            && currentSquad.Side == career.Side
+            && currentSquad.MemberCareerIds.Count < 4)
         {
             _activeGroupAssignments[groupKey] = currentSquad.Id;
             return false;
         }
 
-        if (StableRoll(career.Id + ":squad-interest") >= 0.32)
+        if (!string.IsNullOrWhiteSpace(career.SquadId)
+            && state.Squads.TryGetValue(career.SquadId, out var fullSquad))
         {
-            // Remember the negative decision so other bots in this same SPT group
-            // are not independently assigned to unrelated persistent squads.
-            _activeGroupAssignments[groupKey] = string.Empty;
-            return false;
+            fullSquad.MemberCareerIds.Remove(career.Id);
+            fullSquad.Roles.Remove(career.Id);
         }
 
         var createdSquad = CreateSquad(career);
