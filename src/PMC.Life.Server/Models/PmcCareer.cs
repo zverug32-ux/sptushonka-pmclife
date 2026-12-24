@@ -33,6 +33,13 @@ public sealed class PmcCareer
     public long Survived { get; set; }
     public long Deaths { get; set; }
     public long PmcKills { get; set; }
+    public long ScavKills { get; set; }
+    public long UsecKills { get; set; }
+    public long BearKills { get; set; }
+    public long PlayerKills { get; set; }
+    public long DeathsToPlayer { get; set; }
+    public long NearExtracts { get; set; }
+    public long TotalLootValue { get; set; }
     public long TotalPlaytimeSeconds { get; set; }
     public int CurrentSurvivalStreak { get; set; }
     public int BestSurvivalStreak { get; set; }
