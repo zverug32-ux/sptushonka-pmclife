@@ -58,6 +58,13 @@ public sealed class WorldSimulationService
                         continue;
                     }
 
+                    // Never simulate a character before the day it first appeared in-game.
+                    if (career.FirstSpawnUtc > cursor)
+                    {
+                        career.LastSimulationUtc = cursor.AddDays(1);
+                        continue;
+                    }
+
                     string dayKey = cursor.ToString("yyyy-MM-dd");
                     double activityChance = ActivityChance(career.Archetype);
                     if (StableRoll(career.Id + ":raid:" + dayKey) >= activityChance)
