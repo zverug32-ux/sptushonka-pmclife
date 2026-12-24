@@ -136,7 +136,7 @@ internal static class RaidActivity
         {
             dead.Died = true;
             dead.Stopped ??= Time.realtimeSinceStartup;
-            if (aggressor.IsYourPlayer)
+            if (aggressor is Player { IsYourPlayer: true })
             {
                 dead.KilledByPlayer = true;
             }
