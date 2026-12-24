@@ -46,6 +46,8 @@ public sealed class RaidOutcomeService
             return false;
         }
 
+        PmcEncounter? encounterToPersist = null;
+
         lock (_repository.SyncRoot)
         {
             var state = _repository.State;
@@ -108,8 +110,25 @@ public sealed class RaidOutcomeService
                 Outcome = report.Outcome,
             });
 
-            _encounters.Save(encounter);
+            encounterToPersist = encounter;
+        }
+
+        try
+        {
+            // Persist the authoritative career/event ledger first. If the process stops
+            // before the encounter file is updated, startup reconciliation repairs the alias.
+            _repository.SaveAsync(CancellationToken.None).GetAwaiter().GetResult();
+            if (encounterToPersist is not null)
+            {
+                _encounters.Save(encounterToPersist);
+            }
+
             return true;
+        }
+        catch
+        {
+            // The in-memory state remains checkpointable. The event ID keeps retries idempotent.
+            return false;
         }
     }
 
