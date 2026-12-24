@@ -9,21 +9,20 @@ PMC Life is independent from SPTushonka Radar. The Radar is a separate project a
 - .NET 10 server project using the stable SPTushonka 5.0.0 NuGet packages.
 - Required SPT mod dependency: [BotCallsigns 3.x for SPT 5.0](https://github.com/harmonyzt/BotCallsigns/tree/SPT-5.0), enforced by PMC Life mod metadata.
 - Compatibility bridge imports BotCallsigns' USEC/BEAR lists into SPT 5.0's actual PMC name pools.
+- Startup seeds one persistent career for every unique faction + callsign in the configured PMC pools.
+- A generated PMC is resolved to the pre-existing career by faction + source nickname; first observed appearance, level and experience are retained.
 - Versioned population JSON with atomic replacement and an exclusive data-directory lock.
 - Verified Harmony postfix on SPT 5.0's `BotGenerator.PrepareAndGenerateBot`.
-- First career prototype: matches PMC by faction + source nickname, preserves appearance IDs (head/body/feet/hands/voice), and retains the highest observed level/experience.
-- New careers are saved immediately; in-memory changes are checkpointed every 30 seconds and on shutdown.
+- New roster entries are saved at startup; first-spawn appearance is saved immediately; later changes are checkpointed every 30 seconds and on shutdown.
 - GitHub Actions build and ZIP packaging run on every push.
 
-**Important:** this is a compiling prototype, not yet an in-game-verified release. BotCallsigns and SPT's unique-name cache reduce name collisions, but the current matching key can still conflate different PMCs if a same-faction nickname is reused across raids. PMC Life does not yet assign persistent AIDs, expose profile views, or record raid outcomes.
+**Important:** this is a compiling prototype, not yet an in-game-verified release. The name roster is the identity backbone: the same faction + callsign across raids deliberately resolves to the same career. SPT's unique-name cache prevents simultaneous duplicates for configured PMC roles within a raid, but it is cleared before a new raid. If another mod bypasses that cache and creates two same-faction bots with the same callsign in one raid, they remain ambiguous. Persistent AIDs, profile views and raid outcome telemetry are not implemented yet.
 
 ## Required dependency
 
 Install [BotCallsigns, SPT-5.0 branch](https://github.com/harmonyzt/BotCallsigns/tree/SPT-5.0) before PMC Life. The server metadata enforces this dependency.
 
 The bridge is necessary because BotCallsigns edits `BotTable.Types["usec"]` and `BotTable.Types["bear"]`, while SPT 5.0's PMC nickname generator reads `PmcConfig.PmcNames`. PMC Life copies the post-BotCallsigns name lists into those actual PMC pools after BotCallsigns loads.
-
-BotCallsigns provides a much larger pool; SPT 5.0 also has a unique-name cache for configured PMC roles. Together they substantially reduce collisions, but a nickname is not a permanent identity key.
 
 ## Reference implementation
 
