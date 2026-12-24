@@ -36,6 +36,7 @@ internal static class RaidActivity
         public string Map { get; set; } = string.Empty;
         public bool RaidEnded { get; set; }
         public int PlayerLevel { get; set; } = 1;
+        public string PlayerSide { get; set; } = string.Empty;
         public List<BotActivityReport> Bots { get; set; } = [];
     }
 
@@ -66,6 +67,7 @@ internal static class RaidActivity
     private static string _raidId = string.Empty;
     private static string _map = string.Empty;
     private static int _playerLevel = 1;
+    private static string _playerSide = string.Empty;
     private static bool _observing;
     private static float _nextUpload;
     private static GameWorld? _world;
@@ -79,6 +81,7 @@ internal static class RaidActivity
         _raidId = raidId;
         _map = world.LocationId ?? string.Empty;
         _playerLevel = ReadPlayerLevel(world.MainPlayer);
+        _playerSide = ReadPlayerSide(world.MainPlayer);
         _world = world;
         _observing = true;
         _nextUpload = Time.realtimeSinceStartup + 45;
@@ -190,7 +193,11 @@ internal static class RaidActivity
 
     internal static void Tick()
     {
-        if (_world is not null) _playerLevel = ReadPlayerLevel(_world.MainPlayer);
+        if (_world is not null)
+        {
+            _playerLevel = ReadPlayerLevel(_world.MainPlayer);
+            _playerSide = ReadPlayerSide(_world.MainPlayer);
+        }
         if (!_observing || Time.realtimeSinceStartup < _nextUpload || !_pending.IsCompleted) return;
         _nextUpload = Time.realtimeSinceStartup + 45;
         if (_world is not null)
@@ -203,7 +210,11 @@ internal static class RaidActivity
     internal static void End()
     {
         if (!_observing) return;
-        if (_world is not null) _playerLevel = ReadPlayerLevel(_world.MainPlayer);
+        if (_world is not null)
+        {
+            _playerLevel = ReadPlayerLevel(_world.MainPlayer);
+            _playerSide = ReadPlayerSide(_world.MainPlayer);
+        }
         _observing = false;
         _world = null;
         foreach (Observation bot in Bots.Values)
@@ -226,6 +237,7 @@ internal static class RaidActivity
             Map = _map,
             RaidEnded = raidEnded,
             PlayerLevel = _playerLevel,
+            PlayerSide = _playerSide,
             Bots = Bots.Values.Select(bot =>
             {
                 CheckDead(bot);
@@ -298,6 +310,19 @@ internal static class RaidActivity
         catch
         {
             return _playerLevel;
+        }
+    }
+
+    private static string ReadPlayerSide(Player? player)
+    {
+        try
+        {
+            string? side = player?.Profile?.Side.ToString();
+            return side is "Bear" or "Usec" ? side : string.Empty;
+        }
+        catch
+        {
+            return string.Empty;
         }
     }
 

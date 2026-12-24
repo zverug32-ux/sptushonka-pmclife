@@ -53,6 +53,10 @@ public sealed class PmcRaidActivityService
             || request.Bots is null
             || request.Bots.Count > MaximumBotsPerReport
             || request.PlayerLevel is < 1 or > 79
+            || request.PlayerSide.Length > 8
+            || (!string.IsNullOrWhiteSpace(request.PlayerSide)
+                && !request.PlayerSide.Equals("Usec", StringComparison.OrdinalIgnoreCase)
+                && !request.PlayerSide.Equals("Bear", StringComparison.OrdinalIgnoreCase))
         )
         {
             response.Message = "Invalid activity protocol, raid ID, map or bot count.";
@@ -64,7 +68,7 @@ public sealed class PmcRaidActivityService
         var pendingKills = new HashSet<(string EventId, string AttackerCareerId, string VictimCareerId)>();
         var pendingNemesisOutcomes = new List<(string CareerId, string Nickname, string Outcome, bool KilledByPlayer, bool KilledPlayer, DateTimeOffset OccurredUtc)>();
         string session = sessionId.ToString();
-        bool playerWorldChanged = _nemesisService.RecordPlayerProgress(session, request.PlayerLevel);
+        bool playerWorldChanged = _nemesisService.RecordPlayerProgress(session, request.PlayerLevel, request.PlayerSide);
 
         foreach (var bot in request.Bots)
         {

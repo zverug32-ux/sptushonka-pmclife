@@ -8,6 +8,7 @@ public sealed class PmcPlayerWorldState
 {
     public string PlayerProfileId { get; set; } = string.Empty;
     public int PlayerLevel { get; set; } = 1;
+    public string PlayerSide { get; set; } = string.Empty;
     public double PlayerHeat { get; set; }
     public string NemesisCareerId { get; set; } = string.Empty;
     public string NemesisSide { get; set; } = string.Empty;

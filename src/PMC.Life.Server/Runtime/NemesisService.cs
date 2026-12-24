@@ -23,7 +23,7 @@ public sealed class NemesisService
         _repository = repository;
     }
 
-    public bool RecordPlayerProgress(string playerProfileId, int playerLevel)
+    public bool RecordPlayerProgress(string playerProfileId, int playerLevel, string playerSide)
     {
         if (!MongoId.IsValidMongoId(playerProfileId) || playerLevel is < 1 or > 79)
             return false;
@@ -41,6 +41,11 @@ public sealed class NemesisService
             if (!changed) return false;
 
             world.PlayerLevel = playerLevel;
+            if (playerSide.Equals("Usec", StringComparison.OrdinalIgnoreCase)
+                || playerSide.Equals("Bear", StringComparison.OrdinalIgnoreCase))
+            {
+                world.PlayerSide = playerSide;
+            }
             world.PlayerHeat = Math.Max(world.PlayerHeat, NemesisRules.CalculatePlayerHeat(playerLevel));
             world.UpdatedUtc = DateTimeOffset.UtcNow;
             return true;
@@ -71,6 +76,8 @@ public sealed class NemesisService
             var state = _repository.State;
             if (!state.PlayerWorlds.TryGetValue(playerProfileId, out var world)
                 || world.PlayerLevel < 10
+                || (!string.IsNullOrWhiteSpace(world.PlayerSide)
+                    && world.PlayerSide.Equals(side, StringComparison.OrdinalIgnoreCase))
                 || now < world.NemesisCooldownUntilUtc
                 || now < world.NextSpawnCheckUtc)
             {
