@@ -130,7 +130,7 @@ Do not lock in exact classes, interfaces, database technology, or patch points u
 
 ## 9. Current status and next action
 
-**Current target version:** PMC Life 0.11.1, SPT 5.0.0, .NET 10 server + optional .NET 10 IL2CPP client observer.
+**Current target version:** PMC Life 0.12.0, SPT 5.0.0, .NET 10 server + optional .NET 10 IL2CPP client observer.
 
 **Implemented in GitHub:**
 - Required BotCallsigns 3.x integration and 3552-call-sign roster seeding in the user's confirmed runtime.
@@ -152,7 +152,7 @@ Do not lock in exact classes, interfaces, database technology, or patch points u
 - Native PMC profile search exposes careers with complete customization ObjectIds. Profile views now construct SPT's typed `GetOtherProfileResponse` directly, include the dogtag field, send a valid customization-stash ObjectId, and log search/view outcomes. Missing required appearance IDs still fall through to SPT rather than being sent to the client.
 - Fourteen automated domain tests run in CI before packaging.
 
-**Server/client build/test status:** PMC Life 0.11.1 server and PMC Life Client 0.2.0 are committed on `main`. GitHub Actions run #51659678820 passed: Release server build, SPT 5.0 IL2CPP client restore/build, all 19 domain tests, and separate installable `PMC-Life-0.11.1` and `PMC-Life-Client-0.2.0` ZIP artifacts. The Pause-key PMC Network UI is built with Unity Canvas/uGUI and TextMeshPro; the old IMGUI window is removed. The client builds against the SP-Tushonka NuGet feed and does not require the user's local game DLLs to compile.
+**Server/client build/test status:** PMC Life 0.12.0 server and PMC Life Client 0.3.0 are committed on `main`. GitHub Actions run #51659678820 passed: Release server build, SPT 5.0 IL2CPP client restore/build, all 19 domain tests, and separate installable `PMC-Life-0.12.0` and `PMC-Life-Client-0.3.0` ZIP artifacts. The Pause-key PMC Network UI is built with Unity Canvas/uGUI and TextMeshPro; the old IMGUI window is removed. The client builds against the SP-Tushonka NuGet feed and does not require the user's local game DLLs to compile.
 
 **Client build status:** the client is compiled in CI against the SP-Tushonka SPT 5.0 NuGet package set and published as a separate ZIP. Local build with `scripts/build-client.ps1` remains available. Its runtime behaviour has not yet been verified in the user's game.
 
@@ -162,21 +162,22 @@ Do not lock in exact classes, interfaces, database technology, or patch points u
 
 **PMC Network / Nemesis implementation (2026-12-24):** commits `1282577`, `2b9fe23`, `d6035c1`, `f63b32a`, `534f301`, `cae483b`, `ff49757`, `21847ec`, `2f6cca5` and `2bdac8a` add schema v7 per-player world state, opposing-faction Nemesis selection, cooldown-limited persistent rival assignment on generated PMC identities, player-level/faction telemetry, permanent retirement on Nemesis death, squad observed/simulated operation counters, deterministic squad operations, ranking/popularity calculations, and local dashboard views. GitHub Actions run #51659678820 passed all 19 tests and published server/client packages. Black Division is explicitly out of scope. SAIN is not modified; Nemesis currently reuses an ordinary PMC identity and therefore receives normal SAIN behaviour. The local dashboard and Pause-key in-game Canvas interface expose the network data. Live spawn-frequency, in-raid rival behaviour and the new UI still require runtime verification.
 
-**PMC Network UI 0.2.0 + Nemesis first-contact gate (2026-12-24):** the native Unity Canvas/uGUI interface now has an overview with population metrics, a top-squad leaderboard, world activity before Nemesis discovery, and recent operative cards that open a career dossier. The Squads tab is a selectable ranking plus a detailed squad dossier (leader, roster, cohesion, reputation, observed and simulated operations). The Operatives tab remains the persistent career registry. The Nemesis navigation item and overview panel are hidden until the server records the current rival in a player's raid telemetry.
+**PMC Network / World Activity update (server 0.12.0, client 0.3.0):** PMC Network now has a dedicated World Activity tab. Persistent world events are stored in a bounded list of 500 records with idempotent IDs. The deterministic off-screen squad simulation writes Simulated / SquadOperation events; accepted in-game PMC raid outcomes write Observed / RaidOutcome events; Nemesis first contact writes Observed / NemesisFirstContact. GET /pmclife/world-events returns the newest records. The Overview panel shows the latest three events; the World Activity tab shows the event timeline and source breakdown. Simulated and observed sources remain separate.
 
-The client observer reports registered PMC bots in the player's raid. The first accepted cumulative report containing the current Nemesis encounter AID establishes a same-raid contact and unlocks the dossier. This is not proof of visual line-of-sight detection. Contact events use their own idempotent event IDs; final outcomes remain separate. A replacement Nemesis is not disclosed until its own first contact, even though the archive of the previous rival remains available. New fields are additive to schema v7; the visibility rule uses timestamps to recognize an already encountered current rival in existing saves.
+The new WorldEvents collection is additive to schema v7. Existing saves initialize it as empty on load; no destructive migration or schema bump is required. Tests cover idempotency, 500-event retention and a deterministic simulated squad operation.
 
-Server version is 0.11.1; client version is 0.2.0. Backend CI for the first-contact service passed. The UI compile needed two small corrections (missing condition parenthesis and missing SquadMemberDto.CareerId); commit 3b01e0c contains the corrections. Wait for the latest GitHub Actions run to pass before distributing the client package. Black Division remains out of scope. SAIN remains unmodified.
+**PMC Network / Nemesis first-contact gate:** Nemesis is not shown in the navigation or overview until the current rival appears in accepted raid telemetry. This confirms same-raid presence registered by the client observer, not visual line-of-sight. A replacement rival remains hidden until its own first contact. The previous rival archive remains available. Contact events are idempotent and final outcomes remain separate.
+
+Server version is 0.12.0; client version is 0.3.0. The earlier client 0.2.0 build passed CI; the World Activity release is awaiting its latest full server/client workflow run before distribution. Black Division remains out of scope. SAIN remains unmodified.
 
 **Next implementation priorities:**
-1. Confirm a green CI run for server 0.11.1 / client 0.2.0 and distribute the generated ZIP artifacts for installation.
-2. Finish the UI's art direction against the user's “Scene1” reference. That reference was not found in current attachments or Library; the user should resend it before we claim an exact visual match.
-3. Runtime-test the Pause interface, refresh, tab navigation, squad selection, operative dossiers and Nemesis unlock in a backed-up SPT 5.0 installation.
-4. Verify first contact unlock timing, repeated-report idempotency, final outcomes, Nemesis death and replacement privacy in a full raid.
-5. Connect persistent squad membership to future SPT group selection without breaking SPT, Gravity or SAIN generation.
-6. Expand relationships/social events, then implement the player's own recruitable and commandable squad.
+1. Confirm green CI for server 0.12.0 / client 0.3.0 and provide ZIP artifacts.
+2. Runtime-test the World Activity feed, timeline ordering, source labels, squad dossier, operative dossier and Nemesis unlock in a backed-up SPT 5.0 installation.
+3. Compare the interface with the user's “Scene1” visual reference. The reference was not found in current attachments or Library; request it again before claiming an exact match.
+4. Connect persistent squad membership to future SPT group selection without breaking SPT, Gravity or SAIN generation.
+5. Expand relationships and social events, then implement the player's own recruitable and commandable squad.
 
-Do not claim that a bot was visually seen: the current contact event proves same-raid registered presence only. Do not modify SAIN or introduce Black Division into the current scope.
+Do not claim a bot was visually seen: the current contact event proves same-raid registered presence only. Do not modify SAIN or introduce Black Division into the current scope.
 
 ## 10. Instructions for a future assistant
 
