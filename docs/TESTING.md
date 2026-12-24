@@ -50,3 +50,4 @@ These are domain tests. They do not replace runtime validation against an actual
 37. Repeated co-raids and combat move relationship status across the expected thresholds.
 38. Assigning a replacement Nemesis resets the current rival's first-contact timestamp without erasing the cumulative encounter history.
 39. An unseen Nemesis death retires the rival without revealing its identity; unseen survival or missing outcomes do not.
+40. An unseen rival's nickname and history stay hidden from the Nemesis archive even when a previous rival has already unlocked the tab.

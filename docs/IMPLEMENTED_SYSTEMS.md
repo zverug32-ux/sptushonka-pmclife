@@ -237,3 +237,11 @@ The status is derived from persisted relationship values; it does not replace th
 - An unseen rival's death therefore affects the world state without exposing its identity in PMC Network.
 - Survived or Missing outcomes without contact do not create an encounter reveal or retire the rival.
 - A regression test verifies the terminal-outcome gate.
+
+
+## Nemesis archive identity gate — server 0.13.6
+
+- The Nemesis dashboard response filters history by whether that specific career identity was revealed.
+- An unseen rival killed off-screen remains hidden even if the player has previously discovered a different rival and the Nemesis tab is already unlocked.
+- Previously encountered rivals remain in the archive; legacy save histories can reconstruct reveal state from contact/encounter entries.
+- A regression test covers both the hidden unseen identity and the retained known rival archive.

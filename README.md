@@ -20,7 +20,7 @@ PMC Life is independent from SPTushonka Radar. The Radar is a separate project a
 - **Relationships:** idempotent combat/co-raid event processing updates persistent rivalry and affinity.
 - **Raid telemetry:** the optional SPT 5.0 IL2CPP/BepInXDX client observer reports cumulative bot activity to the session-bound `/pmclife/activity` endpoint. The client targets .NET 10 and is built separately from the server package. The server validates session, encounter AID and runtime profile ID, durably checkpoints encounter telemetry, records kill relationships and applies batched idempotent outcomes. A despawn alone no longer counts as a final raid result.
 - **Persistence:** schema v7, v1-v6 backup migrations, atomic population snapshots, an exclusive data-directory lock, and per-encounter files with 30-day retention.
-- **Automated tests:** 39 domain tests cover identity, world simulation, raid outcomes, progression, relationships, Nemesis reveal and replacement behaviour, and squad grouping rules; CI runs them before packaging.
+- **Automated tests:** 40 domain tests cover identity, world simulation, raid outcomes, progression, relationships, Nemesis reveal and replacement behaviour, and squad grouping rules; CI runs them before packaging.
 
 ## Current status and limitations
 

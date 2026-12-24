@@ -150,9 +150,9 @@ Do not lock in exact classes, interfaces, database technology, or patch points u
 - Bundled read-only `wwwroot` dashboard with population search and career detail views, including actual squad member rosters.
 - Dashboard browser API uses GET path routes and `responsecompressed: 0`; SPT 5 shuffles every POST/PUT body before routing, so plain browser JSON POST requests are not compatible even with `requestcompressed: 0`.
 - Native PMC profile search exposes careers with complete customization ObjectIds. Profile views now construct SPT's typed `GetOtherProfileResponse` directly, include the dogtag field, send a valid customization-stash ObjectId, and log search/view outcomes. Missing required appearance IDs still fall through to SPT rather than being sent to the client.
-- Thirty-nine automated domain test cases are defined for CI before packaging.
+- Forty automated domain test cases are defined for CI before packaging.
 
-**Server/client build/test status:** PMC Life 0.13.6 server and PMC Life Client 0.3.7 are committed on `main`. GitHub Actions run #51671725549 passed the 0.13.5 server build, 0.3.7 client build and domain tests; the 0.13.6 off-screen Nemesis death fix is awaiting its own CI result. The Pause-key PMC Network UI is built with Unity Canvas/uGUI and TextMeshPro; the old IMGUI window is removed. Client 0.3.7 adds Relationships, Traits & Skills, and Raid History subviews to each operative dossier, and Escape closes the panel unless a search field is focused. The client builds against the SP-Tushonka NuGet feed and does not require the user's local game DLLs to compile.
+**Server/client build/test status:** PMC Life 0.13.6 server and PMC Life Client 0.3.7 are committed on `main`. GitHub Actions run #51671725549 passed the 0.13.5 server build, 0.3.7 client build and domain tests; the 0.13.6 off-screen Nemesis death fix and archive-identity gate are awaiting the final CI result. The Pause-key PMC Network UI is built with Unity Canvas/uGUI and TextMeshPro; the old IMGUI window is removed. Client 0.3.7 adds Relationships, Traits & Skills, and Raid History subviews to each operative dossier, and Escape closes the panel unless a search field is focused. The client builds against the SP-Tushonka NuGet feed and does not require the user's local game DLLs to compile.
 
 **Client build status:** the client is compiled in CI against the SP-Tushonka SPT 5.0 NuGet package set and published as a separate ZIP. Local build with `scripts/build-client.ps1` remains available. Its runtime behaviour has not yet been verified in the user's game.
 
@@ -212,3 +212,6 @@ When continuing this project:
 
 
 **Off-screen Nemesis death handling (server 0.13.6):** a Nemesis that dies during a raid is retired even if the player never contacted it. The server records the terminal outcome without setting CurrentNemesisRevealed; the rival's identity remains hidden in PMC Network until an actual proximity/combat contact has been recorded. Unseen survival and Missing outcomes do not retire the rival. A domain regression test covers these cases.
+
+
+**Nemesis archive identity gate (server 0.13.6):** the Nemesis API now filters archived identities per career. An unseen rival that dies off-screen is retired without its nickname or history leaking into PMC Network, even if the player previously discovered another Nemesis. Previously discovered rival dossiers remain visible. Legacy saves can infer reveal state from their existing contact history. A regression test covers both hidden unseen rivals and visible previously discovered rivals.
