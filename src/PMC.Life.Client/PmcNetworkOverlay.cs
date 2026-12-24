@@ -1014,10 +1014,8 @@ public sealed class PmcNetworkOverlay : MonoBehaviour
             CreateText(row, "Career Survival", $"{career.SurvivalRate:0}%", 10, Accent, 1130, 10, 110, 22, true);
         }
 
-        if (_operativeOffset >= _overview.MatchingCareers)
-            _operativeOffset = Math.Max(0, ((_overview.MatchingCareers - 1) / 10) * 10);
         int first = _overview.Careers.Length == 0 ? 0 : _operativeOffset + 1;
-        int last = _operativeOffset + _overview.Careers.Length;
+        int last = _overview.Careers.Length == 0 ? 0 : _operativeOffset + _overview.Careers.Length;
         CreateText(panel, "Roster Page", $"{first:N0}-{last:N0}  /  {_overview.MatchingCareers:N0}", 8, TextMuted, 520, 622, 280, 20, false, TextAlignmentOptions.Center);
         var previousRosterButton = CreateButton(panel, "Roster Previous", "←  PREVIOUS", 18, 618, 150, 30, () =>
         {
