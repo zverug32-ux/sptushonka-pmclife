@@ -14,7 +14,7 @@ PMC Life includes a read-only population dashboard in the server mod's `wwwroot`
 - Population totals, spawned careers, squads, relationships and encounter counts.
 - Search and pagination across the PMC roster.
 - Career details: faction, archetype, biography, observed statistics and skill progress.
-- Milestones, squad information and relationship summaries.
+- Milestones, persistent squad information and the actual member roster observed in SPT bot groups, plus relationship summaries.
 - Recent observed raid history.
 
 The dashboard is read-only. It does not rename, retire, edit or delete careers.
