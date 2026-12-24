@@ -46,13 +46,15 @@ PBT's `Patches/ServerPatches.cs` resolves four methods by reflection. All four w
 
 ## Architectural decision for PMC Life
 
-**Start server-only.** The first vertical slice should be:
+**Start server-only.** The first compiling vertical slice now:
 
-1. Load a versioned population store.
-2. Observe the SPT 5.0 PMC bot-generation method.
-3. Create or select a persistent career for an eligible generated PMC.
-4. Assign a stable identity while keeping each raid's runtime bot profile/inventory IDs valid.
-5. Persist encounter-to-career mapping and prove the same career can recur across raids.
+1. Loads a versioned population store.
+2. Observes the SPT 5.0 PMC bot-generation method.
+3. Creates or selects a career using faction + source nickname.
+4. Persists and reapplies appearance IDs and retains the highest observed level/experience.
+5. Uses synchronized snapshots, atomic file replacement and a data-directory lock.
+
+The first identity key is provisional and can merge distinct PMCs that share a faction and nickname. It does not yet assign persistent AIDs, provide a custom profile-view response, or capture raid outcomes. See `docs/IDENTITY_MODEL.md`.
 
 Do not port APBS integration as a hard dependency. PBT's metadata declares APBS 2.x and its source contains APBS-specific reflection/Harmony adapters. Keep any future gear integration behind an optional adapter.
 
