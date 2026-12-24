@@ -47,6 +47,10 @@ public sealed class CareerProgressionService
             Outcome = report.Outcome,
             ExperienceGained = report.ExperienceGained,
             PmcKills = report.PmcKills,
+            ScavKills = report.ScavKills,
+            KilledByPlayer = report.KilledByPlayer,
+            NearExtract = report.NearExtract,
+            LootValue = report.LootValue,
             ActiveSeconds = report.ActiveSeconds,
             OccurredUtc = report.OccurredUtc,
         });
