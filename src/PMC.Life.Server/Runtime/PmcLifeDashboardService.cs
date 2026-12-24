@@ -125,7 +125,6 @@ public sealed class PmcLifeDashboardService
 
     private static PmcLifeCareerSummary ToSummary(PmcCareer career)
     {
-        var squadId = string.Empty;
         return new PmcLifeCareerSummary
         {
             Id = career.Id,
