@@ -36,8 +36,9 @@ jobs:
         run: |
           mkdir -p "staging/PMC Life"
           cp "src/PMC.Life.Server/bin/Release/net10.0/PMC.Life.Server.dll" "staging/PMC Life/"
+          cp -R "src/PMC.Life.Server/wwwroot" "staging/PMC Life/wwwroot"
           cat > "staging/PMC Life/README.txt" <<'EOF'
-          PMC Life 0.8.0 — SPT 5.0.0
+          PMC Life 0.9.0 — SPT 5.0.0
 
           Required dependency:
           - BotCallsigns 3.x for SPT 5.0:
@@ -48,6 +49,9 @@ jobs:
           2. Extract the "PMC Life" folder into SPT_Runtime/user/mods/.
           3. Start the SPT 5.0.0 server.
           4. Check the server log for BotCallsigns name import messages and [PMC Life] initialization.
+          5. Check the server log for the PMC Life wwwroot mapping. Open its index.html in your browser for the local population dashboard.
+          6. Optional client observer source and local build instructions:
+             https://github.com/zverug32-ux/sptushonka-pmclife/tree/main/src/PMC.Life.Client
 
           This is an early prototype. It has not yet been verified in a live SPT 5.0.0 installation. PMC Life seeds one persistent career for every configured PMC callsign at startup.
           Back up your SPT installation and profiles before testing.
@@ -55,12 +59,12 @@ jobs:
           PMC Life currently stores its population under this mod's Data folder.
           EOF
           cd staging
-          zip -r "../PMC-Life-0.8.0.zip" "PMC Life"
+          zip -r "../PMC-Life-0.9.0.zip" "PMC Life"
 
       - name: Upload installable package
         uses: actions/upload-artifact@v4
         with:
-          name: PMC-Life-0.8.0
-          path: PMC-Life-0.8.0.zip
+          name: PMC-Life-0.9.0
+          path: PMC-Life-0.9.0.zip
           if-no-files-found: error
           retention-days: 7
