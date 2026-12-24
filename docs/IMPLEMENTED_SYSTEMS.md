@@ -1,4 +1,4 @@
-# Implemented systems — PMC Life 0.8.0
+# Implemented systems — PMC Life 0.9.0
 
 ## Runtime flow
 
@@ -92,7 +92,7 @@ The CI workflow runs seven tests before packaging: case-insensitive identity key
 
 The client source is in `src/PMC.Life.Client`. It targets netstandard2.1 and references the local SPT 5.0 BepInEx/game assemblies. Use `scripts/build-client.ps1` to build and install it locally. GitHub Actions cannot compile this project without a local SPT installation, so only the server assembly and domain tests are CI-verified.
 
-## Deliberate non-goals for this version
+## Local dashboard\n\nThe mod packages a read-only `wwwroot` dashboard. It uses authenticated POST routes `/pmclife/dashboard` and `/pmclife/career` to search careers and display stats, biography, traits, skill progress, milestones, squad, relationships and recent raid history. It does not mutate population data.\n\n## Deliberate non-goals for this version
 
 - No dependency on SPTushonka Radar.
 - No modification/fork of Gravity or SAIN.
