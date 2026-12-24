@@ -37,16 +37,18 @@ public sealed class NemesisService
                 worlds.Add(playerProfileId, world);
             }
 
-            bool changed = playerLevel > world.PlayerLevel;
-            if (!changed) return false;
+            bool levelChanged = playerLevel > world.PlayerLevel;
+            bool validSide = playerSide.Equals("Usec", StringComparison.OrdinalIgnoreCase)
+                || playerSide.Equals("Bear", StringComparison.OrdinalIgnoreCase);
+            bool sideChanged = validSide && !world.PlayerSide.Equals(playerSide, StringComparison.OrdinalIgnoreCase);
+            if (!levelChanged && !sideChanged) return false;
 
-            world.PlayerLevel = playerLevel;
-            if (playerSide.Equals("Usec", StringComparison.OrdinalIgnoreCase)
-                || playerSide.Equals("Bear", StringComparison.OrdinalIgnoreCase))
+            if (levelChanged)
             {
-                world.PlayerSide = playerSide;
+                world.PlayerLevel = playerLevel;
+                world.PlayerHeat = Math.Max(world.PlayerHeat, NemesisRules.CalculatePlayerHeat(playerLevel));
             }
-            world.PlayerHeat = Math.Max(world.PlayerHeat, NemesisRules.CalculatePlayerHeat(playerLevel));
+            if (validSide) world.PlayerSide = playerSide;
             world.UpdatedUtc = DateTimeOffset.UtcNow;
             return true;
         }

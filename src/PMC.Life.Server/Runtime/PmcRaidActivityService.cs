@@ -53,6 +53,7 @@ public sealed class PmcRaidActivityService
             || request.Bots is null
             || request.Bots.Count > MaximumBotsPerReport
             || request.PlayerLevel is < 1 or > 79
+            || request.PlayerSide is null
             || request.PlayerSide.Length > 8
             || (!string.IsNullOrWhiteSpace(request.PlayerSide)
                 && !request.PlayerSide.Equals("Usec", StringComparison.OrdinalIgnoreCase)
