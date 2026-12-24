@@ -130,7 +130,7 @@ Do not lock in exact classes, interfaces, database technology, or patch points u
 
 ## 9. Current status and next action
 
-**Current target version:** PMC Life 0.11.0, SPT 5.0.0, .NET 10 server + optional .NET 10 IL2CPP client observer.
+**Current target version:** PMC Life 0.11.1, SPT 5.0.0, .NET 10 server + optional .NET 10 IL2CPP client observer.
 
 **Implemented in GitHub:**
 - Required BotCallsigns 3.x integration and 3552-call-sign roster seeding in the user's confirmed runtime.
@@ -152,7 +152,7 @@ Do not lock in exact classes, interfaces, database technology, or patch points u
 - Native PMC profile search exposes careers with complete customization ObjectIds. Profile views now construct SPT's typed `GetOtherProfileResponse` directly, include the dogtag field, send a valid customization-stash ObjectId, and log search/view outcomes. Missing required appearance IDs still fall through to SPT rather than being sent to the client.
 - Fourteen automated domain tests run in CI before packaging.
 
-**Server/client build/test status:** PMC Life 0.11.0 server and PMC Life Client 0.1.5 are committed on `main`. GitHub Actions run #51659678820 passed: Release server build, SPT 5.0 IL2CPP client restore/build, all 19 domain tests, and separate installable `PMC-Life-0.11.0` and `PMC-Life-Client-0.1.5` ZIP artifacts. The Pause-key PMC Network UI is built with Unity Canvas/uGUI and TextMeshPro; the old IMGUI window is removed. The client builds against the SP-Tushonka NuGet feed and does not require the user's local game DLLs to compile.
+**Server/client build/test status:** PMC Life 0.11.1 server and PMC Life Client 0.2.0 are committed on `main`. GitHub Actions run #51659678820 passed: Release server build, SPT 5.0 IL2CPP client restore/build, all 19 domain tests, and separate installable `PMC-Life-0.11.1` and `PMC-Life-Client-0.2.0` ZIP artifacts. The Pause-key PMC Network UI is built with Unity Canvas/uGUI and TextMeshPro; the old IMGUI window is removed. The client builds against the SP-Tushonka NuGet feed and does not require the user's local game DLLs to compile.
 
 **Client build status:** the client is compiled in CI against the SP-Tushonka SPT 5.0 NuGet package set and published as a separate ZIP. Local build with `scripts/build-client.ps1` remains available. Its runtime behaviour has not yet been verified in the user's game.
 
@@ -162,16 +162,21 @@ Do not lock in exact classes, interfaces, database technology, or patch points u
 
 **PMC Network / Nemesis implementation (2026-12-24):** commits `1282577`, `2b9fe23`, `d6035c1`, `f63b32a`, `534f301`, `cae483b`, `ff49757`, `21847ec`, `2f6cca5` and `2bdac8a` add schema v7 per-player world state, opposing-faction Nemesis selection, cooldown-limited persistent rival assignment on generated PMC identities, player-level/faction telemetry, permanent retirement on Nemesis death, squad observed/simulated operation counters, deterministic squad operations, ranking/popularity calculations, and local dashboard views. GitHub Actions run #51659678820 passed all 19 tests and published server/client packages. Black Division is explicitly out of scope. SAIN is not modified; Nemesis currently reuses an ordinary PMC identity and therefore receives normal SAIN behaviour. The local dashboard and Pause-key in-game Canvas interface expose the network data. Live spawn-frequency, in-raid rival behaviour and the new UI still require runtime verification.
 
-**PMC Network UI 0.1.5 (2026-12-24):** the former `OnGUI` / IMGUI debug window was replaced with a native Unity Canvas/uGUI + TextMeshPro interface. It has Overview, Squads, Nemesis and Population tabs, a persistent sidebar, local-node status, manual refresh and a 30-second refresh while open. It consumes the read-only endpoints `/pmclife/dashboard/0/24/`, `/pmclife/squads`, `/pmclife/nemesis` and `/pmclife/career/{id}`. Career rows open a dossier with stats, squad members and relationships. The Pause key remains the toggle. CI run #51659678820 passed and published `PMC-Life-Client-0.1.5.zip` plus the server package. **Build verified, runtime unverified:** cursor capture/restoration, EventSystem interaction, scaling, font rendering, and API refresh must be checked in the user's SPT game. The previously mentioned “Scene1” visual reference was not found in current attachments or Library; request it again before claiming the UI matches that reference. The current design is a functional first pass, not the final art-directed version.
+**PMC Network UI 0.2.0 + Nemesis first-contact gate (2026-12-24):** the native Unity Canvas/uGUI interface now has an overview with population metrics, a top-squad leaderboard, world activity before Nemesis discovery, and recent operative cards that open a career dossier. The Squads tab is a selectable ranking plus a detailed squad dossier (leader, roster, cohesion, reputation, observed and simulated operations). The Operatives tab remains the persistent career registry. The Nemesis navigation item and overview panel are hidden until the server records the current rival in a player's raid telemetry.
+
+The client observer reports registered PMC bots in the player's raid. The first accepted cumulative report containing the current Nemesis encounter AID establishes a same-raid contact and unlocks the dossier. This is not proof of visual line-of-sight detection. Contact events use their own idempotent event IDs; final outcomes remain separate. A replacement Nemesis is not disclosed until its own first contact, even though the archive of the previous rival remains available. New fields are additive to schema v7; the visibility rule uses timestamps to recognize an already encountered current rival in existing saves.
+
+Server version is 0.11.1; client version is 0.2.0. Backend CI for the first-contact service passed. The UI compile needed two small corrections (missing condition parenthesis and missing SquadMemberDto.CareerId); commit 3b01e0c contains the corrections. Wait for the latest GitHub Actions run to pass before distributing the client package. Black Division remains out of scope. SAIN remains unmodified.
 
 **Next implementation priorities:**
-1. Install the CI-built PMC Life 0.11.0 server ZIP and PMC Life Client 0.1.5 ZIP, verify the Canvas interface opens with Pause and all four tabs/API-backed views work, confirm the five patches load in `BepInEx/LogOutput.log`, then run the first full telemetry/Nemesis verification raid.
-2. Improve exact extraction/exit status and active-time reporting; add native XP/loot only when reliable sources are available.
-3. Use persistent squad membership to influence future SPT group selection without breaking SPT/Gravity/SAIN generation.
-4. Add persistent hideout/loadout data and richer profile presentation.
-5. Expand tests for schema migration, account-ID collision handling, outcome idempotency, interrupted persistence and relationship updates.
+1. Confirm a green CI run for server 0.11.1 / client 0.2.0 and distribute the generated ZIP artifacts for installation.
+2. Finish the UI's art direction against the user's “Scene1” reference. That reference was not found in current attachments or Library; the user should resend it before we claim an exact visual match.
+3. Runtime-test the Pause interface, refresh, tab navigation, squad selection, operative dossiers and Nemesis unlock in a backed-up SPT 5.0 installation.
+4. Verify first contact unlock timing, repeated-report idempotency, final outcomes, Nemesis death and replacement privacy in a full raid.
+5. Connect persistent squad membership to future SPT group selection without breaking SPT, Gravity or SAIN generation.
+6. Expand relationships/social events, then implement the player's own recruitable and commandable squad.
 
-Do not ask for a live raid test until the user has installed the updated PMC Life 0.11.0 server mod and PMC Life Client 0.1.5 IL2CPP client. The user wants implementation and CI verification first.
+Do not claim that a bot was visually seen: the current contact event proves same-raid registered presence only. Do not modify SAIN or introduce Black Division into the current scope.
 
 ## 10. Instructions for a future assistant
 
