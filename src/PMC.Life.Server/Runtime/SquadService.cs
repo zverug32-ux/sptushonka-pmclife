@@ -132,10 +132,19 @@ public sealed class SquadService
             if (string.IsNullOrWhiteSpace(assignedSquadId)
                 || !state.Squads.TryGetValue(assignedSquadId, out var assignedSquad)
                 || assignedSquad.Disbanded
-                || assignedSquad.Side != career.Side
-                || assignedSquad.MemberCareerIds.Count >= 4)
+                || assignedSquad.Side != career.Side)
             {
-                return false;
+                if (!string.IsNullOrWhiteSpace(career.SquadId)
+                    && state.Squads.TryGetValue(career.SquadId, out var previousAssignment))
+                {
+                    previousAssignment.MemberCareerIds.Remove(career.Id);
+                    previousAssignment.Roles.Remove(career.Id);
+                }
+
+                var replacementSquad = CreateSquad(career);
+                AddMember(replacementSquad, career);
+                _activeGroupAssignments[groupKey] = replacementSquad.Id;
+                return true;
             }
 
             if (career.SquadId == assignedSquad.Id)
@@ -148,6 +157,14 @@ public sealed class SquadService
             {
                 previousSquad.MemberCareerIds.Remove(career.Id);
                 previousSquad.Roles.Remove(career.Id);
+            }
+
+            if (assignedSquad.MemberCareerIds.Count >= 4)
+            {
+                var overflowSquad = CreateSquad(career);
+                AddMember(overflowSquad, career);
+                _activeGroupAssignments[groupKey] = overflowSquad.Id;
+                return true;
             }
 
             AddMember(assignedSquad, career);
