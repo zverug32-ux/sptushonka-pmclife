@@ -51,6 +51,15 @@ public sealed class PmcLifeDashboardRouter : DynamicRouter
                     }
                 ),
                 new RouteAction<EmptyRequestData>(
+                    "/pmclife/world-events",
+                    (url, info, sessionId, output, cancellationToken) =>
+                    {
+                        return ValueTask.FromResult(
+                            jsonUtil.Serialize(dashboardService.GetWorldEvents()) ?? "[]"
+                        );
+                    }
+                ),
+                new RouteAction<EmptyRequestData>(
                     "/pmclife/career",
                     (url, info, sessionId, output, cancellationToken) =>
                     {

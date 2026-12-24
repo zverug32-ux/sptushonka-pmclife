@@ -170,6 +170,32 @@ public sealed class PmcLifeDashboardService
 
 
 
+    public List<PmcLifeWorldEventSummary> GetWorldEvents(int limit = 30)
+    {
+        lock (_repository.SyncRoot)
+        {
+            return _repository.State.WorldEvents
+                .OrderByDescending(item => item.OccurredUtc)
+                .Take(Math.Clamp(limit, 1, 100))
+                .Select(item => new PmcLifeWorldEventSummary
+                {
+                    Id = item.Id,
+                    EventType = item.EventType,
+                    Source = item.Source,
+                    RaidId = item.RaidId,
+                    CareerNickname = item.CareerNickname,
+                    SquadName = item.SquadName,
+                    Side = item.Side,
+                    Title = item.Title,
+                    Description = item.Description,
+                    Outcome = item.Outcome,
+                    KillCount = item.KillCount,
+                    OccurredUtc = item.OccurredUtc,
+                })
+                .ToList();
+        }
+    }
+
     public PmcLifeCareerDetail? GetCareer(string careerId)
     {
         if (string.IsNullOrWhiteSpace(careerId))

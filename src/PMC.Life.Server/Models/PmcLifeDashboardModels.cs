@@ -131,3 +131,20 @@ public sealed class PmcLifeCareerDetail
     public PmcLifeSquadSummary? Squad { get; set; }
     public List<PmcLifeRelationshipSummary> Relationships { get; set; } = [];
 }
+
+public sealed class PmcLifeWorldEventSummary
+{
+    public string Id { get; set; } = string.Empty;
+    public string EventType { get; set; } = string.Empty;
+    public string Source { get; set; } = string.Empty;
+    public string RaidId { get; set; } = string.Empty;
+    public string CareerNickname { get; set; } = string.Empty;
+    public string SquadName { get; set; } = string.Empty;
+    public string Side { get; set; } = string.Empty;
+    public string Title { get; set; } = string.Empty;
+    public string Description { get; set; } = string.Empty;
+    public string Outcome { get; set; } = string.Empty;
+    public int KillCount { get; set; }
+    public DateTimeOffset OccurredUtc { get; set; }
+}
+

@@ -35,6 +35,52 @@ public sealed class NemesisRulesTests
     }
 }
 
+public sealed class PmcWorldEventRulesTests
+{
+    [Fact]
+    public void RecordIsIdempotentByEventId()
+    {
+        var state = new PopulationState();
+        var first = new PmcWorldEvent
+        {
+            Id = "event-1",
+            EventType = "SquadOperation",
+            Source = "Simulated",
+            OccurredUtc = DateTimeOffset.Parse("2026-12-24T10:00:00Z"),
+        };
+
+        Assert.True(PmcWorldEventRules.Record(state, first));
+        Assert.False(PmcWorldEventRules.Record(state, new PmcWorldEvent
+        {
+            Id = "event-1",
+            EventType = "Duplicate",
+        }));
+        Assert.Single(state.WorldEvents);
+    }
+
+    [Fact]
+    public void EventHistoryRetainsOnlyTheNewestFiveHundredRecords()
+    {
+        var state = new PopulationState();
+        var start = DateTimeOffset.Parse("2026-12-01T00:00:00Z");
+
+        for (int i = 0; i < 505; i++)
+        {
+            PmcWorldEventRules.Record(state, new PmcWorldEvent
+            {
+                Id = $"event-{i}",
+                EventType = "SquadOperation",
+                Source = "Simulated",
+                OccurredUtc = start.AddMinutes(i),
+            });
+        }
+
+        Assert.Equal(500, state.WorldEvents.Count);
+        Assert.DoesNotContain(state.WorldEvents, item => item.Id == "event-0");
+        Assert.Contains(state.WorldEvents, item => item.Id == "event-504");
+    }
+}
+
 public sealed class NemesisVisibilityRulesTests
 {
     [Fact]
