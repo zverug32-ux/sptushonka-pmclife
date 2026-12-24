@@ -14,21 +14,28 @@ public sealed class PmcLifeStartup : IOnLoad, IDisposable
 {
     private readonly ISptLogger<PmcLifeStartup> _logger;
     private readonly PopulationRepository _populationRepository;
+    private readonly PopulationService _populationService;
+
     private Harmony? _harmony;
+    private Timer? _checkpointTimer;
     private int _observedPmcs;
+    private int _checkpointRunning;
 
     public PmcLifeStartup(
         ISptLogger<PmcLifeStartup> logger,
-        PopulationRepository populationRepository
+        PopulationRepository populationRepository,
+        PopulationService populationService
     )
     {
         _logger = logger;
         _populationRepository = populationRepository;
+        _populationService = populationService;
     }
 
     public async Task OnLoadAsync(CancellationToken cancellationToken)
     {
         await _populationRepository.LoadAsync(cancellationToken);
+        _populationService.RebuildIndex();
 
         _harmony = new Harmony("com.zverug32.pmclife.server");
 
@@ -40,27 +47,89 @@ public sealed class PmcLifeStartup : IOnLoad, IDisposable
             return;
         }
 
+        _checkpointTimer = new Timer(
+            Checkpoint,
+            null,
+            TimeSpan.FromSeconds(30),
+            TimeSpan.FromSeconds(30)
+        );
+
         _logger.Info(
-            $"[PMC Life] Initialized. Population records: {_populationRepository.State.Careers.Count}. PMC generation observer installed."
+            $"[PMC Life] Initialized. Persistent careers: {_populationRepository.State.Careers.Count}. PMC identity observer installed."
         );
     }
 
     private void OnPmcGenerated(BotBase bot, BotGenerationDetails details)
     {
-        int count = Interlocked.Increment(ref _observedPmcs);
+        try
+        {
+            bool created = _populationService.ObserveGenerated(bot);
+            if (created)
+            {
+                SaveImmediately();
+            }
+        }
+        catch (Exception ex)
+        {
+            _logger.Error($"[PMC Life] Could not update a generated PMC career. Native bot data was retained. {ex}");
+            return;
+        }
 
+        int count = Interlocked.Increment(ref _observedPmcs);
         if (count <= 3)
         {
             string nickname = bot.Info?.Nickname ?? "unknown";
             string side = bot.Info?.Side ?? "unknown";
             string map = details.Location ?? "unknown";
-
             _logger.Info($"[PMC Life] Observed PMC #{count}: {nickname} ({side}) on {map}.");
+        }
+    }
+
+    private void Checkpoint(object? state)
+    {
+        if (Interlocked.Exchange(ref _checkpointRunning, 1) != 0)
+        {
+            return;
+        }
+
+        _ = SaveCheckpointAsync();
+    }
+
+    private async Task SaveCheckpointAsync()
+    {
+        try
+        {
+            await _populationRepository.SaveAsync(CancellationToken.None);
+        }
+        catch (Exception ex)
+        {
+            _logger.Error($"[PMC Life] Population checkpoint failed; in-memory changes are retained. {ex}");
+        }
+        finally
+        {
+            Interlocked.Exchange(ref _checkpointRunning, 0);
+        }
+    }
+
+    private void SaveImmediately()
+    {
+        try
+        {
+            _populationRepository.SaveAsync(CancellationToken.None).GetAwaiter().GetResult();
+        }
+        catch (Exception ex)
+        {
+            _logger.Error($"[PMC Life] Could not immediately persist a new PMC career. {ex}");
         }
     }
 
     public void Dispose()
     {
+        _checkpointTimer?.Dispose();
+        _checkpointTimer = null;
+
+        SaveImmediately();
+
         BotGenerationPatch.Clear();
         _harmony?.UnpatchSelf();
         _harmony = null;
