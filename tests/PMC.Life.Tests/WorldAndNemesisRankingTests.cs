@@ -251,6 +251,30 @@ public sealed class NemesisVisibilityRulesTests
     }
 
     [Fact]
+    public void AssigningReplacementResetsTheFirstContactTimestampForTheNewRival()
+    {
+        var previousContact = DateTimeOffset.Parse("2026-12-20T10:00:00Z");
+        var replacementAssigned = previousContact.AddDays(4);
+        var world = new PmcPlayerWorldState
+        {
+            NemesisCareerId = "previous-rival",
+            NemesisFirstContactUtc = previousContact,
+            NemesisAssignedUtc = previousContact.AddDays(-1),
+            CurrentNemesisRevealed = true,
+            NemesisEncounters = 2,
+        };
+
+        NemesisRules.AssignCurrentRival(world, "replacement-rival", "Usec", replacementAssigned);
+
+        Assert.Equal("replacement-rival", world.NemesisCareerId);
+        Assert.Equal("Usec", world.NemesisSide);
+        Assert.Equal(replacementAssigned, world.NemesisAssignedUtc);
+        Assert.Equal(DateTimeOffset.UnixEpoch, world.NemesisFirstContactUtc);
+        Assert.False(world.CurrentNemesisRevealed);
+        Assert.True(NemesisRules.HasEverBeenEncountered(world));
+    }
+
+    [Fact]
     public void ReplacementRemainsHiddenUntilItsOwnFirstContact()
     {
         var previousContact = DateTimeOffset.Parse("2026-12-20T10:00:00Z");

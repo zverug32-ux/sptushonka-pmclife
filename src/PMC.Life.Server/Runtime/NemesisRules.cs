@@ -26,6 +26,16 @@ public static class NemesisRules
     public static bool ShouldRevealOnContact(bool contactedPlayer, bool killedByPlayer, bool killedPlayer) =>
         contactedPlayer || killedByPlayer || killedPlayer;
 
+    public static void AssignCurrentRival(PmcPlayerWorldState world, string careerId, string side, DateTimeOffset assignedUtc)
+    {
+        world.NemesisCareerId = careerId;
+        world.NemesisSide = side;
+        world.NemesisAssignedUtc = assignedUtc;
+        world.NemesisFirstContactUtc = DateTimeOffset.UnixEpoch;
+        world.CurrentNemesisRevealed = false;
+        world.NemesisDefeatedByPlayer = false;
+    }
+
     public static bool HasEverBeenEncountered(PmcPlayerWorldState world) =>
         world.NemesisEncounters > 0;
 

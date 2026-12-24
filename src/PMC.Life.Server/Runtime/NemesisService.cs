@@ -128,11 +128,7 @@ public sealed class NemesisService
                 if (candidates.Count == 0) return null;
 
                 currentNemesis = candidates[0];
-                world.NemesisCareerId = currentNemesis.Id;
-                world.NemesisSide = currentNemesis.Side;
-                world.NemesisAssignedUtc = now;
-                world.CurrentNemesisRevealed = false;
-                world.NemesisDefeatedByPlayer = false;
+                NemesisRules.AssignCurrentRival(world, currentNemesis.Id, currentNemesis.Side, now);
             }
 
             world.NemesisSpawnCount++;
@@ -287,8 +283,11 @@ public sealed class NemesisService
         world.CurrentNemesisRevealed = true;
         world.NemesisEncounters++;
         world.LastNemesisEncounterUtc = occurredUtc;
-        if (world.NemesisFirstContactUtc <= DateTimeOffset.UnixEpoch)
+        if (world.NemesisFirstContactUtc <= DateTimeOffset.UnixEpoch
+            || world.NemesisFirstContactUtc < world.NemesisAssignedUtc)
+        {
             world.NemesisFirstContactUtc = occurredUtc;
+        }
 
         string eventName = firstContactForRival ? "First Contact" : "Encounter";
         string outcome = firstContactForRival

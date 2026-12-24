@@ -115,10 +115,16 @@ public sealed class PmcNetworkOverlay : MonoBehaviour
         public long Deaths { get; set; }
         public double SurvivalRate { get; set; }
         public double KillDeathRatio { get; set; }
+        public int Experience { get; set; }
         public long PmcKills { get; set; }
+        public long UsecKills { get; set; }
+        public long BearKills { get; set; }
         public long ScavKills { get; set; }
         public long PlayerKills { get; set; }
         public long DeathsToPlayer { get; set; }
+        public long NearExtracts { get; set; }
+        public long TotalLootValue { get; set; }
+        public long TotalPlaytimeSeconds { get; set; }
         public int CurrentSurvivalStreak { get; set; }
         public int BestSurvivalStreak { get; set; }
         public long SimulatedRaids { get; set; }
@@ -142,9 +148,37 @@ public sealed class PmcNetworkOverlay : MonoBehaviour
         public string Status { get; set; } = "NEUTRAL";
     }
 
+    private sealed class CareerMilestoneDto
+    {
+        public string Id { get; set; } = string.Empty;
+        public string Name { get; set; } = string.Empty;
+        public string Description { get; set; } = string.Empty;
+        public string Category { get; set; } = string.Empty;
+        public string AwardedUtc { get; set; } = string.Empty;
+    }
+
+    private sealed class RaidHistoryDto
+    {
+        public string RaidId { get; set; } = string.Empty;
+        public string Map { get; set; } = string.Empty;
+        public string Outcome { get; set; } = string.Empty;
+        public int ExperienceGained { get; set; }
+        public int PmcKills { get; set; }
+        public int ScavKills { get; set; }
+        public bool KilledByPlayer { get; set; }
+        public bool NearExtract { get; set; }
+        public long LootValue { get; set; }
+        public int ActiveSeconds { get; set; }
+        public string OccurredUtc { get; set; } = string.Empty;
+    }
+
     private sealed class CareerDetailDto
     {
         public CareerSummaryDto Career { get; set; } = new();
+        public Dictionary<string, double> Traits { get; set; } = new(StringComparer.Ordinal);
+        public Dictionary<string, double> SkillProgress { get; set; } = new(StringComparer.Ordinal);
+        public CareerMilestoneDto[] Milestones { get; set; } = [];
+        public RaidHistoryDto[] RecentRaidHistory { get; set; } = [];
         public SquadDto? Squad { get; set; }
         public RelationshipDto[] Relationships { get; set; } = [];
     }
@@ -165,6 +199,7 @@ public sealed class PmcNetworkOverlay : MonoBehaviour
     }
 
     private enum NetworkTab { Overview, Squads, WorldActivity, Population, Nemesis }
+    private enum CareerDossierTab { Relationships, Progression, RaidHistory }
 
     private static readonly Color Backdrop = new(0.012f, 0.018f, 0.021f, 0.86f);
     private static readonly Color Panel = new(0.045f, 0.057f, 0.060f, 1f);
@@ -199,6 +234,7 @@ public sealed class PmcNetworkOverlay : MonoBehaviour
     private NemesisDto _nemesis = new();
     private CareerDetailDto? _selectedCareer;
     private string _selectedCareerId = string.Empty;
+    private CareerDossierTab _careerDossierTab = CareerDossierTab.Relationships;
     private string _operativeSearch = string.Empty;
     private int _operativeOffset;
     private string _squadSearch = string.Empty;
@@ -239,6 +275,10 @@ public sealed class PmcNetworkOverlay : MonoBehaviour
     {
         if (Input.GetKeyDown(KeyCode.Pause))
             SetOpen(!_open);
+
+        bool searchFieldFocused = EventSystem.current?.currentSelectedGameObject?.GetComponent<TMP_InputField>() != null;
+        if (_open && Input.GetKeyDown(KeyCode.Escape) && !searchFieldFocused)
+            SetOpen(false);
 
         if (_open && (_pendingSquadSearchRender || _pendingWorldActivityRender))
         {
@@ -373,7 +413,7 @@ public sealed class PmcNetworkOverlay : MonoBehaviour
         CreateImage(sidebar, "Sidebar Footer Rule", 22, 714, 176, 1, Border);
         CreateText(sidebar, "Node Label", "DATABASE NODE", 9, TextMuted, 22, 735, 170, 16, true);
         CreateText(sidebar, "Node Value", "LOCAL  /  SPT 5.0", 11, Accent, 22, 755, 176, 18, true);
-        CreateText(sidebar, "Client Version", "PMC LIFE CLIENT  0.3.2", 8, TextMuted, 22, 785, 176, 16, false);
+        CreateText(sidebar, "Client Version", "PMC LIFE CLIENT  0.3.7", 8, TextMuted, 22, 785, 176, 16, false);
         CreateImage(window, "Sidebar Divider", 219, 82, 1, 818, Border);
     }
 
@@ -773,6 +813,14 @@ public sealed class PmcNetworkOverlay : MonoBehaviour
             ? parsed.ToLocalTime().ToString("dd MMM yyyy  HH:mm")
             : "LAST SEEN RECENTLY";
 
+    private static string FormatDuration(long seconds)
+    {
+        TimeSpan duration = TimeSpan.FromSeconds(Math.Max(0L, seconds));
+        return duration.TotalHours >= 1
+            ? $"{(long)duration.TotalHours}H {duration.Minutes:D2}M"
+            : $"{duration.Minutes}M {duration.Seconds:D2}S";
+    }
+
 
 
     private void BuildNemesisSummary(RectTransform parent, float x, float y, float width, float height)
@@ -1134,6 +1182,7 @@ public sealed class PmcNetworkOverlay : MonoBehaviour
             string json = RequestHandler.GetJson("/pmclife/career/" + Uri.EscapeDataString(careerId));
             _selectedCareer = JsonSerializer.Deserialize<CareerDetailDto>(json, _jsonOptions);
             _selectedCareerId = careerId;
+            _careerDossierTab = CareerDossierTab.Relationships;
             _tab = NetworkTab.Population;
             RefreshNavigation();
             if (_selectedCareer?.Career == null)
@@ -1167,48 +1216,202 @@ public sealed class PmcNetworkOverlay : MonoBehaviour
             RenderPage();
         }, false);
         CreateText(_pageRoot!, "Career Title", career.Nickname, 22, TextMain, 210, 0, 560, 34, true);
-        CreateText(_pageRoot!, "Career Subtitle", $"{career.Side.ToUpperInvariant()}  /  {career.Archetype.ToUpperInvariant()}  /  LEVEL {career.Level}", 9, TextMuted, 212, 36, 620, 18, false);
+        string careerStatus = career.Retired ? "RETIRED IDENTITY" : career.HasSpawned ? "PERSISTENT OPERATIVE" : "UNOBSERVED CAREER";
+        CreateText(_pageRoot!, "Career Subtitle",
+            $"{career.Side.ToUpperInvariant()}  /  {career.Archetype.ToUpperInvariant()}  /  LEVEL {career.Level}  /  {careerStatus}",
+            9, career.Retired ? Amber : TextMuted, 212, 36, 920, 18, false);
 
-        MetricCard("RAIDS", Number(career.Raids), "OBSERVED ENCOUNTERS", 0, 76, 316, Accent);
-        MetricCard("SURVIVAL RATE", $"{career.SurvivalRate:0.0}%", $"{career.Survived:N0} SURVIVED", 338, 76, 316, Usec);
-        MetricCard("PMC KILLS", Number(career.PmcKills), $"K/D {career.KillDeathRatio:0.00}", 676, 76, 316, Amber);
-        MetricCard("DEATHS", Number(career.Deaths), $"BEST STREAK {career.BestSurvivalStreak}", 1014, 76, 316, Bear);
+        MetricCard("OBSERVED RAIDS", Number(career.Raids), $"{career.Survived:N0} SURVIVED  /  {career.Deaths:N0} LOST", 0, 76, 316, Accent);
+        MetricCard("SURVIVAL RATE", $"{career.SurvivalRate:0.0}%", $"CURRENT STREAK {career.CurrentSurvivalStreak}", 338, 76, 316, Usec);
+        MetricCard("PMC KILLS", Number(career.PmcKills), $"K/D {career.KillDeathRatio:0.00}  /  PLAYER KILLS {career.PlayerKills:N0}", 676, 76, 316, Amber);
+        MetricCard("CAREER EXPERIENCE", Number(career.Experience), $"LEVEL {career.Level}  /  {career.MilestoneCount:N0} MILESTONES", 1014, 76, 316, Bear);
 
         var bio = CreatePanel(_pageRoot!, "Career Biography", 0, 204, 650, 210, PanelRaised);
         PanelHeading(bio, "CAREER PROFILE", career.Retired ? "RETIRED IDENTITY" : "PERSISTENT IDENTITY", 16);
-        CreateText(bio, "Career Biography Text", string.IsNullOrWhiteSpace(career.Biography) ? "No biography recorded." : career.Biography, 11, TextMain, 20, 70, 610, 115, false);
+        CreateText(bio, "Career Biography Text",
+            string.IsNullOrWhiteSpace(career.Biography) ? "No biography recorded." : career.Biography,
+            11, TextMain, 20, 70, 610, 74, false);
+        CreateText(bio, "Career Experience Detail", $"CAREER XP  /  {career.Experience:N0}", 8, Accent, 20, 160, 185, 18, true);
+        TimeSpan playtime = TimeSpan.FromSeconds(Math.Max(0L, career.TotalPlaytimeSeconds));
+        CreateText(bio, "Career Playtime Detail", $"OBSERVED TIME  /  {(long)playtime.TotalHours}H {playtime.Minutes:D2}M",
+            8, TextMuted, 222, 160, 190, 18, true);
+        CreateText(bio, "Career Loot Detail", $"LOOT RECORDED  /  ₽{career.TotalLootValue:N0}",
+            8, Amber, 426, 160, 205, 18, true);
 
         var squad = CreatePanel(_pageRoot!, "Career Squad", 670, 204, 664, 210, PanelRaised);
         PanelHeading(squad, "SQUAD ASSIGNMENT", _selectedCareer.Squad?.Name ?? "NO PERSISTENT SQUAD", 16);
         if (_selectedCareer.Squad?.Members is { Length: > 0 })
         {
-            for (int i = 0; i < _selectedCareer.Squad.Members.Length; i++)
+            CreateText(squad, "Career Squad Faction",
+                $"{_selectedCareer.Squad.Side.ToUpperInvariant()}  /  {_selectedCareer.Squad.MemberCount} MEMBERS  /  COHESION {_selectedCareer.Squad.Cohesion:0}",
+                8, Accent, 20, 64, 620, 16, true);
+            for (int i = 0; i < _selectedCareer.Squad.Members.Length && i < 4; i++)
             {
                 var member = _selectedCareer.Squad.Members[i];
-                float y = 64 + i * 32;
-                CreateText(squad, "Member " + i, member.Nickname, 10, TextMain, 20, y, 300, 22, true);
-                CreateText(squad, "Member Role " + i, $"{member.Role.ToUpperInvariant()}  /  LEVEL {member.Level}", 8, TextMuted, 350, y, 270, 22, false, TextAlignmentOptions.MidlineRight);
+                float y = 88 + i * 27;
+                CreateText(squad, "Member " + i, member.Nickname, 9, TextMain, 20, y, 300, 20, true);
+                CreateText(squad, "Member Role " + i, $"{member.Role.ToUpperInvariant()}  /  LEVEL {member.Level}",
+                    8, TextMuted, 350, y, 280, 20, false, TextAlignmentOptions.MidlineRight);
             }
         }
         else
         {
-            CreateText(squad, "No Squad Members", "This career is not currently assigned to a squad.", 10, TextMuted, 20, 82, 600, 28, false);
+            CreateText(squad, "No Squad Members", "This career is not currently assigned to a squad.",
+                10, TextMuted, 20, 82, 600, 28, false);
         }
 
-        var relationships = CreatePanel(_pageRoot!, "Career Relationships", 0, 434, 1334, 298, PanelRaised);
-        PanelHeading(relationships, "KNOWN RELATIONSHIPS", $"{_selectedCareer.Relationships.Length:N0} RECORDED CONNECTIONS", 16);
+        CreateButton(_pageRoot!, "Career Relationships Tab", "RELATIONSHIPS",
+            0, 434, 190, 32, () => SelectCareerDossierTab(CareerDossierTab.Relationships),
+            _careerDossierTab == CareerDossierTab.Relationships);
+        CreateButton(_pageRoot!, "Career Progression Tab", "TRAITS & SKILLS",
+            202, 434, 190, 32, () => SelectCareerDossierTab(CareerDossierTab.Progression),
+            _careerDossierTab == CareerDossierTab.Progression);
+        CreateButton(_pageRoot!, "Career Raid History Tab", "RAID HISTORY",
+            404, 434, 190, 32, () => SelectCareerDossierTab(CareerDossierTab.RaidHistory),
+            _careerDossierTab == CareerDossierTab.RaidHistory);
+
+        var detailPanel = CreatePanel(_pageRoot!, "Career Dossier Detail", 0, 478, 1334, 254, PanelRaised);
+        switch (_careerDossierTab)
+        {
+            case CareerDossierTab.Progression:
+                BuildCareerProgressionPanel(detailPanel);
+                break;
+            case CareerDossierTab.RaidHistory:
+                BuildCareerHistoryPanel(detailPanel);
+                break;
+            default:
+                BuildCareerRelationshipsPanel(detailPanel);
+                break;
+        }
+    }
+
+    private void SelectCareerDossierTab(CareerDossierTab tab)
+    {
+        _careerDossierTab = tab;
+        RenderPage();
+    }
+
+    private void BuildCareerProgressionPanel(RectTransform panel)
+    {
+        PanelHeading(panel, "PERSONALITY & DEVELOPMENT", "STABLE PERSONALITY TRAITS  /  OBSERVED CAREER SKILL PROGRESSION", 15);
+        var traits = CreatePanel(panel, "Career Traits Panel", 16, 68, 410, 174, PanelSoft, false);
+        var skills = CreatePanel(panel, "Career Skills Panel", 438, 68, 410, 174, PanelSoft, false);
+        var milestones = CreatePanel(panel, "Career Milestones Panel", 860, 68, 458, 174, PanelSoft, false);
+        PanelHeading(traits, "PERSONALITY", "GENERATED CHARACTER PROFILE", 11);
+        PanelHeading(skills, "SKILL TRACKS", "OBSERVED RAID PROGRESSION", 11);
+        PanelHeading(milestones, "CAREER MILESTONES", $"{_selectedCareer!.Milestones.Length:N0} RECORDED AWARDS", 11);
+
+        var traitItems = (_selectedCareer!.Traits ?? new Dictionary<string, double>())
+            .OrderByDescending(item => item.Value).Take(5).ToArray();
+        if (traitItems.Length == 0)
+            EmptyState(traits, "NO TRAITS RECORDED", "Personality data is unavailable.", 12, 72, 386, 80);
+        else
+        {
+            for (int i = 0; i < traitItems.Length; i++)
+            {
+                var item = traitItems[i];
+                float y = 64 + i * 21;
+                double percentage = Math.Clamp(item.Value * 100.0, 0, 100);
+                CreateText(traits, "Trait Name " + i, item.Key.Replace('_', ' ').ToUpperInvariant(), 8, TextMain, 12, y, 220, 14, true);
+                CreateText(traits, "Trait Value " + i, $"{percentage:0}%", 8, Accent, 340, y, 54, 14, true, TextAlignmentOptions.MidlineRight);
+                ProgressBar(traits, "Trait " + i, 12, y + 15, 382, 4, percentage / 100.0, Accent);
+            }
+        }
+
+        var skillItems = (_selectedCareer!.SkillProgress ?? new Dictionary<string, double>())
+            .OrderByDescending(item => item.Value).Take(5).ToArray();
+        if (skillItems.Length == 0)
+            EmptyState(skills, "NO SKILL PROGRESSION", "Skills advance through observed raid activity.", 12, 72, 386, 80);
+        else
+        {
+            for (int i = 0; i < skillItems.Length; i++)
+            {
+                var item = skillItems[i];
+                float y = 64 + i * 21;
+                double percentage = Math.Clamp(item.Value, 0, 100);
+                CreateText(skills, "Skill Name " + i, item.Key.Replace('_', ' ').ToUpperInvariant(), 8, TextMain, 12, y, 220, 14, true);
+                CreateText(skills, "Skill Value " + i, $"{percentage:0.0}%", 8, Accent, 340, y, 54, 14, true, TextAlignmentOptions.MidlineRight);
+                ProgressBar(skills, "Skill " + i, 12, y + 15, 382, 4, percentage / 100.0, Accent);
+            }
+        }
+
+        var awards = (_selectedCareer!.Milestones ?? [])
+            .OrderByDescending(item => DateTimeOffset.TryParse(item.AwardedUtc, out var date) ? date : DateTimeOffset.MinValue)
+            .Take(4).ToArray();
+        if (awards.Length == 0)
+            EmptyState(milestones, "NO MILESTONES YET", "Awards are recorded as the operative reaches career goals.", 12, 72, 434, 80);
+        else
+        {
+            for (int i = 0; i < awards.Length; i++)
+            {
+                var item = awards[i];
+                float y = 64 + i * 27;
+                CreateText(milestones, "Milestone Name " + i, item.Name.ToUpperInvariant(), 8, Amber, 12, y, 430, 14, true);
+                CreateText(milestones, "Milestone Description " + i, item.Description, 7, TextMuted, 12, y + 13, 430, 12, false);
+            }
+        }
+    }
+
+    private void BuildCareerHistoryPanel(RectTransform panel)
+    {
+        PanelHeading(panel, "RECENT RAID HISTORY", "OBSERVED IN-GAME RECORDS ONLY  /  NEWEST FIRST", 15);
+        var raids = (_selectedCareer!.RecentRaidHistory ?? [])
+            .OrderByDescending(item => DateTimeOffset.TryParse(item.OccurredUtc, out var date) ? date : DateTimeOffset.MinValue)
+            .Take(5).ToArray();
+        if (raids.Length == 0)
+        {
+            EmptyState(panel, "NO OBSERVED RAIDS YET",
+                "The career history is populated only after accepted in-game raid telemetry.", 40, 82, 1250, 130);
+            return;
+        }
+
+        CreateText(panel, "Raid History Column Map", "LOCATION / RESULT", 7, TextMuted, 22, 62, 250, 14, true);
+        CreateText(panel, "Raid History Column Combat", "COMBAT", 7, TextMuted, 300, 62, 160, 14, true);
+        CreateText(panel, "Raid History Column XP", "CAREER XP", 7, TextMuted, 482, 62, 100, 14, true);
+        CreateText(panel, "Raid History Column Time", "TIME", 7, TextMuted, 602, 62, 90, 14, true);
+        CreateText(panel, "Raid History Column Loot", "LOOT", 7, TextMuted, 720, 62, 140, 14, true);
+        CreateText(panel, "Raid History Column Notes", "NOTES / RECORDED", 7, TextMuted, 882, 62, 420, 14, true);
+
+        for (int i = 0; i < raids.Length; i++)
+        {
+            var item = raids[i];
+            float y = 82 + i * 31;
+            var row = CreatePanel(panel, "Raid History Row " + i, 16, y, 1302, 27, PanelSoft, false);
+            Color outcomeColor = item.Outcome.Equals("Survived", StringComparison.OrdinalIgnoreCase)
+                ? Accent : item.Outcome.Equals("Died", StringComparison.OrdinalIgnoreCase) ? Bear : Amber;
+            CreateText(row, "Raid Map", item.Map.ToUpperInvariant(), 8, TextMain, 10, 5, 116, 17, true);
+            CreateText(row, "Raid Outcome", item.Outcome.ToUpperInvariant(), 7, outcomeColor, 132, 5, 118, 17, true);
+            CreateText(row, "Raid Combat", $"PMC {item.PmcKills:N0}  /  SCAV {item.ScavKills:N0}", 8, TextMuted, 284, 5, 170, 17, false);
+            CreateText(row, "Raid XP", $"+{item.ExperienceGained:N0}", 8, Accent, 466, 5, 92, 17, true);
+            CreateText(row, "Raid Duration", FormatDuration(item.ActiveSeconds), 8, TextMain, 586, 5, 92, 17, false);
+            CreateText(row, "Raid Loot", $"₽{item.LootValue:N0}", 8, Amber, 704, 5, 145, 17, false);
+            string notes = string.Join("  /  ", new[]
+            {
+                item.KilledByPlayer ? "KILLED BY PLAYER" : string.Empty,
+                item.NearExtract ? "NEAR EXTRACT" : string.Empty,
+                FormatLastSeen(item.OccurredUtc)
+            }.Where(value => !string.IsNullOrWhiteSpace(value)));
+            CreateText(row, "Raid Notes", notes, 7, TextMuted, 866, 5, 420, 17, false);
+        }
+    }
+
+    private void BuildCareerRelationshipsPanel(RectTransform panel)
+    {
+        PanelHeading(panel, "KNOWN RELATIONSHIPS",
+            $"{_selectedCareer!.Relationships.Length:N0} RECORDED CONNECTIONS  /  OBSERVED AND SIMULATED HISTORY SEPARATED", 15);
         if (_selectedCareer.Relationships.Length == 0)
         {
-            EmptyState(relationships, "NO CONNECTIONS YET", "Co-raid and combat events will build a persistent relationship history.", 80, 70, 1160, 150);
+            EmptyState(panel, "NO CONNECTIONS YET",
+                "Co-raid and combat events will build a persistent relationship history.", 80, 78, 1160, 140);
             return;
         }
 
         foreach (var relation in _selectedCareer.Relationships.Take(4))
         {
             int index = Array.IndexOf(_selectedCareer.Relationships, relation);
-            float y = 60 + index * 52;
-            var row = CreatePanel(relationships, "Relationship " + index, 18, y, 1298, 44, PanelSoft, false);
-            CreateText(row, "Relationship Name", relation.OtherNickname, 10, TextMain, 14, 10, 320, 22, true);
+            float y = 68 + index * 42;
+            var row = CreatePanel(panel, "Relationship " + index, 18, y, 1298, 36, PanelSoft, false);
+            CreateText(row, "Relationship Name", relation.OtherNickname, 9, TextMain, 12, 8, 250, 20, true);
             Color statusColor = relation.Status switch
             {
                 "ALLY" => Accent,
@@ -1216,11 +1419,13 @@ public sealed class PmcNetworkOverlay : MonoBehaviour
                 "HOSTILE" => new Color(0.70f, 0.48f, 0.53f, 1f),
                 _ => TextMuted,
             };
-            CreateText(row, "Relationship Status", relation.Status, 8, statusColor, 250, 10, 90, 22, true);
-            CreateText(row, "Relationship Shared Raids", $"RAIDS {relation.SharedRaids:N0}  /  OBS {relation.ObservedSharedRaids:N0}  /  SIM {relation.SimulatedSharedRaids:N0}", 7, TextMuted, 350, 10, 270, 22, false);
-            CreateText(row, "Relationship Affinity", $"AFFINITY  {relation.Affinity:0}", 8, Accent, 640, 10, 140, 22, true);
-            CreateText(row, "Relationship Rivalry", $"RIVALRY  {relation.Rivalry:0}", 8, Amber, 840, 10, 140, 22, true);
-            CreateText(row, "Relationship Kills", $"{relation.KillsByThisCareer:N0} : {relation.KillsByOther:N0}", 9, TextMain, 1120, 10, 140, 22, false, TextAlignmentOptions.MidlineRight);
+            CreateText(row, "Relationship Status", relation.Status, 8, statusColor, 270, 8, 90, 20, true);
+            CreateText(row, "Relationship Shared Raids",
+                $"RAIDS {relation.SharedRaids:N0}  /  OBS {relation.ObservedSharedRaids:N0}  /  SIM {relation.SimulatedSharedRaids:N0}",
+                7, TextMuted, 370, 8, 310, 20, false);
+            CreateText(row, "Relationship Affinity", $"AFFINITY  {relation.Affinity:0}", 8, Accent, 700, 8, 145, 20, true);
+            CreateText(row, "Relationship Rivalry", $"RIVALRY  {relation.Rivalry:0}", 8, Amber, 870, 8, 145, 20, true);
+            CreateText(row, "Relationship Kills", $"{relation.KillsByThisCareer:N0} : {relation.KillsByOther:N0}", 8, TextMain, 1110, 8, 160, 20, false, TextAlignmentOptions.MidlineRight);
         }
     }
 

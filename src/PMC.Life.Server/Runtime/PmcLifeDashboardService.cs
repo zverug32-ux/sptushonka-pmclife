@@ -125,10 +125,18 @@ public sealed class PmcLifeDashboardService
             DateTimeOffset eligible = world.NextSpawnCheckUtc > world.NemesisCooldownUntilUtc
                 ? world.NextSpawnCheckUtc
                 : world.NemesisCooldownUntilUtc;
-            DateTimeOffset? firstContact = world.NemesisFirstContactUtc > DateTimeOffset.UnixEpoch
-                ? world.NemesisFirstContactUtc
-                : hasEncountered && world.LastNemesisEncounterUtc > DateTimeOffset.UnixEpoch
-                    ? world.LastNemesisEncounterUtc
+            DateTimeOffset? firstContact = assigned is null
+                ? world.NemesisFirstContactUtc > DateTimeOffset.UnixEpoch
+                    ? world.NemesisFirstContactUtc
+                    : null
+                : currentRevealed
+                    ? world.NemesisFirstContactUtc >= world.NemesisAssignedUtc
+                        && world.NemesisFirstContactUtc > DateTimeOffset.UnixEpoch
+                            ? world.NemesisFirstContactUtc
+                            : world.LastNemesisEncounterUtc >= world.NemesisAssignedUtc
+                                && world.LastNemesisEncounterUtc > DateTimeOffset.UnixEpoch
+                                    ? world.LastNemesisEncounterUtc
+                                    : null
                     : null;
 
             string status = current is not null
