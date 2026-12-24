@@ -5,6 +5,9 @@ public sealed class PmcLifeDashboardOverview
     public int TotalCareers { get; set; }
     public int SpawnedCareers { get; set; }
     public int SimulatedCareers { get; set; }
+    public long ObservedRaids { get; set; }
+    public long ObservedPmcKills { get; set; }
+    public long ObservedDeaths { get; set; }
     public int SquadCount { get; set; }
     public int RelationshipCount { get; set; }
     public int EncounterCount { get; set; }
@@ -24,8 +27,19 @@ public sealed class PmcLifeCareerSummary
     public long Raids { get; set; }
     public long Survived { get; set; }
     public long Deaths { get; set; }
+    public double SurvivalRate { get; set; }
+    public double KillDeathRatio { get; set; }
     public long PmcKills { get; set; }
+    public long UsecKills { get; set; }
+    public long BearKills { get; set; }
     public long ScavKills { get; set; }
+    public long PlayerKills { get; set; }
+    public long DeathsToPlayer { get; set; }
+    public long NearExtracts { get; set; }
+    public long TotalLootValue { get; set; }
+    public long TotalPlaytimeSeconds { get; set; }
+    public int CurrentSurvivalStreak { get; set; }
+    public int BestSurvivalStreak { get; set; }
     public long SimulatedRaids { get; set; }
     public int MilestoneCount { get; set; }
     public bool HasSpawned { get; set; }

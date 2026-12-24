@@ -1,6 +1,12 @@
 const state = { query: "", offset: 0, limit: 50, total: 0, selectedId: null, overview: null };
 const $ = (id) => document.getElementById(id);
 const number = (value) => Number(value || 0).toLocaleString();
+const formatDuration = (value) => {
+  const seconds = Math.max(0, Number(value) || 0);
+  const hours = Math.floor(seconds / 3600);
+  const minutes = Math.floor((seconds % 3600) / 60);
+  return hours > 0 ? `${hours}h ${minutes}m` : `${minutes}m`;
+};
 const escapeText = (value) => String(value ?? "");
 let searchTimer = null;
 
@@ -37,6 +43,9 @@ async function loadOverview() {
     state.total = data.MatchingCareers || 0;
     $("total-careers").textContent = number(data.TotalCareers);
     $("spawned-careers").textContent = number(data.SpawnedCareers);
+    $("observed-raids").textContent = number(data.ObservedRaids);
+    $("pmc-kills").textContent = number(data.ObservedPmcKills);
+    $("deaths").textContent = number(data.ObservedDeaths);
     $("squads").textContent = number(data.SquadCount);
     $("relationships").textContent = number(data.RelationshipCount);
     $("encounters").textContent = number(data.EncounterCount);
@@ -103,7 +112,7 @@ function addMetric(container, label, value) {
   const node = document.createElement("div");
   node.className = "metric";
   const caption = document.createElement("span"); caption.textContent = label;
-  const strong = document.createElement("strong"); strong.textContent = number(value);
+  const strong = document.createElement("strong"); strong.textContent = typeof value === "number" ? number(value) : String(value ?? "—");
   node.append(caption, strong); container.append(node);
 }
 
@@ -130,7 +139,7 @@ function renderDetail(detail) {
 
   const stats = section("Observed career");
   const grid = document.createElement("div"); grid.className = "metric-grid";
-  [["Raids", career.Raids], ["Survived", career.Survived], ["Deaths", career.Deaths], ["PMC kills", career.PmcKills], ["Scav kills", career.ScavKills], ["Milestones", career.MilestoneCount]].forEach(([label,value]) => addMetric(grid,label,value));
+  [["Level", career.Level], ["Career XP", career.Experience], ["Raids", career.Raids], ["Survived", career.Survived], ["Deaths", career.Deaths], ["Survival rate", `${Number(career.SurvivalRate || 0).toFixed(1)}%`], ["PMC kills", career.PmcKills], ["USEC kills", career.UsecKills], ["BEAR kills", career.BearKills], ["Scav kills", career.ScavKills], ["K/D", Number(career.KillDeathRatio || 0).toFixed(2)], ["Player kills", career.PlayerKills], ["Deaths to player", career.DeathsToPlayer], ["Playtime", formatDuration(career.TotalPlaytimeSeconds)], ["Current streak", career.CurrentSurvivalStreak], ["Best streak", career.BestSurvivalStreak], ["Near extracts", career.NearExtracts], ["Loot value", career.TotalLootValue], ["Milestones", career.MilestoneCount]].forEach(([label,value]) => addMetric(grid,label,value));
   stats.append(grid); root.append(stats);
 
   const skills = section("Career skills");
@@ -197,7 +206,7 @@ function renderDetail(detail) {
     const node = document.createElement("div"); node.className = "history-item";
     const left = document.createElement("div");
     const strong = document.createElement("strong"); strong.textContent = `${item.Map || "Unknown map"} · ${item.Outcome}`;
-    const small = document.createElement("small"); small.textContent = new Date(item.OccurredUtc).toLocaleString();
+    const small = document.createElement("small"); small.textContent = `${new Date(item.OccurredUtc).toLocaleString()} · ${formatDuration(item.ActiveSeconds)} · +${number(item.ExperienceGained)} career XP`;
     left.append(strong,small);
     const right = document.createElement("small"); right.textContent = `PMC ${number(item.PmcKills)} · Scav ${number(item.ScavKills)}`;
     node.append(left,right); historyList.append(node);

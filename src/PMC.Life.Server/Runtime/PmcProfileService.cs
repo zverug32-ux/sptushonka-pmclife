@@ -121,7 +121,9 @@ public sealed class PmcProfileService
             }
 
             int displayedAid = accountId == career.AccountId ? career.AccountId : encounter?.AccountId ?? career.AccountId;
-            int experience = accountId == career.AccountId ? career.Experience : encounter?.GeneratedExperience ?? career.Experience;
+            // The persistent career XP is authoritative for every encounter alias. Using the
+            // spawn-time snapshot here would make progression invisible in the native profile.
+            int experience = career.Experience;
             JsonObject? customizationSnapshot = ParseCustomization(encounter?.CustomizationJson);
 
             string? head = GetValidAppearanceId(career.Head, customizationSnapshot, "Head");
@@ -165,6 +167,8 @@ public sealed class PmcProfileService
             AddCounter(counters, career.Deaths, "Deaths");
             AddCounter(counters, career.PmcKills, "KilledPmc");
             AddCounter(counters, career.ScavKills, "KilledScav");
+            AddCounter(counters, career.UsecKills, "PmcLife", "UsecKills");
+            AddCounter(counters, career.BearKills, "PmcLife", "BearKills");
             AddCounter(counters, career.PlayerKills, "PmcLife", "PlayerKills");
             AddCounter(counters, career.DeathsToPlayer, "PmcLife", "DeathsToPlayer");
             AddCounter(counters, career.NearExtracts, "PmcLife", "NearExtracts");
