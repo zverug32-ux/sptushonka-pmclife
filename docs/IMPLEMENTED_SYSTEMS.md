@@ -1,4 +1,4 @@
-# Implemented systems — PMC Life 0.5.0
+# Implemented systems — PMC Life 0.7.0
 
 ## Runtime flow
 
@@ -7,7 +7,7 @@ SPT startup
   ├─ BotCallsigns loads its name pools
   └─ PMC Life PostLoad + 100
        ├─ acquire Data/population.lock
-       ├─ migrate Data/population.json to schema v4 (backup first)
+       ├─ migrate Data/population.json to schema v5 (backup first)
        ├─ load Data/encounters/*.json
        ├─ reserve player/career/encounter AIDs
        ├─ repair stable career identity records
@@ -45,16 +45,16 @@ The source identity key remains normalized faction + callsign. This is reliable 
 ## Data storage
 
 - `Data/population.json`: careers, source index, event ledger, relationships, squads and simulation clock.
-- `Data/population.json.schema-v1.bak` / `.schema-v2.bak`: pre-migration backups for schema v1/v2/v3.
+- `Data/population.json.schema-v1.bak` / `.schema-v2.bak`: pre-migration backups for schema v1/v2/v3/v4.
 - `Data/population.lock`: exclusive writer lock.
 - `Data/encounters/{AID}.json`: one record per generated spawn, including equipment/customization snapshots, pruned after 30 days.
 
-Population writes use serialized snapshots and atomic replacement. Encounter writes are per-file and durable before publishing the AID to SPT.
+Population writes use serialized snapshots and atomic replacement. Encounter writes are per-file and durable before publishing the AID to SPT. Startup reconciliation repairs a career if the process stops after writing an encounter but before the population snapshot.
 
 ## Domain systems
 
 ### Career
-Observed progression and statistics are separate from synthetic simulation counters. Archetype, biography and personality traits are generated deterministically and do not reroll on server restart.
+Observed progression and statistics are separate from synthetic simulation counters. Archetype, biography and personality traits are generated deterministically and do not reroll on server restart. Career progression also stores skill progress, one-time milestones and the latest 100 observed raid-history entries.
 
 ### World simulation
 The daily simulator processes only PMCs that have spawned at least once, and never simulates days before a PMC's first observed spawn. It uses deterministic per-career/per-day rolls, has a bounded 30-day catch-up window, and records synthetic raids/survival/deaths/kills/XP separately.
@@ -71,7 +71,7 @@ Relationships use a canonical sorted career pair. Co-raid events increase affini
 ### Native profile integration
 Profile search returns persistent career AccountIds. Profile view accepts either a stable career AccountId or a session-scoped encounter AID. It includes the latest saved generated equipment snapshot; hideout, skills, quests and achievements remain future work.
 
-## Deliberate non-goals for this version
+## Automated domain tests\n\nThe CI workflow runs seven tests before packaging: case-insensitive identity keys, Unicode normalization, deterministic simulation, first-spawn gating, separation of synthetic and observed stats, retired/unspawned filtering, and the 30-day catch-up cap.\n\n## Deliberate non-goals for this version
 
 - No dependency on SPTushonka Radar.
 - No modification/fork of Gravity or SAIN.
