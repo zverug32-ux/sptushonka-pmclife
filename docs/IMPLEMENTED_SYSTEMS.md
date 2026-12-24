@@ -1,4 +1,4 @@
-# Implemented systems — PMC Life 0.9.0
+# Implemented systems — PMC Life 0.10.0
 
 ## Runtime flow
 
@@ -71,7 +71,7 @@ The daily simulator processes only PMCs that have spawned at least once, and nev
 
 ### Squads
 
-Spawned PMCs have a stable chance to join a same-faction squad. Squads have up to four members, leader/role assignments, cohesion and persistent identity. This currently does not affect SPT's actual group-spawn decisions.
+Spawned PMCs have a stable chance to join a same-faction squad. When SPT supplies a native GroupId, PMC Life correlates bots generated in the same actual SPT group into one persistent squad for that session. Squads have up to four members, leader/role assignments, cohesion and persistent identity. This records observed group composition; it does not yet force future SPT group-spawn decisions.
 
 ### Relationships
 
