@@ -68,7 +68,7 @@ public sealed class PmcRaidActivityService
         var pendingEncounterSaves = new Dictionary<int, PmcEncounter>();
         var pendingKills = new HashSet<(string EventId, string AttackerCareerId, string VictimCareerId)>();
         var pendingNemesisContacts = new List<(string CareerId, string Nickname)>();
-        var pendingNemesisOutcomes = new List<(string CareerId, string Nickname, string Outcome, bool KilledByPlayer, bool KilledPlayer, DateTimeOffset OccurredUtc)>();
+        var pendingNemesisOutcomes = new List<(string CareerId, string Nickname, string Outcome, bool ContactedPlayer, bool KilledByPlayer, bool KilledPlayer, DateTimeOffset OccurredUtc)>();
         string session = sessionId.ToString();
         bool playerWorldChanged = _nemesisService.RecordPlayerProgress(session, request.PlayerLevel, request.PlayerSide);
 
@@ -113,6 +113,7 @@ public sealed class PmcRaidActivityService
                 pendingEncounterSaves[encounter.AccountId] = encounter;
 
                 if (encounter.IsNemesis
+                    && (bot.ContactedPlayer || bot.KilledByPlayer || bot.KilledPlayer)
                     && _repository.State.Careers.TryGetValue(encounter.CareerId, out var encounteredNemesis))
                 {
                     pendingNemesisContacts.Add((encounter.CareerId, encounteredNemesis.Nickname));
@@ -151,12 +152,14 @@ public sealed class PmcRaidActivityService
                     };
 
                     if (encounter.IsNemesis
+                        && (bot.ContactedPlayer || bot.KilledByPlayer || bot.KilledPlayer)
                         && _repository.State.Careers.TryGetValue(encounter.CareerId, out var nemesisCareer))
                     {
                         pendingNemesisOutcomes.Add((
                             encounter.CareerId,
                             nemesisCareer.Nickname,
                             outcome.Outcome,
+                            bot.ContactedPlayer,
                             outcome.KilledByPlayer,
                             outcome.KilledPlayer,
                             outcome.OccurredUtc
@@ -252,6 +255,7 @@ public sealed class PmcRaidActivityService
                 nemesisOutcome.CareerId,
                 nemesisOutcome.Nickname,
                 nemesisOutcome.Outcome,
+                nemesisOutcome.ContactedPlayer,
                 nemesisOutcome.KilledByPlayer,
                 nemesisOutcome.KilledPlayer,
                 nemesisOutcome.OccurredUtc

@@ -97,6 +97,27 @@ public sealed class NemesisRulesTests
     }
 }
 
+public sealed class NemesisContactRevealRulesTests
+{
+    [Theory]
+    [InlineData(true, false, false, true)]
+    [InlineData(false, true, false, true)]
+    [InlineData(false, false, true, true)]
+    [InlineData(false, false, false, false)]
+    public void NemesisIsRevealedOnlyAfterContactOrCombat(
+        bool contactedPlayer,
+        bool killedByPlayer,
+        bool killedPlayer,
+        bool expected
+    )
+    {
+        Assert.Equal(
+            expected,
+            NemesisRules.ShouldRevealOnContact(contactedPlayer, killedByPlayer, killedPlayer)
+        );
+    }
+}
+
 public sealed class PersistentSquadGroupIdRulesTests
 {
     [Fact]

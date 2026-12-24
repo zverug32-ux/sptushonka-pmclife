@@ -32,6 +32,7 @@ public sealed class PmcBotActivity
     public int BearKills { get; set; }
     public bool KilledByPlayer { get; set; }
     public bool KilledPlayer { get; set; }
+    public bool ContactedPlayer { get; set; }
     public bool NearExtract { get; set; }
     public long LootValue { get; set; }
     public List<int> KilledPmcAccountIds { get; set; } = [];

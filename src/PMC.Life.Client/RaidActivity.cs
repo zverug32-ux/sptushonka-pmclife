@@ -20,6 +20,7 @@ internal static class RaidActivity
         public bool Extracted;
         public bool KilledByPlayer;
         public bool KilledPlayer;
+        public bool ContactedPlayer;
         public bool NearExtract;
         public int PmcKills;
         public int ScavKills;
@@ -55,6 +56,7 @@ internal static class RaidActivity
         public int BearKills { get; set; }
         public bool KilledByPlayer { get; set; }
         public bool KilledPlayer { get; set; }
+        public bool ContactedPlayer { get; set; }
         public bool NearExtract { get; set; }
         public long LootValue { get; set; }
         public List<int> KilledPmcAccountIds { get; set; } = [];
@@ -69,7 +71,11 @@ internal static class RaidActivity
     private static int _playerLevel = 1;
     private static string _playerSide = string.Empty;
     private static bool _observing;
+    private const float NemesisContactRadius = 60f;
+    private const float NemesisCloseContactRadius = 22f;
+    private const float NemesisContactViewAngle = 65f;
     private static float _nextUpload;
+    private static float _nextContactCheck;
     private static GameWorld? _world;
     private static Task _pending = Task.CompletedTask;
 
@@ -85,7 +91,9 @@ internal static class RaidActivity
         _world = world;
         _observing = true;
         _nextUpload = Time.realtimeSinceStartup + 45;
+        _nextContactCheck = Time.realtimeSinceStartup;
         foreach (IPlayer player in world.RegisteredPlayers) Register(player);
+        UpdatePlayerContacts();
         Plugin.Trace($"Raid observer started on {_map}; initial PMC count: {Bots.Count}.");
     }
 
@@ -142,6 +150,7 @@ internal static class RaidActivity
 
         if (Bots.TryGetValue(victim.ProfileId, out Observation? dead))
         {
+            dead.ContactedPlayer = true;
             dead.Died = true;
             dead.Stopped ??= Time.realtimeSinceStartup;
             if (aggressor is Player { IsYourPlayer: true }) dead.KilledByPlayer = true;
@@ -149,6 +158,7 @@ internal static class RaidActivity
 
         if (aggressor is Player killer && Bots.TryGetValue(killer.ProfileId, out Observation? killerBot))
         {
+            killerBot.ContactedPlayer = true;
             if (victim.IsYourPlayer) killerBot.KilledPlayer = true;
             else if (victim.Profile.Side == EPlayerSide.Savage) killerBot.ScavKills++;
             else if (victim.Profile.Side is EPlayerSide.Bear or EPlayerSide.Usec)
@@ -164,6 +174,45 @@ internal static class RaidActivity
         }
 
         if (victim.IsYourPlayer) End();
+    }
+
+    private static void UpdatePlayerContacts()
+    {
+        try
+        {
+            if (_world?.MainPlayer is not Player mainPlayer
+                || mainPlayer.HealthController?.IsAlive != true)
+                return;
+
+            Vector3 playerPosition = mainPlayer.transform.position;
+            foreach (Observation observation in Bots.Values)
+            {
+                if (observation.ContactedPlayer
+                    || observation.Player is not Player bot
+                    || bot.HealthController?.IsAlive != true)
+                    continue;
+
+                try
+                {
+                    Vector3 direction = bot.transform.position - playerPosition;
+                    float distanceSquared = direction.sqrMagnitude;
+                    if (distanceSquared <= NemesisCloseContactRadius * NemesisCloseContactRadius
+                        || (distanceSquared <= NemesisContactRadius * NemesisContactRadius
+                            && Vector3.Angle(mainPlayer.transform.forward, direction) <= NemesisContactViewAngle))
+                    {
+                        observation.ContactedPlayer = true;
+                    }
+                }
+                catch
+                {
+                    // A bot can be disposed while the world is unloading.
+                }
+            }
+        }
+        catch
+        {
+            // Contact checks are best-effort; the raid observer must never interrupt a raid.
+        }
     }
 
     private static void CheckDead(Observation bot)
@@ -193,12 +242,20 @@ internal static class RaidActivity
 
     internal static void Tick()
     {
+        if (!_observing) return;
         if (_world is not null)
         {
             _playerLevel = ReadPlayerLevel(_world.MainPlayer);
             _playerSide = ReadPlayerSide(_world.MainPlayer);
         }
-        if (!_observing || Time.realtimeSinceStartup < _nextUpload || !_pending.IsCompleted) return;
+
+        if (Time.realtimeSinceStartup >= _nextContactCheck)
+        {
+            _nextContactCheck = Time.realtimeSinceStartup + 1f;
+            UpdatePlayerContacts();
+        }
+
+        if (Time.realtimeSinceStartup < _nextUpload || !_pending.IsCompleted) return;
         _nextUpload = Time.realtimeSinceStartup + 45;
         if (_world is not null)
         {
@@ -210,6 +267,7 @@ internal static class RaidActivity
     internal static void End()
     {
         if (!_observing) return;
+        UpdatePlayerContacts();
         if (_world is not null)
         {
             _playerLevel = ReadPlayerLevel(_world.MainPlayer);
@@ -257,6 +315,7 @@ internal static class RaidActivity
                     BearKills = bot.BearKills,
                     KilledByPlayer = bot.KilledByPlayer,
                     KilledPlayer = bot.KilledPlayer,
+                    ContactedPlayer = bot.ContactedPlayer,
                     NearExtract = bot.NearExtract,
                     LootValue = bot.LootValue,
                     KilledPmcAccountIds = bot.KilledPmcAccountIds.ToList(),

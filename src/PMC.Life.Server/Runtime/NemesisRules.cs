@@ -23,6 +23,9 @@ public static class NemesisRules
         return Math.Clamp(0.025 + progression + notoriety, 0, 0.15);
     }
 
+    public static bool ShouldRevealOnContact(bool contactedPlayer, bool killedByPlayer, bool killedPlayer) =>
+        contactedPlayer || killedByPlayer || killedPlayer;
+
     public static bool HasEverBeenEncountered(PmcPlayerWorldState world) =>
         world.NemesisEncounters > 0;
 

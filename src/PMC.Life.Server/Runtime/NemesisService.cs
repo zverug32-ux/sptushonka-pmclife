@@ -152,8 +152,8 @@ public sealed class NemesisService
     }
 
     /// <summary>
-    /// Records that the current rival was present in the player's raid and observed by the
-    /// client telemetry bridge. This is a same-raid encounter, not a visual line-of-sight claim.
+    /// Records a contact reported by the client proximity/combat observer. Merely sharing a raid
+    /// is not sufficient to reveal the rival.
     /// </summary>
     public bool RecordContact(
         string playerProfileId,
@@ -186,6 +186,7 @@ public sealed class NemesisService
         string careerId,
         string nickname,
         string outcome,
+        bool contactedPlayer,
         bool killedByPlayer,
         bool killedPlayer,
         DateTimeOffset occurredUtc
@@ -211,8 +212,8 @@ public sealed class NemesisService
             if (!state.Careers.TryGetValue(careerId, out var career))
                 return false;
 
-            // Fallback for older clients that only send a final raid snapshot.
-            RecordContactLocked(state, world, career, raidId, occurredUtc);
+            if (NemesisRules.ShouldRevealOnContact(contactedPlayer, killedByPlayer, killedPlayer))
+                RecordContactLocked(state, world, career, raidId, occurredUtc);
             if (killedPlayer)
             {
                 world.NemesisKillsOfPlayer++;
@@ -324,7 +325,7 @@ public sealed class NemesisService
             CareerNickname = career.Nickname,
             Side = career.Side,
             Title = firstContactForRival ? "Personal rival encountered" : "Personal rival contact renewed",
-            Description = $"{career.Nickname} was registered in the same raid as the player.",
+            Description = $"{career.Nickname} entered the player's contact range or exchanged combat with the player.",
             Outcome = outcome,
             OccurredUtc = occurredUtc,
         });
