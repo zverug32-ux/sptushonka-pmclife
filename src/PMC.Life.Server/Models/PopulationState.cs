@@ -13,4 +13,5 @@ public sealed class PopulationState
     public DateTimeOffset UpdatedUtc { get; set; } = DateTimeOffset.UtcNow;
 
     public Dictionary<string, PmcCareer> Careers { get; set; } = new(StringComparer.Ordinal);
+    public Dictionary<string, string> SourceIndex { get; set; } = new(StringComparer.Ordinal);
 }
