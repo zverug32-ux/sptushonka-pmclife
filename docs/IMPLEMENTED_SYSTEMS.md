@@ -77,7 +77,7 @@ The daily simulator processes only PMCs that have spawned at least once, and nev
 
 ### Squads
 
-Every spawned PMC is assigned to exactly one same-faction persistent squad. When SPT supplies a native GroupId, PMC Life correlates bots generated in the same actual SPT group into one persistent squad for that session. Squads have up to four members, leader/role assignments, cohesion, reputation and persistent identity. Their off-screen operations are simulated independently of individual PMC simulations. Observed group outcomes are counted only when SPT supplies a native GroupId. A deterministic ranking projection combines activity, survival, combat, cohesion and reputation; popularity measures exposure, not combat power. This records observed group composition; it does not yet force future SPT group-spawn decisions.
+Every spawned PMC is assigned to exactly one uniquely named same-faction persistent squad. When SPT supplies a native GroupId, PMC Life correlates bots generated in the same actual SPT group into one persistent squad for that session. Squads have up to four members, leader/role assignments, cohesion, reputation and persistent identity. Their off-screen operations are simulated independently of individual PMC simulations. Observed group outcomes are counted only when SPT supplies a native GroupId. A deterministic ranking projection combines activity, survival, combat, cohesion and reputation; popularity measures exposure, not combat power. This records observed group composition; it does not yet force future SPT group-spawn decisions.
 
 ### Personal Nemesis
 
