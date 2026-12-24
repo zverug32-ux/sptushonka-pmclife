@@ -851,7 +851,7 @@ public sealed class PmcNetworkOverlay : MonoBehaviour
             _selectedCareerId = careerId;
             _tab = NetworkTab.Population;
             RefreshNavigation();
-            if (_selectedCareer?.Career == null
+            if (_selectedCareer?.Career == null)
             {
                 _error = "Career details were not returned by the server.";
                 return;
