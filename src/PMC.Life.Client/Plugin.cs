@@ -5,7 +5,7 @@ using SPTushonka.Reflection.Patching;
 
 namespace PMC.Life.Client;
 
-[BepInPlugin("com.pmclife.client", "PMC Life Client", "0.3.0")]
+[BepInPlugin("com.pmclife.client", "PMC Life Client", "0.3.1")]
 [BepInDependency("com.sptushonka.core")]
 public sealed class Plugin : BasePlugin
 {

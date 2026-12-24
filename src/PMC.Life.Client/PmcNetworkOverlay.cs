@@ -132,6 +132,8 @@ public sealed class PmcNetworkOverlay : MonoBehaviour
         public string OtherCareerId { get; set; } = string.Empty;
         public string OtherNickname { get; set; } = string.Empty;
         public long SharedRaids { get; set; }
+        public long ObservedSharedRaids { get; set; }
+        public long SimulatedSharedRaids { get; set; }
         public long KillsByThisCareer { get; set; }
         public long KillsByOther { get; set; }
         public double Affinity { get; set; }
@@ -1021,7 +1023,7 @@ public sealed class PmcNetworkOverlay : MonoBehaviour
             float y = 60 + index * 52;
             var row = CreatePanel(relationships, "Relationship " + index, 18, y, 1298, 44, PanelSoft, false);
             CreateText(row, "Relationship Name", relation.OtherNickname, 10, TextMain, 14, 10, 320, 22, true);
-            CreateText(row, "Relationship Shared Raids", $"SHARED RAIDS  {relation.SharedRaids:N0}", 8, TextMuted, 380, 10, 180, 22, false);
+            CreateText(row, "Relationship Shared Raids", $"RAIDS {relation.SharedRaids:N0}  /  OBS {relation.ObservedSharedRaids:N0}  /  SIM {relation.SimulatedSharedRaids:N0}", 7, TextMuted, 350, 10, 270, 22, false);
             CreateText(row, "Relationship Affinity", $"AFFINITY  {relation.Affinity:0}", 8, Accent, 640, 10, 140, 22, true);
             CreateText(row, "Relationship Rivalry", $"RIVALRY  {relation.Rivalry:0}", 8, Amber, 840, 10, 140, 22, true);
             CreateText(row, "Relationship Kills", $"{relation.KillsByThisCareer:N0} : {relation.KillsByOther:N0}", 9, TextMain, 1120, 10, 140, 22, false, TextAlignmentOptions.MidlineRight);
