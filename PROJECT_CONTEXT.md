@@ -60,15 +60,16 @@ This is a map of the reference source, not a commitment to port every feature.
 
 ## 5. Confirmed PBT integration and compatibility risks
 
-1. **SPT version mismatch:** PBT explicitly targets SPT 4.1.6. Its SPT interfaces, DI registrations, router APIs, controller methods, and Harmony patch signatures must be checked against SPT 5.0.0.
-2. **APBS coupling:** PBT declares APBS as a mod dependency and contains reflection/Harmony adapters for APBS 2.x. This is a major integration boundary to isolate or replace; do not carry it over blindly.
-3. **Client/server split:** PBT has both a server-side SPT mod and a BepInEx client plugin. Decide which PMC Life features genuinely need client-side telemetry before retaining this split.
-4. **Persistence safety:** PBT stores population, career assets, and encounter state in versioned files. PMC Life needs explicit schema migrations, backup/restore behaviour, and safe handling of interrupted writes before persistent data is released.
-5. **License:** confirm the source repository's actual licence before copying code.
+1. **SPT API:** the main PBT server hooks for bot generation, profile search/view and achievement statistics still exist in the inspected SPT 5.0 source. See `docs/SPT_5_COMPATIBILITY.md` for exact signatures.
+2. **Concrete PBT breaks:** `Store/Quests.cs` uses the removed `Quest.QuestName` property; several PBT files look up PMC bot types using the old `usec`/`bear` keys. SPT 5.0 uses `pmcusec`/`pmcbear`.
+3. **APBS coupling:** PBT declares APBS as a mod dependency and contains reflection/Harmony adapters for APBS 2.x. Do not carry it over as a hard dependency.
+4. **Client/server split:** PBT has a BepInEx client plugin. SPT 5.0 is IL2CPP/BepInXDX; do not port the old client plugin as-is. First prove what telemetry the server cannot provide.
+5. **Persistence safety:** PMC Life needs explicit schema migrations, backup/restore behaviour, and safe handling of interrupted writes before persistent data is released.
+6. **License:** confirm the source repository's actual licence before copying code.
 
-## 6. Proposed PMC Life architecture
+## 6. PMC Life architecture
 
-This is the initial design direction and remains subject to the SPT 5.0.0 API audit.
+The first implementation is deliberately server-only. The initial vertical slice observes PMC generation and establishes persistent storage. The broader design remains:
 
 - **Domain/Core:** PMC identity, career, traits/archetype, statistics, progression and life-cycle state. Keep this layer independent of SPT classes where practical.
 - **Population service:** create, index, select, retire and restore persistent PMC careers.
@@ -127,15 +128,24 @@ Do not lock in exact classes, interfaces, database technology, or patch points u
 
 ## 9. Current status and next action
 
-**Current status:** repository initialized with project documentation only. No PMC Life source code has been added and no SPT 5.0.0 build has been verified.
+**Implemented in GitHub:**
+- `src/PMC.Life.Server/` .NET 10 server project pinned to SPTushonka package version `5.0.0`.
+- SPT `IModMetadata` and DI startup class.
+- Version-1 population/career models.
+- JSON population repository with atomic replace and exclusive lock file.
+- Observational Harmony postfix on `BotGenerator.PrepareAndGenerateBot(MongoId, BotGenerationDetails)`. It currently logs only the first three PMC generations and does not mutate bots.
+- GitHub Actions build workflow.
+- `docs/SPT_5_COMPATIBILITY.md` with verified hook signatures and known PBT porting breaks.
 
-**Immediate next action:** finish the PBT source-flow audit, then inspect the actual SPT 5.0.0 API/assemblies and write a file-by-file compatibility plan before implementing M1.
+**Not yet verified:** no local .NET SDK was available in the assistant environment, so no local compilation was possible. Await the GitHub Actions build result, then test in an actual SPT 5.0.0 installation.
+
+**Immediate next action:** get a green build. Fix compiler errors first. Then add a tested stable career selection/identity layer and encounter mapping without copying PBT code until licensing is confirmed.
 
 ## 10. Instructions for a future assistant
 
 When continuing this project:
 
-1. Read this file and `docs/PBT_SOURCE_AUDIT.md` first.
+1. Read this file, `docs/PBT_SOURCE_AUDIT.md`, and `docs/SPT_5_COMPATIBILITY.md` first.
 2. Inspect the current GitHub branch and latest commits; do not assume the documented state is still current.
 3. Continue in `zverug32-ux/sptushonka-pmclife`; never use the Radar repository for PMC Life.
 4. Use the original PBT repository as a reference only and verify licensing before copying code.
