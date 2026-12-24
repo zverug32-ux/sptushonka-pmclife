@@ -1,4 +1,5 @@
 using System.Reflection;
+using System.Collections.Generic;
 using EFT;
 using HarmonyLib;
 using SPTushonka.Reflection.Patching;
@@ -14,6 +15,7 @@ internal sealed class RaidStartedPatch : ModulePatch
     private static void Postfix(GameWorld __instance)
     {
         if (__instance.MainPlayer?.IsYourPlayer != true) return;
+        PersistentPmcWaveGroupPatch.Reset();
         RaidActivity.Start(__instance, Guid.NewGuid().ToString("N"));
         __instance.gameObject.AddComponent<RaidObserverComponent>();
     }
@@ -43,7 +45,11 @@ internal sealed class WorldDisposedPatch : ModulePatch
         AccessTools.Method(typeof(GameWorld), nameof(GameWorld.Dispose))!;
 
     [PatchPrefix]
-    private static void Prefix() => RaidActivity.WorldDisposed();
+    private static void Prefix()
+    {
+        PersistentPmcWaveGroupPatch.Reset();
+        RaidActivity.WorldDisposed();
+    }
 }
 
 internal sealed class PlayerKilledPatch : ModulePatch
@@ -58,38 +64,68 @@ internal sealed class PlayerKilledPatch : ModulePatch
 
 
 /// <summary>
-/// Reuses an active native SPT BotsGroup when a returning PMC carries the same persistent profile GroupId.
-/// SPT's default group lookup is primarily zone/side/role based; this bridge lets PMC Life's stable squad
-/// identity participate in the native group lookup without replacing SAIN or constructing custom AI.
+/// Creates one native BotsGroup per SPT PMC spawn wave. SPT's default zone/side/role lookup can
+/// merge separate PMC waves while earlier members are still activating; ShallBeGroupParams is
+/// the stable per-wave key during that activation sequence.
 /// </summary>
-internal sealed class PersistentSquadGroupPatch : ModulePatch
+internal sealed class PersistentPmcWaveGroupPatch : ModulePatch
 {
+    private static readonly Dictionary<IntPtr, (ShallBeGroupParams Key, BotsGroup Group, int Number, WildSpawnType Role, string ZoneName)> Groups
+        = new();
+
+    private static int _nextGroupNumber;
+
+    internal static void Reset()
+    {
+        Groups.Clear();
+        _nextGroupNumber = 0;
+    }
+
     protected override MethodBase GetTargetMethod() =>
         AccessTools.Method(typeof(BotSpawner), nameof(BotSpawner.GetGroupAndSetEnemies))!;
 
     [PatchPrefix]
-    private static bool Prefix(BotOwner bot, BotZone zone, ref BotsGroup __result)
+    private static bool Prefix(BotSpawner __instance, BotOwner bot, BotZone zone, ref BotsGroup __result)
     {
         try
         {
-            string? groupId = bot?.Profile?.Info?.GroupId;
-            if (string.IsNullOrWhiteSpace(groupId) || zone == null)
+            if (bot == null || zone == null)
                 return true;
 
-            if (!BotSpawner.Groups.TryGetValue(groupId, out BotsGroup group) || group == null || !group.IsActive)
+            var role = bot.Profile?.Info?.Settings?.Role;
+            if (role is null || (role.Value != WildSpawnType.pmcUSEC && role.Value != WildSpawnType.pmcBEAR))
                 return true;
 
-            if (group.BotZone == null
-                || !string.Equals(group.BotZone.NameZone, zone.NameZone, StringComparison.OrdinalIgnoreCase))
+            var squad = bot.SpawnProfileData?.SpawnParams?.ShallBeGroup;
+            if (squad == null || !squad.Group)
                 return true;
 
+            IntPtr key = squad.Pointer;
+            string zoneName = zone.NameZone ?? string.Empty;
+
+            if (Groups.TryGetValue(key, out var existing)
+                && existing.Role == role.Value
+                && string.Equals(existing.ZoneName, zoneName, StringComparison.OrdinalIgnoreCase))
+            {
+                __result = existing.Group;
+                Plugin.Trace($"PMC wave joined native group #{existing.Number}: {bot.Profile?.Nickname} ({zoneName}).");
+                return false;
+            }
+
+            var group = __instance.CreateNewGroup(bot, zone, true);
+            if (group == null)
+                return true;
+
+            group.TargetMembersCount = squad.StartCount;
+            int number = ++_nextGroupNumber;
+            Groups[key] = (squad, group, number, role.Value, zoneName);
             __result = group;
-            Plugin.Trace($"Persistent squad group reused: {groupId} ({zone.NameZone}).");
+            Plugin.Trace($"PMC wave created native group #{number}: {bot.Profile?.Nickname} ({zoneName}, target {squad.StartCount}).");
             return false;
         }
         catch (Exception ex)
         {
-            Plugin.Report($"Persistent squad group lookup failed; using native SPT grouping: {ex.Message}");
+            Plugin.Report($"PMC wave grouping failed; falling back to native SPT grouping: {ex.Message}");
             return true;
         }
     }

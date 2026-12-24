@@ -22,7 +22,7 @@ public sealed class Plugin : BasePlugin
         EnablePatch(new PlayerUnregisteredPatch());
         EnablePatch(new WorldDisposedPatch());
         EnablePatch(new PlayerKilledPatch());
-        EnablePatch(new PersistentSquadGroupPatch());
+        EnablePatch(new PersistentPmcWaveGroupPatch());
         ModulePatch.Summarise("PMC Life Client");
         Trace("IL2CPP client observer loaded. Waiting for raid start.");
         Trace("PMC Network interface ready. Press Pause in game to open it.");
