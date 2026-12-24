@@ -108,11 +108,24 @@ public sealed class PmcLifeStartup : IOnLoad, IDisposable
     {
         try
         {
+            string sessionKey = sessionId.ToString();
             bool shouldSave = _populationService.RecordGenerated(bot, details, sessionId);
-            bool squadChanged = bot.Info?.Side is string side
-                && bot.Info.Nickname is string nickname
-                && _squadService.AssignIfEligible(side, nickname, bot.Info?.GroupId, sessionId.ToString());
-            if (shouldSave || squadChanged)
+            string side = bot.Info?.Side ?? string.Empty;
+            string nickname = bot.Info?.Nickname ?? string.Empty;
+            bool squadChanged = !string.IsNullOrWhiteSpace(side)
+                && !string.IsNullOrWhiteSpace(nickname)
+                && _squadService.AssignIfEligible(side, nickname, bot.Info?.GroupId, sessionKey);
+
+            bool persistentGroupAssigned = !string.IsNullOrWhiteSpace(side)
+                && !string.IsNullOrWhiteSpace(nickname)
+                && _squadService.TryAssignPersistentGroupId(bot, sessionKey);
+            if (persistentGroupAssigned && bot.Info?.GroupId is string groupId)
+            {
+                _populationService.UpdateEncounterGroupId(bot.Aid, sessionKey, groupId);
+                squadChanged |= _squadService.AssignIfEligible(side, nickname, groupId, sessionKey);
+            }
+
+            if (shouldSave || squadChanged || persistentGroupAssigned)
             {
                 SaveImmediately();
             }

@@ -2,6 +2,7 @@ using System.Security.Cryptography;
 using System.Text;
 using PMC.Life.Server.Models;
 using PMC.Life.Server.Persistence;
+using SPTarkov.Server.Core.Models.Eft.Common.Tables;
 using SPTarkov.DI.Annotations;
 
 namespace PMC.Life.Server.Runtime;
@@ -22,6 +23,7 @@ public sealed class SquadService
 
     private readonly PopulationRepository _repository;
     private readonly Dictionary<string, string> _activeGroupAssignments = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, string> _activeSquadGroupIds = new(StringComparer.Ordinal);
 
     public SquadService(PopulationRepository repository)
     {
@@ -86,6 +88,54 @@ public sealed class SquadService
             }
 
             return changes;
+        }
+    }
+
+    public bool TryAssignPersistentGroupId(BotBase bot, string sessionId)
+    {
+        if (bot.Info is null || string.IsNullOrWhiteSpace(sessionId))
+            return false;
+
+        string currentGroupId = bot.Info.GroupId ?? string.Empty;
+        if (!string.IsNullOrWhiteSpace(currentGroupId)
+            && !currentGroupId.Equals("000000000000000000000000", StringComparison.OrdinalIgnoreCase))
+        {
+            return false;
+        }
+
+        lock (_repository.SyncRoot)
+        {
+            var state = _repository.State;
+            string sourceKey = PmcIdentityKey.Build(bot.Info.Side, bot.Info.Nickname);
+            if (!state.SourceIndex.TryGetValue(sourceKey, out string? careerId)
+                || !state.Careers.TryGetValue(careerId, out var career)
+                || string.IsNullOrWhiteSpace(career.SquadId)
+                || !state.Squads.TryGetValue(career.SquadId, out var squad)
+                || squad.Disbanded)
+            {
+                return false;
+            }
+
+            string squadKey = $"{sessionId}:{squad.Id}";
+            if (!_activeSquadGroupIds.TryGetValue(squadKey, out string? groupId))
+            {
+                groupId = PersistentSquadGroupIdRules.Build(sessionId, squad.Id);
+                _activeSquadGroupIds[squadKey] = groupId;
+            }
+
+            string groupKey = $"{sessionId}:{groupId}";
+            _activeGroupAssignments[groupKey] = squad.Id;
+            bot.Info.GroupId = groupId;
+
+            if (_activeGroupAssignments.Count > 1024)
+            {
+                _activeGroupAssignments.Clear();
+                _activeSquadGroupIds.Clear();
+                _activeGroupAssignments[groupKey] = squad.Id;
+                _activeSquadGroupIds[squadKey] = groupId;
+            }
+
+            return true;
         }
     }
 
@@ -154,9 +204,11 @@ public sealed class SquadService
                 var replacementSquad = CreateSquad(career);
                 AddMember(replacementSquad, career);
                 _activeGroupAssignments[groupKey] = replacementSquad.Id;
+                _activeSquadGroupIds.TryAdd($"{sessionId}:{replacementSquad.Id}", sptGroupId);
                 return true;
             }
 
+            _activeSquadGroupIds.TryAdd($"{sessionId}:{assignedSquad.Id}", sptGroupId);
             if (career.SquadId == assignedSquad.Id)
             {
                 return false;
@@ -174,6 +226,7 @@ public sealed class SquadService
                 var overflowSquad = CreateSquad(career);
                 AddMember(overflowSquad, career);
                 _activeGroupAssignments[groupKey] = overflowSquad.Id;
+                _activeSquadGroupIds.TryAdd($"{sessionId}:{overflowSquad.Id}", sptGroupId);
                 return true;
             }
 
@@ -190,6 +243,7 @@ public sealed class SquadService
             && currentSquad.MemberCareerIds.Count < 4)
         {
             _activeGroupAssignments[groupKey] = currentSquad.Id;
+            _activeSquadGroupIds.TryAdd($"{sessionId}:{currentSquad.Id}", sptGroupId);
             return false;
         }
 
@@ -203,11 +257,14 @@ public sealed class SquadService
         var createdSquad = CreateSquad(career);
         AddMember(createdSquad, career);
         _activeGroupAssignments[groupKey] = createdSquad.Id;
+        _activeSquadGroupIds.TryAdd($"{sessionId}:{createdSquad.Id}", sptGroupId);
 
         if (_activeGroupAssignments.Count > 1024)
         {
             _activeGroupAssignments.Clear();
+            _activeSquadGroupIds.Clear();
             _activeGroupAssignments[groupKey] = createdSquad.Id;
+            _activeSquadGroupIds[$"{sessionId}:{createdSquad.Id}"] = sptGroupId;
         }
 
         return true;

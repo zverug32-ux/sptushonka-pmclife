@@ -97,6 +97,29 @@ public sealed class NemesisRulesTests
     }
 }
 
+public sealed class PersistentSquadGroupIdRulesTests
+{
+    [Fact]
+    public void GroupIdIsStableAndValidForSameSessionAndSquad()
+    {
+        string first = PersistentSquadGroupIdRules.Build("0123456789abcdef01234567", "squad-grey-wolves");
+        string second = PersistentSquadGroupIdRules.Build("0123456789abcdef01234567", "squad-grey-wolves");
+
+        Assert.Equal(first, second);
+        Assert.Equal(24, first.Length);
+        Assert.True(SPTarkov.Server.Core.Models.Common.MongoId.IsValidMongoId(first));
+    }
+
+    [Fact]
+    public void DifferentSquadsReceiveDifferentGroupIds()
+    {
+        string first = PersistentSquadGroupIdRules.Build("0123456789abcdef01234567", "squad-a");
+        string second = PersistentSquadGroupIdRules.Build("0123456789abcdef01234567", "squad-b");
+
+        Assert.NotEqual(first, second);
+    }
+}
+
 public sealed class PmcWorldEventRulesTests
 {
     [Fact]

@@ -263,6 +263,33 @@ public sealed class PopulationService
     /// encounter alias, persists that alias, and only then publishes it through BotBase.Aid.
     /// </summary>
     /// <returns>True when the population document needs an immediate save.</returns>
+    public bool UpdateEncounterGroupId(int accountId, string sessionId, string groupId)
+    {
+        if (accountId < 1_500_000_000
+            || accountId >= 2_000_000_000
+            || !MongoId.IsValidMongoId(sessionId)
+            || !MongoId.IsValidMongoId(groupId))
+        {
+            return false;
+        }
+
+        lock (_repository.SyncRoot)
+        {
+            if (!_encounterRepository.Encounters.TryGetValue(accountId, out var encounter)
+                || !encounter.SessionId.Equals(sessionId, StringComparison.Ordinal))
+            {
+                return false;
+            }
+
+            if (encounter.SptGroupId.Equals(groupId, StringComparison.Ordinal))
+                return false;
+
+            encounter.SptGroupId = groupId;
+            _encounterRepository.Save(encounter);
+            return true;
+        }
+    }
+
     public bool RecordGenerated(BotBase bot, BotGenerationDetails details, MongoId sessionId)
     {
         var info = bot.Info;
