@@ -17,6 +17,9 @@ public sealed class PmcCareer
     public string Biography { get; set; } = string.Empty;
     public string SquadId { get; set; } = string.Empty;
     public Dictionary<string, double> Traits { get; set; } = new(StringComparer.Ordinal);
+    public Dictionary<string, double> SkillProgress { get; set; } = new(StringComparer.Ordinal);
+    public List<PmcCareerMilestone> Milestones { get; set; } = [];
+    public List<PmcRaidHistoryEntry> RecentRaidHistory { get; set; } = [];
 
     public DateTimeOffset CreatedUtc { get; set; } = DateTimeOffset.UtcNow;
     public DateTimeOffset LastSeenUtc { get; set; } = DateTimeOffset.UtcNow;
