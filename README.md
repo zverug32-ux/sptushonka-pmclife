@@ -11,6 +11,7 @@ PMC Life is independent from SPTushonka Radar. The Radar is a separate project a
 - **Encounter aliases:** every generated spawn receives a separate random AID alias, persisted to its own file before the alias is published to SPT.
 - **Appearance persistence:** first spawn captures head/body/feet/hands/voice; later spawns reapply the stored appearance.
 - **Native profile integration:** Harmony hooks extend SPT's profile search and profile view with persistent PMC careers.
+- **Local dashboard:** bundled read-only web UI for searching the population and inspecting careers, squads, relationships, milestones and raid history.
 - **Career model:** observed stats, simulated stats, archetype, deterministic personality traits, generated biography, skill progression, milestones and recent raid history.
 - **Off-screen world simulation:** deterministic daily activity for previously spawned PMCs. Simulated counters remain separate from observed in-game counters.
 - **Squad foundation:** persistent same-faction squads of up to four members, with leader/role metadata.
@@ -47,6 +48,7 @@ The initial reference for research is [Harmony_Profiles (PBT)](https://github.co
 - [Build and install instructions](docs/BUILD_AND_INSTALL.md)
 - [Raid activity telemetry protocol](docs/TELEMETRY_PROTOCOL.md)
 - [Optional client observer build instructions](src/PMC.Life.Client/README.md)
+- [Local dashboard guide](docs/DASHBOARD.md)
 - [Automated tests](docs/TESTING.md)
 
 ## Boundaries
