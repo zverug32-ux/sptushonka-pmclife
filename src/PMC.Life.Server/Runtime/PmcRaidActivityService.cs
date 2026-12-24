@@ -200,7 +200,9 @@ public sealed class PmcRaidActivityService
         {
             var state = _repository.State;
             var observedGroups = pendingEncounterSaves.Values
-                .Where(encounter => encounter.RaidId == request.RaidId && !string.IsNullOrWhiteSpace(encounter.SptGroupId))
+                .Where(encounter => encounter.RaidId == request.RaidId
+                    && !string.IsNullOrWhiteSpace(encounter.SptGroupId)
+                    && !encounter.SptGroupId.Equals("000000000000000000000000", StringComparison.OrdinalIgnoreCase))
                 .GroupBy(encounter => encounter.SptGroupId, StringComparer.Ordinal);
 
             foreach (var group in observedGroups)
