@@ -46,3 +46,5 @@ These are domain tests. They do not replace runtime validation against an actual
 33. Nemesis reveal gate opens on proximity contact.
 34. Nemesis reveal gate opens when the player kills the rival.
 35. Nemesis reveal gate opens when the rival kills the player.
+36. Relationship status classifies affinity/rivalry into known, ally, conflict, rival and hostile states.
+37. Repeated co-raids and combat move relationship status across the expected thresholds.

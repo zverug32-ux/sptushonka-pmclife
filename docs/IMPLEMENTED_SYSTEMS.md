@@ -1,4 +1,4 @@
-# Implemented systems — PMC Life 0.13.2
+# Implemented systems — PMC Life 0.13.3
 
 ## Runtime flow
 
@@ -179,3 +179,16 @@ The client source is in `src/PMC.Life.Client`. It targets `net10.0` and uses the
 - Search terms are UTF-8 encoded into a Base64URL route segment for SPT 5 routing compatibility.
 - Results are paginated in 10-career pages with previous/next controls and a clear-search action.
 - Matching count reflects the full filtered result set, not just the current page.
+
+
+## Relationship status classification — server 0.13.3 / client 0.3.4
+
+Each operative dossier now translates numeric affinity and rivalry into a readable relationship state:
+- HOSTILE: rivalry >= 60
+- RIVAL: rivalry >= 30
+- ALLY: affinity >= 45 (when the higher rivalry states do not apply)
+- CONFLICT: rivalry >= 10
+- KNOWN: at least one shared raid or simulated squad operation
+- NEUTRAL: no meaningful current relationship score
+
+The status is derived from persisted relationship values; it does not replace the underlying numeric affinity, rivalry or source-separated raid counters.
