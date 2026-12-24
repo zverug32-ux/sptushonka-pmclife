@@ -119,10 +119,17 @@ public sealed class PmcLifeStartup : IOnLoad, IDisposable
             bool persistentGroupAssigned = !string.IsNullOrWhiteSpace(side)
                 && !string.IsNullOrWhiteSpace(nickname)
                 && _squadService.TryAssignPersistentGroupId(bot, sessionKey);
-            if (persistentGroupAssigned && bot.Info?.GroupId is string groupId)
+            if (persistentGroupAssigned)
             {
-                _populationService.UpdateEncounterGroupId(bot.Aid, sessionKey, groupId);
-                squadChanged |= _squadService.AssignIfEligible(side, nickname, groupId, sessionKey);
+                if (bot.Aid is int accountId && bot.Info?.GroupId is string groupId)
+                    _populationService.UpdateEncounterGroupId(accountId, sessionKey, groupId);
+
+                squadChanged |= _squadService.AssignIfEligible(
+                    side,
+                    nickname,
+                    bot.Info?.GroupId,
+                    sessionKey
+                );
             }
 
             if (shouldSave || squadChanged || persistentGroupAssigned)

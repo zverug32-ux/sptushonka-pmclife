@@ -93,8 +93,13 @@ public sealed class SquadService
 
     public bool TryAssignPersistentGroupId(BotBase bot, string sessionId)
     {
-        if (bot.Info is null || string.IsNullOrWhiteSpace(sessionId))
+        if (bot.Info is null
+            || string.IsNullOrWhiteSpace(bot.Info.Side)
+            || string.IsNullOrWhiteSpace(bot.Info.Nickname)
+            || string.IsNullOrWhiteSpace(sessionId))
+        {
             return false;
+        }
 
         string currentGroupId = bot.Info.GroupId ?? string.Empty;
         if (!string.IsNullOrWhiteSpace(currentGroupId)
