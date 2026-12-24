@@ -251,7 +251,7 @@ public sealed class PmcNetworkOverlay : MonoBehaviour
         BuildSidebar(window);
 
         _pageRoot = CreateRect(window, "Page Content");
-        Stretch(_pageRoot, 244, 24, 106, 24);
+        Stretch(_pageRoot, 244, 24, 24, 106);
 
         EnsureEventSystem();
         SelectTab(NetworkTab.Overview);
@@ -790,7 +790,7 @@ public sealed class PmcNetworkOverlay : MonoBehaviour
     {
         CreateText(parent, "Panel Title", title, 12, TextMain, 18, 14, 720, 22, true);
         CreateText(parent, "Panel Subtitle", subtitle, 8, TextMuted, 19, 38, 900, 15, false);
-        CreateImage(parent, "Panel Heading Divider", 18, height + 1, parent.rect.width - 36, 1, Border);
+        CreateImage(parent, "Panel Heading Divider", 18, 58, parent.rect.width - 36, 1, Border);
     }
 
     private void EmptyState(RectTransform parent, string title, string description, float x, float y, float width, float height)
