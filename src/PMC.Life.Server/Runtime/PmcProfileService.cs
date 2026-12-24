@@ -111,6 +111,11 @@ public sealed class PmcProfileService
             AddCounter(counters, career.Survived, "ExitStatus", "Survived", "Pmc");
             AddCounter(counters, career.Deaths, "Deaths");
             AddCounter(counters, career.PmcKills, "KilledPmc");
+            AddCounter(counters, career.ScavKills, "KilledScav");
+            AddCounter(counters, career.PlayerKills, "PmcLife", "PlayerKills");
+            AddCounter(counters, career.DeathsToPlayer, "PmcLife", "DeathsToPlayer");
+            AddCounter(counters, career.NearExtracts, "PmcLife", "NearExtracts");
+            AddCounter(counters, career.TotalLootValue, "PmcLife", "LootValue");
             AddCounter(counters, career.TotalPlaytimeSeconds, "OnlineTime");
             AddCounter(counters, career.SimulatedRaids, "PmcLife", "SimulatedRaids");
             AddCounter(counters, career.SimulatedSurvived, "PmcLife", "SimulatedSurvived");
