@@ -40,10 +40,13 @@ public sealed class PmcProfileService
         lock (_repository.SyncRoot)
         {
             return _repository.State.Careers.Values
-                .Where(c => !c.Retired && (
+                // Roster-only careers have no in-game appearance yet; keep them in the web roster,
+                // but don't expose them through the game's profile viewer until they have spawned.
+                .Where(c => !c.Retired && c.HasSpawned && (
                     c.Nickname.Contains(query, StringComparison.OrdinalIgnoreCase)
                     || c.SourceNickname.Contains(query, StringComparison.OrdinalIgnoreCase)
                 ))
+                .Where(HasCompleteAppearance)
                 .OrderByDescending(c => c.Nickname.Equals(query, StringComparison.OrdinalIgnoreCase))
                 .ThenBy(c => c.Nickname, StringComparer.OrdinalIgnoreCase)
                 .ThenBy(c => c.Side, StringComparer.Ordinal)
@@ -88,6 +91,7 @@ public sealed class PmcProfileService
 
             if (
                 career is null
+                || !career.HasSpawned
                 || !MongoId.IsValidMongoId(career.ProfileId)
             )
             {
@@ -105,6 +109,20 @@ public sealed class PmcProfileService
             int displayedAid = accountId == career.AccountId ? career.AccountId : encounter?.AccountId ?? career.AccountId;
             int experience = accountId == career.AccountId ? career.Experience : encounter?.GeneratedExperience ?? career.Experience;
             JsonObject equipment = ParseEquipment(encounter?.EquipmentJson);
+            JsonObject? customizationSnapshot = ParseCustomization(encounter?.CustomizationJson);
+            string? head = GetValidAppearanceId(career.Head, customizationSnapshot, "Head");
+            string? body = GetValidAppearanceId(career.Body, customizationSnapshot, "Body");
+            string? feet = GetValidAppearanceId(career.Feet, customizationSnapshot, "Feet");
+            string? hands = GetValidAppearanceId(career.Hands, customizationSnapshot, "Hands");
+            string? voice = GetValidAppearanceId(career.Voice, customizationSnapshot, "Voice");
+
+            // The game client deserializes every customization field as EFT.MongoID.
+            // If any required ID is missing, let SPT handle the request instead of sending
+            // an incomplete PMC profile that the client cannot parse.
+            if (head is null || body is null || feet is null || hands is null || voice is null)
+            {
+                return null;
+            }
 
             var counters = new JsonArray();
             AddCounter(counters, career.Raids, "Sessions", "Pmc");
@@ -140,11 +158,11 @@ public sealed class PmcProfileService
                 },
                 ["customization"] = new JsonObject
                 {
-                    ["head"] = career.Head,
-                    ["body"] = career.Body,
-                    ["feet"] = career.Feet,
-                    ["hands"] = career.Hands,
-                    ["voice"] = career.Voice,
+                    ["head"] = head,
+                    ["body"] = body,
+                    ["feet"] = feet,
+                    ["hands"] = hands,
+                    ["voice"] = voice,
                 },
                 ["skills"] = new JsonObject
                 {
@@ -187,6 +205,82 @@ public sealed class PmcProfileService
 
             return _jsonUtil.Deserialize<GetOtherProfileResponse>(response.ToJsonString());
         }
+    }
+
+    private bool HasCompleteAppearance(PmcCareer career)
+    {
+        var encounter = _encounterRepository.Encounters.Values
+            .Where(item => item.CareerId == career.Id)
+            .OrderByDescending(item => item.GeneratedUtc)
+            .FirstOrDefault();
+        JsonObject? snapshot = ParseCustomization(encounter?.CustomizationJson);
+
+        return GetValidAppearanceId(career.Head, snapshot, "Head") is not null
+            && GetValidAppearanceId(career.Body, snapshot, "Body") is not null
+            && GetValidAppearanceId(career.Feet, snapshot, "Feet") is not null
+            && GetValidAppearanceId(career.Hands, snapshot, "Hands") is not null
+            && GetValidAppearanceId(career.Voice, snapshot, "Voice") is not null;
+    }
+
+    private static JsonObject? ParseCustomization(string? customizationJson)
+    {
+        if (string.IsNullOrWhiteSpace(customizationJson))
+        {
+            return null;
+        }
+
+        try
+        {
+            return JsonNode.Parse(customizationJson) as JsonObject;
+        }
+        catch
+        {
+            // A malformed optional appearance snapshot must not break profile viewing.
+            return null;
+        }
+    }
+
+    private static string? GetValidAppearanceId(
+        string? careerValue,
+        JsonObject? customizationSnapshot,
+        string propertyName
+    )
+    {
+        if (IsValidMongoId(careerValue))
+        {
+            return careerValue;
+        }
+
+        string? snapshotValue = ReadCustomizationValue(customizationSnapshot, propertyName);
+        return IsValidMongoId(snapshotValue) ? snapshotValue : null;
+    }
+
+    private static bool IsValidMongoId(string? value)
+    {
+        return !string.IsNullOrWhiteSpace(value) && MongoId.IsValidMongoId(value);
+    }
+
+    private static string? ReadCustomizationValue(JsonObject? snapshot, string propertyName)
+    {
+        if (snapshot is null)
+        {
+            return null;
+        }
+
+        string camelCaseName = char.ToLowerInvariant(propertyName[0]) + propertyName[1..];
+        foreach (string key in new[] { propertyName, camelCaseName })
+        {
+            if (
+                snapshot.TryGetPropertyValue(key, out JsonNode? node)
+                && node is JsonValue jsonValue
+                && jsonValue.TryGetValue<string>(out string? value)
+            )
+            {
+                return value;
+            }
+        }
+
+        return null;
     }
 
     private static JsonObject ParseEquipment(string? equipmentJson)

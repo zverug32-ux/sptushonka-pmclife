@@ -57,7 +57,8 @@ The career remains stable across raids; each spawn receives a distinct encounter
 
 PMC Life patches SPT's `ProfileController.SearchProfiles` and `ProfileController.GetOtherProfile`.
 
-- Search results list persistent careers by nickname/source callsign and use the stable career AccountId.
+- Search results list spawned persistent careers by nickname/source callsign and use the stable career AccountId. Roster-only careers stay visible in the web dashboard but are not exposed through in-game profile search until they have spawned and have complete appearance IDs.
+- Profile view only returns a PMC Life response when all required customization IDs are valid. If appearance data is incomplete, the patch falls through to SPT instead of sending empty IDs the game client cannot parse.
 - Viewing a career AccountId returns its persistent identity and current career counters.
 - Viewing an encounter AID is restricted to the session that generated that encounter.
 - Unknown IDs and failed PMC lookups fall through to SPT's native implementation.
