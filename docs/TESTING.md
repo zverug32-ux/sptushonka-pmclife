@@ -17,5 +17,12 @@ The GitHub Actions build runs the tests after compiling the server project and b
 5. Synthetic world-simulation counters do not modify observed raid statistics.
 6. Retired and never-spawned careers are skipped.
 7. Offline simulation catch-up is capped at 30 days.
+8. A PMC despawn does not finalize a raid outcome.
+9. Confirmed death takes precedence over extraction/raid-end flags.
+10. Confirmed extraction is recorded as survival.
+11. Unknown outcomes become Missing only on the final raid snapshot.
+12. Career XP rewards are deterministic and reflect observed activity.
+13. Explicit XP reports take precedence over derived career XP.
+14. Extreme career XP rewards are capped.
 
 These are domain tests. They do not replace runtime validation against an actual SPT 5.0.0 server or an in-game raid.

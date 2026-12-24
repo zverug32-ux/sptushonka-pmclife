@@ -23,7 +23,7 @@ Each bot entry contains:
 - `KilledByPlayer`, `KilledPlayer`, `NearExtract`, `LootValue`.
 - `KilledPmcAccountIds`: encounter AIDs for PMC victims.
 
-Reports are cumulative and may be retried. The server stores monotonic maximums and uses deterministic event IDs for kill links and final outcomes.
+Reports are cumulative and may be retried. The server stores monotonic maximums and uses deterministic event IDs for kill links and final outcomes. Each accepted cumulative report is also written to the encounter file, so an unfinished raid does not depend solely on the 30-second population checkpoint.
 
 ## Validation
 
@@ -34,7 +34,13 @@ A bot record is accepted only when:
 4. The encounter is bound to the same raid GUID (or has not yet been bound).
 5. Numeric values remain within protocol bounds.
 
-A successful exit status is credited as Survived. A confirmed death is Died. A finished bot without a confirmed successful exit is Missing; the system does not guess survival.
+A confirmed death is Died. A confirmed successful exit is Survived. A player-unregister/despawn event alone does not finalize the career; the bot may have been removed from the active world before the raid ended. At the final raid snapshot, any tracked PMC without a confirmed death or successful exit is Missing. The system does not guess survival.
+
+## Progression
+
+The optional client observer does not currently expose exact native EFT XP for AI PMCs. When `ExperienceGained` is zero, PMC Life awards internal career XP using active time, PMC/scav kills, raid outcome and player-kill events. This value drives PMC Life career progression and is not represented as exact EFT XP.
+
+The server updates observed raids, survival/death counters, faction kills, playtime, loot totals, survival streaks, skill progression, milestones and the latest 100 observed raid-history entries. Synthetic off-screen simulation remains in separate counters.
 
 ## Trust boundary
 

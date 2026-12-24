@@ -1,4 +1,4 @@
-# Implemented systems — PMC Life 0.10.0
+# Implemented systems — PMC Life 0.10.4
 
 ## Runtime flow
 
@@ -28,8 +28,12 @@ PMC generation
 Client activity
   ├─ observe registered PMC bots
   ├─ collect cumulative active time, deaths and kill links
+  ├─ persist cumulative encounter snapshots before raid finalization
   ├─ POST /pmclife/activity with encounter AID + runtime profile ID
-  └─ server validates SPT session and applies idempotent outcomes
+  ├─ server validates SPT session, encounter AID and runtime profile ID
+  ├─ confirmed death/extraction closes an outcome; despawn alone does not
+  ├─ final raid snapshot resolves remaining unknown PMCs as Missing
+  └─ batched outcome commit updates career XP, skills, milestones and history
 
 Local dashboard
   ├─ wwwroot static page
@@ -81,9 +85,9 @@ Relationships use a canonical sorted career pair. Co-raid events increase affini
 
 The optional BepInEx client observer sends cumulative reports to the static `/pmclife/activity` route. `PmcRaidActivityService` validates the SPT session, encounter AID, runtime profile ID and raid GUID. It processes cumulative kill/time counters, idempotent kill links and final outcomes.
 
-`RaidOutcomeService` updates observed counters, progression, milestones and history exactly once per encounter. Population state is saved before the encounter outcome marker; startup reconciliation repairs the marker if the process stops between writes.
+`RaidOutcomeService` updates observed counters, career XP, five skill tracks, milestones and history exactly once per encounter. All final outcomes from one client report are applied in a single population snapshot rather than one full write per PMC. Population state is saved before encounter outcome markers; startup reconciliation repairs any marker if the process stops between writes. Cumulative encounter telemetry is separately persisted as reports arrive.
 
-The client observer is session-bound but not cryptographically signed; it is intended for local single-player SPT. Exact SPT XP and loot value are not yet reported. A bot is marked Survived only when the client profile exposes a successful exit status; otherwise a finished bot is Missing.
+The client observer is session-bound but not cryptographically signed; it is intended for local single-player SPT. Exact native EFT XP and loot value are not yet reported. PMC Life derives internal career XP from observed time, kills and outcomes; this is not native EFT XP. A bot is marked Survived only when the client profile exposes a successful exit status. A despawn/unregister alone is not final; unknown outcomes become Missing only at the final raid snapshot.
 
 ### Native profile integration
 

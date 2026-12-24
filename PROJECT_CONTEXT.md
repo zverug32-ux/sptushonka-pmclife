@@ -130,7 +130,7 @@ Do not lock in exact classes, interfaces, database technology, or patch points u
 
 ## 9. Current status and next action
 
-**Current target version:** PMC Life 0.10.3, SPT 5.0.0, .NET 10 server + optional netstandard2.1 client observer.
+**Current target version:** PMC Life 0.10.4, SPT 5.0.0, .NET 10 server + optional netstandard2.1 client observer.
 
 **Implemented in GitHub:**
 - Required BotCallsigns 3.x integration and 3552-call-sign roster seeding in the user's confirmed runtime.
@@ -143,29 +143,31 @@ Do not lock in exact classes, interfaces, database technology, or patch points u
 - Deterministic off-screen simulation with first-spawn gating and strict separation from observed stats.
 - Persistent same-faction squads of up to four. When SPT provides `BotBase.Info.GroupId`, PMC Life correlates bots from the same native SPT group into the same persistent squad for that session. This records actual group composition but does not yet force future spawns.
 - Persistent relationship model and idempotent combat/co-raid events.
-- Server activity endpoint `/pmclife/activity`, cumulative report validation, encounter/session/runtime-profile checks, kill-link relationship updates and idempotent final raid outcomes.
+- Server activity endpoint `/pmclife/activity`, cumulative report validation, encounter/session/runtime-profile checks, durable per-encounter activity snapshots, kill-link relationship updates and batched idempotent final raid outcomes. Despawn alone no longer finalizes an outcome; unknown PMCs become Missing only on the final raid snapshot.
+- Deterministic internal career XP rewards when exact native EFT XP is unavailable; observed level progression, five skill tracks, new combat/time/loot milestones and 100-entry raid history.
+- Dashboard career summaries expose faction kills, survival rate, K/D, playtime, streaks, player kills, near-extracts and loot value; native EFT profile responses now use the current career XP rather than spawn-time XP.
 - Optional BepInEx client observer source in `src/PMC.Life.Client`, plus `scripts/build-client.ps1`. It tracks PMC spawns, active time, deaths, PMC/scav kills and kill links; extraction status is used only if exposed by the client profile. Exact SPT XP/loot is not yet captured.
 - Bundled read-only `wwwroot` dashboard with population search and career detail views, including actual squad member rosters.
 - Dashboard browser API uses GET path routes and `responsecompressed: 0`; SPT 5 shuffles every POST/PUT body before routing, so plain browser JSON POST requests are not compatible even with `requestcompressed: 0`.
 - Native PMC profile search exposes careers with complete customization ObjectIds. Profile views now construct SPT's typed `GetOtherProfileResponse` directly, include the dogtag field, send a valid customization-stash ObjectId, and log search/view outcomes. Missing required appearance IDs still fall through to SPT rather than being sent to the client.
-- Seven automated domain tests run in CI before packaging.
+- Fourteen automated domain tests run in CI before packaging.
 
-**Server build/test status:** PMC Life 0.10.2 was merged into `main` (PR #1, merge commit `a19831f`). PMC Life 0.10.3 profile-response fix is committed on `main` (`ef94259`); GitHub Actions run #51646427926 completed successfully: Release build, all 7 domain tests and installable ZIP artifact `PMC-Life-0.10.3`.
+**Server build/test status:** PMC Life 0.10.3 profile-response fix is on `main` (`ef94259`) and passed GitHub Actions run #51646427926 (Release build, 7 tests, installable ZIP). PMC Life 0.10.4 adds batched durable raid telemetry, corrected outcome finalization, career XP and expanded dashboard statistics; its CI run is pending.
 
 **Client build status:** client source is not compiled by GitHub Actions because the runner has no SPT game assemblies. It must be built locally with `scripts/build-client.ps1` against the user's SPT 5.0 installation. Its runtime behaviour has not been verified.
 
 **Current runtime findings (2026-12-24):** the user's server log confirmed the dashboard GET endpoints work, PMC Life initialized with 3,552 persistent careers, and the first raid generated three PMC encounter records. The server received `/client/game/profile/search` and `/client/profile/view`. The client initially logged `Data Processing Error` for `/client/profile/view`. PMC Life 0.10.3 changed the response to SPT's typed profile model, included dogtag and a valid customization-stash ID, and added explicit server-side search/view diagnostics. The user then confirmed in-game that the profile opens with no errors and shared a screenshot showing the BEAR PMC model and equipment rendering correctly. The screenshot shows level 7 and 35,161 XP, while raids, survival, deaths, kills, achievements and favorites are still zero/empty.
 
-**Verified in game:** native profile search/view now opens without errors and the PMC character/equipment render. **Still not verified:** the optional client observer is not yet confirmed built/installed, and raid activity, extraction outcomes, stats, progression, kill links and persistent squad behaviour have not yet been validated in a joint raid. The uploaded log's Gravity report says one PMC spawned, while PMC Life's generation hook logged three generated PMC profiles; `PrepareAndGenerateBot` is a generation callback, not proof that every generated profile actually spawned. The current identity resolution still uses faction + callsign, so a same-faction duplicate name generated by a third-party mod bypassing SPT's unique-name cache remains ambiguous.
+**Verified in game:** native profile search/view opens without errors and the PMC character/equipment render. **Still not verified:** the optional client observer is not yet confirmed built/installed, and raid activity, extraction outcomes, stats, progression, kill links and persistent squad behaviour have not yet been validated in a joint raid. The 0.10.4 server-side changes are CI-pending and have not yet been tested in-game. The uploaded log's Gravity report says one PMC spawned, while PMC Life's generation hook logged three generated PMC profiles; `PrepareAndGenerateBot` is a generation callback, not proof that every generated profile actually spawned. The current identity resolution still uses faction + callsign, so a same-faction duplicate name generated by a third-party mod bypassing SPT's unique-name cache remains ambiguous.
 
 **Next implementation priorities:**
-1. Build the client observer against the local SPT 5.0 assemblies and resolve any API mismatches.
-2. Add exact extraction/exit status and better active-time reporting; add XP/loot only when reliable sources are available.
+1. Build the client observer against the local SPT 5.0 assemblies and resolve any API mismatches; then run the first full telemetry verification raid.
+2. Improve exact extraction/exit status and active-time reporting; add native XP/loot only when reliable sources are available.
 3. Use persistent squad membership to influence future SPT group selection without breaking SPT/Gravity/SAIN generation.
-4. Add persistent hideout/loadout/skill data and a richer profile view.
-5. Expand automated tests to cover schema migration, account-ID collision handling, outcome idempotency, encounter recovery and relationship updates.
+4. Add persistent hideout/loadout data and richer profile presentation.
+5. Expand tests for schema migration, account-ID collision handling, outcome idempotency, interrupted persistence and relationship updates.
 
-Do not ask for a live raid test yet; the user explicitly wants more systems implemented before the joint in-game verification pass.
+Do not ask for a live raid test until the user has installed the updated server mod and the optional client observer has been built against their local SPT 5.0 assemblies. The user wants implementation and CI verification first.
 
 ## 10. Instructions for a future assistant
 
