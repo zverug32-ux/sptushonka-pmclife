@@ -14,6 +14,8 @@ namespace PMC.Life.Server.Runtime;
 [Injectable(InjectionType.Singleton)]
 public sealed class SquadService
 {
+    private const string ZeroGroupId = "000000000000000000000000";
+
     private static readonly string[] SquadNames =
     [
         "Grey Wolves", "Northstar", "Blue Ridge", "Iron Ward",
@@ -103,7 +105,7 @@ public sealed class SquadService
 
         string currentGroupId = bot.Info.GroupId ?? string.Empty;
         if (!string.IsNullOrWhiteSpace(currentGroupId)
-            && !currentGroupId.Equals("000000000000000000000000", StringComparison.OrdinalIgnoreCase))
+            && !currentGroupId.Equals(ZeroGroupId, StringComparison.OrdinalIgnoreCase))
         {
             return false;
         }
@@ -165,7 +167,8 @@ public sealed class SquadService
                 return false;
             }
 
-            if (!string.IsNullOrWhiteSpace(sptGroupId))
+            if (!string.IsNullOrWhiteSpace(sptGroupId)
+                && !sptGroupId.Equals(ZeroGroupId, StringComparison.OrdinalIgnoreCase))
             {
                 return AssignObservedGroup(career, sptGroupId, sessionId);
             }
@@ -318,6 +321,7 @@ public sealed class SquadService
     )
     {
         if (string.IsNullOrWhiteSpace(encounter.SptGroupId)
+            || encounter.SptGroupId.Equals(ZeroGroupId, StringComparison.OrdinalIgnoreCase)
             || string.IsNullOrWhiteSpace(career.SquadId)
             || !state.Squads.TryGetValue(career.SquadId, out var squad)
             || squad.Disbanded)
