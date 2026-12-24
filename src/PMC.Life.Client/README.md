@@ -36,7 +36,7 @@ The client observer currently reports PMC spawns, active time, bot deaths, PMC/s
 
 A successful build verifies compilation against the SPT 5.0 package set, not in-game correctness. Test in a backed-up SPT installation and inspect \`BepInEx/LogOutput.log\` after launching.
 
-## In-game PMC Network 0.3.5
+## In-game PMC Network 0.3.6
 
 Press the **Pause** key to toggle the native Unity Canvas/uGUI PMC Network interface. It includes:
 - **Overview:** persistent population metrics, squad ranking, latest world activity and recently observed operatives.
@@ -48,3 +48,5 @@ Press the **Pause** key to toggle the native Unity Canvas/uGUI PMC Network inter
 - **Nemesis:** the section stays hidden until proximity contact or direct combat with the current rival. Contact is recorded within 22m in any direction, or within 60m inside the player's forward view cone; kills also count. Merely sharing a raid does not reveal the identity.
 
 The client refreshes automatically while open and also has a manual Refresh action. First contact means the client observer confirmed that the Nemesis was present in the same raid; it does not claim the player visually spotted the bot.
+
+- **Native squad grouping:** the client reuses one SPT BotsGroup for members of the same PMC USEC/BEAR spawn wave and prevents separate waves in the same zone from being merged by the default grouping lookup. The wave grouping is independent of SAIN and does not choose spawn composition.

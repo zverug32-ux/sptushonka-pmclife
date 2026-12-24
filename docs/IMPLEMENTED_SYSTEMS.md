@@ -1,4 +1,4 @@
-# Implemented systems — PMC Life 0.13.4
+# Implemented systems — PMC Life 0.13.4 / Client 0.3.6
 
 ## Runtime flow
 
@@ -201,3 +201,13 @@ The status is derived from persisted relationship values; it does not replace th
 - The World Activity timeline supports text search across event title, description, squad, operative, event type and faction.
 - World Activity has source filters for ALL, OBSERVED and SIMULATED, with seven events per page.
 - Previous/next controls are disabled at page boundaries. Search state is applied after input focus is released so clear/filter controls are not destroyed by the input field's end-edit event.
+
+
+## Native SPT PMC wave grouping — client 0.3.6
+
+- Hooks SPT 5.0 BotSpawner.GetGroupAndSetEnemies.
+- For PMC USEC/BEAR spawn waves with ShallBeGroup enabled, uses the shared ShallBeGroupParams pointer as a per-wave key.
+- The first member creates a native BotsGroup through SPT's BotSpawner.CreateNewGroup path; subsequent members of the same wave reuse that group.
+- The group target member count is set from the SPT wave's StartCount.
+- The map is reset at raid start and world disposal.
+- The patch does not change SAIN, choose spawn points, or force which persistent careers SPT selects for a wave. Runtime validation is still required.
