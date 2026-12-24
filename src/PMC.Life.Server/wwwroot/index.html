@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>PMC Life</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <div>
+      <p class="eyebrow">SPT 5.0 · WORLD DATABASE</p>
+      <h1>PMC Life</h1>
+      <p class="subtitle">Persistent PMC population and career registry</p>
+    </div>
+    <button id="refresh" class="button secondary">Refresh data</button>
+  </header>
+
+  <main>
+    <section class="stats" id="stats">
+      <article class="stat"><span>Total careers</span><strong id="total-careers">—</strong></article>
+      <article class="stat"><span>Spawned</span><strong id="spawned-careers">—</strong></article>
+      <article class="stat"><span>Squads</span><strong id="squads">—</strong></article>
+      <article class="stat"><span>Relationships</span><strong id="relationships">—</strong></article>
+      <article class="stat"><span>Encounters</span><strong id="encounters">—</strong></article>
+    </section>
+
+    <section class="workspace">
+      <div class="roster panel">
+        <div class="panel-heading">
+          <div>
+            <h2>PMC roster</h2>
+            <p id="matching">Loading population…</p>
+          </div>
+          <input id="search" type="search" placeholder="Search name, faction, archetype">
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>PMC</th><th>Faction</th><th>Level</th><th>Raids</th><th>Kills</th><th>Archetype</th></tr>
+            </thead>
+            <tbody id="roster-body">
+              <tr><td colspan="6" class="empty">Loading…</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="pagination">
+          <button id="previous" class="button secondary" disabled>Previous</button>
+          <span id="page-label">Page 1</span>
+          <button id="next" class="button secondary" disabled>Next</button>
+        </div>
+      </div>
+
+      <aside class="detail panel" id="detail">
+        <div class="empty-state">
+          <div class="monogram">PMC</div>
+          <h2>Select a character</h2>
+          <p>Choose a PMC from the roster to inspect their career, traits, squad and history.</p>
+        </div>
+      </aside>
+    </section>
+    <p id="status" class="status" role="status">Connecting to PMC Life…</p>
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>
