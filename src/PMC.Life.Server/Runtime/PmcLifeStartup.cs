@@ -5,6 +5,7 @@ using SPTarkov.Common.Models.Logging;
 using SPTarkov.DI.Annotations;
 using SPTarkov.Server.Core.DI;
 using SPTarkov.Server.Core.Models.Eft.Common.Tables;
+using SPTarkov.Server.Core.Models.Common;
 using SPTarkov.Server.Core.Models.Spt.Bots;
 
 namespace PMC.Life.Server.Runtime;
@@ -15,6 +16,8 @@ public sealed class PmcLifeStartup : IOnLoad, IDisposable
     private readonly ISptLogger<PmcLifeStartup> _logger;
     private readonly PopulationRepository _populationRepository;
     private readonly PopulationService _populationService;
+    private readonly EncounterRepository _encounterRepository;
+    private readonly WorldSimulationService _worldSimulationService;
 
     private Harmony? _harmony;
     private Timer? _checkpointTimer;
@@ -24,22 +27,41 @@ public sealed class PmcLifeStartup : IOnLoad, IDisposable
     public PmcLifeStartup(
         ISptLogger<PmcLifeStartup> logger,
         PopulationRepository populationRepository,
-        PopulationService populationService
+        PopulationService populationService,
+        EncounterRepository encounterRepository,
+        WorldSimulationService worldSimulationService
     )
     {
         _logger = logger;
         _populationRepository = populationRepository;
         _populationService = populationService;
+        _encounterRepository = encounterRepository;
+        _worldSimulationService = worldSimulationService;
     }
 
     public async Task OnLoadAsync(CancellationToken cancellationToken)
     {
         await _populationRepository.LoadAsync(cancellationToken);
+        _encounterRepository.Load();
         _populationService.RebuildIndex();
+        int identityChanges = _populationService.InitializeIdentities();
         int seededCareers = _populationService.SeedFromNamePools();
-        if (seededCareers > 0)
+        int prunedEncounters = _populationService.PruneOldEncounters(DateTimeOffset.UtcNow);
+        var simulation = _worldSimulationService.Advance(DateTimeOffset.UtcNow);
+
+        if (identityChanges > 0 || seededCareers > 0 || simulation.DaysAdvanced > 0)
         {
             await _populationRepository.SaveAsync(cancellationToken);
+        }
+
+        if (prunedEncounters > 0)
+        {
+            _logger.Info($"[PMC Life] Pruned {prunedEncounters} expired encounter aliases.");
+        }
+
+        if (simulation.SimulatedRaids > 0)
+        {
+            _logger.Info($"[PMC Life] World simulation advanced {simulation.DaysAdvanced} day(s): {simulation.SimulatedRaids} off-screen raids.");
         }
 
         _harmony = new Harmony("com.zverug32.pmclife.server");
@@ -60,15 +82,15 @@ public sealed class PmcLifeStartup : IOnLoad, IDisposable
         );
 
         _logger.Info(
-            $"[PMC Life] Initialized. Persistent careers: {_populationRepository.State.Careers.Count} ({seededCareers} new callsigns seeded). PMC identity observer installed."
+            $"[PMC Life] Initialized. Persistent careers: {_populationRepository.State.Careers.Count} ({seededCareers} new callsigns seeded; {identityChanges} identities repaired). Encounters loaded: {_encounterRepository.Encounters.Count}. PMC identity observer installed."
         );
     }
 
-    private void OnPmcGenerated(BotBase bot, BotGenerationDetails details)
+    private void OnPmcGenerated(BotBase bot, BotGenerationDetails details, MongoId sessionId)
     {
         try
         {
-            bool shouldSave = _populationService.ObserveGenerated(bot);
+            bool shouldSave = _populationService.RecordGenerated(bot, details, sessionId);
             if (shouldSave)
             {
                 SaveImmediately();
@@ -86,7 +108,7 @@ public sealed class PmcLifeStartup : IOnLoad, IDisposable
             string nickname = bot.Info?.Nickname ?? "unknown";
             string side = bot.Info?.Side ?? "unknown";
             string map = details.Location ?? "unknown";
-            _logger.Info($"[PMC Life] Observed PMC #{count}: {nickname} ({side}) on {map}.");
+            _logger.Info($"[PMC Life] Observed PMC #{count}: {nickname} ({side}) on {map}; encounter AID={bot.Aid}.");
         }
     }
 
