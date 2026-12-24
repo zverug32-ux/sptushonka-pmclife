@@ -203,6 +203,7 @@ public sealed class PmcNetworkOverlay : MonoBehaviour
     private int _operativeOffset;
     private string _squadSearch = string.Empty;
     private int _squadOffset;
+    private bool _pendingSquadSearchRender;
     private string _selectedSquadId = string.Empty;
     private string _error = string.Empty;
     private NetworkTab _tab;
@@ -234,6 +235,12 @@ public sealed class PmcNetworkOverlay : MonoBehaviour
     {
         if (Input.GetKeyDown(KeyCode.Pause))
             SetOpen(!_open);
+
+        if (_open && _pendingSquadSearchRender)
+        {
+            _pendingSquadSearchRender = false;
+            RenderPage();
+        }
 
         if (_open && !_refreshing && Time.unscaledTime >= _nextRefresh)
             Refresh();
@@ -889,7 +896,7 @@ public sealed class PmcNetworkOverlay : MonoBehaviour
         _squadSearch = value?.Trim() ?? string.Empty;
         _squadOffset = 0;
         _selectedSquadId = string.Empty;
-        RenderPage();
+        _pendingSquadSearchRender = true;
     }
 
     private void BuildNemesisPage()
@@ -1042,7 +1049,6 @@ public sealed class PmcNetworkOverlay : MonoBehaviour
         _operativeSearch = value?.Trim() ?? string.Empty;
         _operativeOffset = 0;
         _nextRefresh = 0;
-        Refresh();
     }
 
     private static string EncodeBase64Url(string value) =>
