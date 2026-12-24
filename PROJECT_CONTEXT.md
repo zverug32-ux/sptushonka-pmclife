@@ -130,7 +130,7 @@ Do not lock in exact classes, interfaces, database technology, or patch points u
 
 ## 9. Current status and next action
 
-**Current target version:** PMC Life 0.13.5, SPT 5.0.0, .NET 10 server + optional .NET 10 IL2CPP client observer.
+**Current target version:** PMC Life 0.13.6, SPT 5.0.0, .NET 10 server + optional .NET 10 IL2CPP client observer.
 
 **Implemented in GitHub:**
 - Required BotCallsigns 3.x integration and 3552-call-sign roster seeding in the user's confirmed runtime.
@@ -150,9 +150,9 @@ Do not lock in exact classes, interfaces, database technology, or patch points u
 - Bundled read-only `wwwroot` dashboard with population search and career detail views, including actual squad member rosters.
 - Dashboard browser API uses GET path routes and `responsecompressed: 0`; SPT 5 shuffles every POST/PUT body before routing, so plain browser JSON POST requests are not compatible even with `requestcompressed: 0`.
 - Native PMC profile search exposes careers with complete customization ObjectIds. Profile views now construct SPT's typed `GetOtherProfileResponse` directly, include the dogtag field, send a valid customization-stash ObjectId, and log search/view outcomes. Missing required appearance IDs still fall through to SPT rather than being sent to the client.
-- Thirty-eight automated domain tests are defined for CI before packaging.
+- Thirty-nine automated domain test cases are defined for CI before packaging.
 
-**Server/client build/test status:** PMC Life 0.13.5 server and PMC Life Client 0.3.7 are committed on `main`. GitHub Actions for commit `0a39a572` must be checked before claiming this revision build-verified; the previous validated revision was server 0.13.4 / client 0.3.6. The Pause-key PMC Network UI is built with Unity Canvas/uGUI and TextMeshPro; the old IMGUI window is removed. Client 0.3.7 adds Relationships, Traits & Skills, and Raid History subviews to each operative dossier, and Escape closes the panel unless a search field is focused. The client builds against the SP-Tushonka NuGet feed and does not require the user's local game DLLs to compile.
+**Server/client build/test status:** PMC Life 0.13.6 server and PMC Life Client 0.3.7 are committed on `main`. GitHub Actions run #51671725549 passed the 0.13.5 server build, 0.3.7 client build and domain tests; the 0.13.6 off-screen Nemesis death fix is awaiting its own CI result. The Pause-key PMC Network UI is built with Unity Canvas/uGUI and TextMeshPro; the old IMGUI window is removed. Client 0.3.7 adds Relationships, Traits & Skills, and Raid History subviews to each operative dossier, and Escape closes the panel unless a search field is focused. The client builds against the SP-Tushonka NuGet feed and does not require the user's local game DLLs to compile.
 
 **Client build status:** the client is compiled in CI against the SP-Tushonka SPT 5.0 NuGet package set and published as a separate ZIP. Local build with `scripts/build-client.ps1` remains available. Its runtime behaviour has not yet been verified in the user's game.
 
@@ -209,3 +209,6 @@ When continuing this project:
 **PMC Network dossier update (server 0.13.5 / client 0.3.7):** the Operatives dossier now exposes Relationships, Traits & Skills, and Raid History as separate views. The client consumes the existing server detail payload for stable personality traits, five skill tracks, milestone awards and the latest five observed raids. The UI also closes with Escape when a search field is not focused. The sidebar client version is corrected to 0.3.7.
 
 **Nemesis replacement timestamp fix (server 0.13.5):** assigning a new Nemesis resets the current rival's first-contact timestamp and reveal flag. Previous rival history and cumulative encounter counters remain intact. The Nemesis tab remains available after the player's first-ever rival contact so the archive can be revisited, but a newly assigned rival's identity and contact date remain hidden until that specific rival is encountered. One regression test covers timestamp reset.
+
+
+**Off-screen Nemesis death handling (server 0.13.6):** a Nemesis that dies during a raid is retired even if the player never contacted it. The server records the terminal outcome without setting CurrentNemesisRevealed; the rival's identity remains hidden in PMC Network until an actual proximity/combat contact has been recorded. Unseen survival and Missing outcomes do not retire the rival. A domain regression test covers these cases.

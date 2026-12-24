@@ -1,4 +1,4 @@
-# Implemented systems — PMC Life 0.13.5 / Client 0.3.7
+# Implemented systems — PMC Life 0.13.6 / Client 0.3.7
 
 ## Runtime flow
 
@@ -228,3 +228,12 @@ The status is derived from persisted relationship values; it does not replace th
 - The Nemesis panel does not show a replacement's identity or first-contact date until that specific replacement has been encountered.
 - The archived previous rival retains its history; a replacement gets its own first-contact timestamp.
 - A regression test verifies that assigning a replacement does not inherit the previous rival's first-contact timestamp.
+
+
+## Off-screen Nemesis terminal outcomes — server 0.13.6
+
+- A Nemesis final death outcome is processed even when the client observer never registered proximity contact or combat.
+- The server retires the persistent rival career and starts the replacement cooldown, but does not set CurrentNemesisRevealed.
+- An unseen rival's death therefore affects the world state without exposing its identity in PMC Network.
+- Survived or Missing outcomes without contact do not create an encounter reveal or retire the rival.
+- A regression test verifies the terminal-outcome gate.
