@@ -1,0 +1,206 @@
+const state = { query: "", offset: 0, limit: 50, total: 0, selectedId: null, overview: null };
+const $ = (id) => document.getElementById(id);
+const number = (value) => Number(value || 0).toLocaleString();
+const escapeText = (value) => String(value ?? "");
+let searchTimer = null;
+
+async function post(path, body) {
+  const response = await fetch(path, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    credentials: "same-origin",
+    body: JSON.stringify(body)
+  });
+  if (!response.ok) throw new Error(`HTTP ${response.status} ${response.statusText}`);
+  return response.json();
+}
+
+function setStatus(message, isError = false) {
+  $("status").textContent = message;
+  $("status").style.color = isError ? "#d39b9b" : "";
+}
+
+async function loadOverview() {
+  setStatus("Loading PMC population…");
+  try {
+    const data = await post("/pmclife/dashboard", {
+      Query: state.query, Offset: state.offset, Limit: state.limit
+    });
+    state.overview = data;
+    state.total = data.MatchingCareers || 0;
+    $("total-careers").textContent = number(data.TotalCareers);
+    $("spawned-careers").textContent = number(data.SpawnedCareers);
+    $("squads").textContent = number(data.SquadCount);
+    $("relationships").textContent = number(data.RelationshipCount);
+    $("encounters").textContent = number(data.EncounterCount);
+    $("matching").textContent = `${number(state.total)} matching careers · ${number(data.SimulatedCareers)} simulated`;
+    renderRoster(data.Careers || []);
+    const pages = Math.max(1, Math.ceil(state.total / state.limit));
+    $("page-label").textContent = `Page ${Math.floor(state.offset / state.limit) + 1} of ${pages}`;
+    $("previous").disabled = state.offset <= 0;
+    $("next").disabled = state.offset + state.limit >= state.total;
+    setStatus("Population loaded.");
+  } catch (error) {
+    setStatus("Could not load PMC Life data: " + error.message, true);
+    $("roster-body").innerHTML = '<tr><td colspan="6" class="empty">Dashboard API unavailable. Check that the PMC Life server mod loaded.</td></tr>';
+  }
+}
+
+function renderRoster(careers) {
+  const body = $("roster-body");
+  body.replaceChildren();
+  if (!careers.length) {
+    const row = document.createElement("tr");
+    const cell = document.createElement("td");
+    cell.colSpan = 6;
+    cell.className = "empty";
+    cell.textContent = "No matching PMC careers.";
+    row.append(cell);
+    body.append(row);
+    return;
+  }
+  for (const career of careers) {
+    const row = document.createElement("tr");
+    if (career.Id === state.selectedId) row.classList.add("selected");
+    row.addEventListener("click", () => loadCareer(career.Id));
+    const name = document.createElement("td");
+    name.className = "name-cell";
+    name.textContent = career.Nickname || "Unknown";
+    const side = document.createElement("td");
+    const tag = document.createElement("span");
+    tag.className = "side " + String(career.Side || "").toLowerCase();
+    tag.textContent = String(career.Side || "—").toUpperCase();
+    side.append(tag);
+    const level = document.createElement("td"); level.textContent = number(career.Level);
+    const raids = document.createElement("td"); raids.textContent = number(career.Raids);
+    const kills = document.createElement("td"); kills.textContent = number(career.PmcKills);
+    const archetype = document.createElement("td"); archetype.className = "muted"; archetype.textContent = career.Archetype || "—";
+    [name, side, level, raids, kills, archetype].forEach(cell => row.append(cell));
+    body.append(row);
+  }
+}
+
+async function loadCareer(careerId) {
+  state.selectedId = careerId;
+  renderRoster(state.overview?.Careers || []);
+  try {
+    const detail = await post("/pmclife/career", { CareerId: careerId });
+    if (!detail || !detail.Career) throw new Error("Career not found");
+    renderDetail(detail);
+  } catch (error) {
+    setStatus("Could not load career: " + error.message, true);
+  }
+}
+
+function addMetric(container, label, value) {
+  const node = document.createElement("div");
+  node.className = "metric";
+  const caption = document.createElement("span"); caption.textContent = label;
+  const strong = document.createElement("strong"); strong.textContent = number(value);
+  node.append(caption, strong); container.append(node);
+}
+
+function section(title) {
+  const node = document.createElement("section"); node.className = "detail-section";
+  const heading = document.createElement("h3"); heading.textContent = title;
+  node.append(heading); return node;
+}
+
+function renderDetail(detail) {
+  const career = detail.Career;
+  const root = $("detail"); root.replaceChildren();
+  const header = document.createElement("div"); header.className = "detail-header";
+  const name = document.createElement("div");
+  const h = document.createElement("h2"); h.textContent = career.Nickname;
+  const sub = document.createElement("p"); sub.textContent = `${career.Side} · ${career.Archetype} · Level ${career.Level}`;
+  name.append(h, sub); header.append(name);
+  const pill = document.createElement("span"); pill.className = "pill"; pill.textContent = career.HasSpawned ? "Encountered" : "Roster only";
+  header.append(pill); root.append(header);
+
+  const bio = section("Biography");
+  const text = document.createElement("p"); text.className = "bio"; text.textContent = career.Biography || "No biography recorded.";
+  bio.append(text); root.append(bio);
+
+  const stats = section("Observed career");
+  const grid = document.createElement("div"); grid.className = "metric-grid";
+  [["Raids", career.Raids], ["Survived", career.Survived], ["Deaths", career.Deaths], ["PMC kills", career.PmcKills], ["Scav kills", career.ScavKills], ["Milestones", career.MilestoneCount]].forEach(([label,value]) => addMetric(grid,label,value));
+  stats.append(grid); root.append(stats);
+
+  const skills = section("Career skills");
+  const skillsMap = detail.SkillProgress || {};
+  for (const [label,value] of Object.entries(skillsMap)) {
+    const row = document.createElement("div"); row.className = "bar-row";
+    const caption = document.createElement("span"); caption.textContent = label;
+    const bar = document.createElement("div"); bar.className = "bar";
+    const fill = document.createElement("i"); fill.style.width = Math.max(0,Math.min(100,Number(value)||0)) + "%"; bar.append(fill);
+    const score = document.createElement("b"); score.textContent = Math.round(Number(value)||0);
+    row.append(caption,bar,score); skills.append(row);
+  }
+  if (!Object.keys(skillsMap).length) skills.append(document.createTextNode("No skill progression yet."));
+  root.append(skills);
+
+  const traits = section("Personality traits");
+  const pills = document.createElement("div"); pills.className = "pills";
+  for (const [label,value] of Object.entries(detail.Traits || {})) {
+    const node = document.createElement("span"); node.className = "pill"; node.textContent = `${label}: ${Math.round(Number(value)*100)}`;
+    pills.append(node);
+  }
+  traits.append(pills); root.append(traits);
+
+  if (detail.Squad) {
+    const squad = section("Squad");
+    const line = document.createElement("p"); line.className = "bio";
+    line.textContent = `${detail.Squad.Name} · ${detail.Squad.Side} · ${detail.Squad.MemberCount} members · cohesion ${Math.round(detail.Squad.Cohesion)}`;
+    squad.append(line); root.append(squad);
+  }
+
+  const milestones = section("Milestones");
+  const milestonePills = document.createElement("div"); milestonePills.className = "pills";
+  for (const item of detail.Milestones || []) {
+    const node = document.createElement("span"); node.className = "pill"; node.textContent = item.Name;
+    node.title = item.Description || ""; milestonePills.append(node);
+  }
+  if (!milestonePills.childElementCount) milestonePills.textContent = "No milestones yet.";
+  milestones.append(milestonePills); root.append(milestones);
+
+  const relations = section("Relationships");
+  const relationList = document.createElement("div"); relationList.className = "history";
+  for (const item of detail.Relationships || []) {
+    const node = document.createElement("div"); node.className = "history-item";
+    const left = document.createElement("div");
+    const strong = document.createElement("strong"); strong.textContent = item.OtherNickname;
+    const small = document.createElement("small"); small.textContent = `Shared raids: ${number(item.SharedRaids)} · Rivalry: ${Math.round(item.Rivalry)} · Affinity: ${Math.round(item.Affinity)}`;
+    left.append(strong,small);
+    const right = document.createElement("small"); right.textContent = `${number(item.KillsByThisCareer)} : ${number(item.KillsByOther)}`;
+    node.append(left,right); relationList.append(node);
+  }
+  if (!relationList.childElementCount) relationList.textContent = "No recorded relationships.";
+  relations.append(relationList); root.append(relations);
+
+  const history = section("Recent raid history");
+  const historyList = document.createElement("div"); historyList.className = "history";
+  for (const item of (detail.RecentRaidHistory || []).slice(0,10)) {
+    const node = document.createElement("div"); node.className = "history-item";
+    const left = document.createElement("div");
+    const strong = document.createElement("strong"); strong.textContent = `${item.Map || "Unknown map"} · ${item.Outcome}`;
+    const small = document.createElement("small"); small.textContent = new Date(item.OccurredUtc).toLocaleString();
+    left.append(strong,small);
+    const right = document.createElement("small"); right.textContent = `PMC ${number(item.PmcKills)} · Scav ${number(item.ScavKills)}`;
+    node.append(left,right); historyList.append(node);
+  }
+  if (!historyList.childElementCount) historyList.textContent = "No observed raid history yet.";
+  history.append(historyList); root.append(history);
+}
+
+$("refresh").addEventListener("click", loadOverview);
+$("search").addEventListener("input", (event) => {
+  clearTimeout(searchTimer);
+  searchTimer = setTimeout(() => {
+    state.query = event.target.value;
+    state.offset = 0;
+    loadOverview();
+  }, 250);
+});
+$("previous").addEventListener("click", () => { state.offset = Math.max(0,state.offset-state.limit); loadOverview(); });
+$("next").addEventListener("click", () => { state.offset += state.limit; loadOverview(); });
+loadOverview();
