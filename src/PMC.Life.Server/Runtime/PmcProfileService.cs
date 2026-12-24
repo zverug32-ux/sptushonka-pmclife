@@ -104,7 +104,6 @@ public sealed class PmcProfileService
 
             int displayedAid = accountId == career.AccountId ? career.AccountId : encounter?.AccountId ?? career.AccountId;
             int experience = accountId == career.AccountId ? career.Experience : encounter?.GeneratedExperience ?? career.Experience;
-            int level = accountId == career.AccountId ? career.Level : encounter?.GeneratedLevel ?? career.Level;
             JsonObject equipment = ParseEquipment(encounter?.EquipmentJson);
 
             var counters = new JsonArray();
@@ -127,9 +126,9 @@ public sealed class PmcProfileService
                     ["nickname"] = career.Nickname,
                     ["side"] = career.Side,
                     ["experience"] = experience,
-                    ["prestigeLevel"] = 0,
+                    ["PrestigeLevel"] = 0,
                     ["memberCategory"] = (int)MemberCategory.Default,
-                    ["selectedMemberCategory"] = (int)MemberCategory.Default,
+                    ["SelectedMemberCategory"] = (int)MemberCategory.Default,
                     ["bannedState"] = false,
                     ["bannedUntil"] = 0,
                     ["registrationDate"] = career.CreatedUtc.ToUnixTimeSeconds(),
