@@ -17,6 +17,7 @@ The project is developed in this chat and tracked in this GitHub repository.
 - This repository: `zverug32-ux/sptushonka-pmclife`.
 - **SPTushonka Radar is a separate project.** Do not add a dependency on it or mix its code, issues, or release plan into PMC Life.
 - The original PBT repository is a read-only reference: [harmonyzt/Harmony_Profiles](https://github.com/harmonyzt/Harmony_Profiles). Do not modify it.
+- **BotCallsigns is a required runtime dependency** for PMC Life: [harmonyzt/BotCallsigns, SPT-5.0 branch](https://github.com/harmonyzt/BotCallsigns/tree/SPT-5.0). Its mod GUID is `com.harmonyzt.botcallsigns`, version `3.0.0`.
 - Gravity and SAIN are external mods. Do not fork, rewrite, or modify their code as part of PMC Life. Any integration must happen through clearly defined compatibility boundaries.
 - Do not claim SPT 5.0.0 compatibility until the project builds and is tested against the actual 5.0.0 assemblies/runtime.
 
@@ -71,6 +72,7 @@ This is a map of the reference source, not a commitment to port every feature.
 
 The first implementation is deliberately server-only. The initial vertical slice observes PMC generation and establishes persistent storage. The broader design remains:
 
+- **BotCallsigns integration:** require BotCallsigns 3.x and bridge its USEC/BEAR lists from `BotTable.Types` into SPT 5.0's actual `PmcConfig.PmcNames` pools. BotCallsigns' own code does not write those PMC-specific pools directly.
 - **Domain/Core:** PMC identity, career, traits/archetype, statistics, progression and life-cycle state. Keep this layer independent of SPT classes where practical.
 - **Population service:** create, index, select, retire and restore persistent PMC careers.
 - **SPT 5.0.0 adapter:** connect the domain to the actual bot-generation pipeline, profile creation, raid lifecycle and server DI/router APIs.
@@ -136,18 +138,21 @@ Do not lock in exact classes, interfaces, database technology, or patch points u
 - Verified Harmony postfix on `BotGenerator.PrepareAndGenerateBot(MongoId, BotGenerationDetails)`.
 - First identity prototype: resolves by faction + source nickname, captures/reapplies head/body/feet/hands/voice IDs, and retains the highest observed level/experience.
 - New careers are saved immediately; a 30-second checkpoint and shutdown save persist later changes.
-- GitHub Actions build and ZIP packaging passed on commit `5416013af3ac44765136cd2f6639ae719747bfa5` (run 18). Artifact `PMC-Life-0.1.0` was uploaded and expires after 7 days. The assistant environment itself has no .NET SDK.
-- `docs/SPT_5_COMPATIBILITY.md`, `docs/IDENTITY_MODEL.md`, and `docs/BUILD_AND_INSTALL.md` document verified APIs, prototype limitations, and installation.
+- PMC Life metadata now requires BotCallsigns GUID `com.harmonyzt.botcallsigns` in version range `>=3.0.0 <4.0.0`.
+- `Integrations/BotCallsignsIntegration.cs` runs at `PostLoad + 50`, after BotCallsigns (`PostLoad + 1`) and before population startup (`PostLoad + 100`). It copies BotCallsigns' `BotTable.Types["usec"/"bear"].FirstNames` into SPT 5.0's `PmcConfig.PmcNames` lists. This bridge is necessary because SPT 5.0's `BotNameService` reads `PmcConfig.PmcNames`, not the BotTable lists BotCallsigns modifies.
+- SPT 5.0's default `botRolesThatMustHaveUniqueName` includes `pmcusec` and `pmcbear`, so its own name cache provides another layer of within-session uniqueness.
+- Project version bumped to `0.1.1`; CI now packages `PMC-Life-0.1.1` with BotCallsigns installation instructions. The new build is pending.
+- `docs/SPT_5_COMPATIBILITY.md`, `docs/IDENTITY_MODEL.md`, and `docs/BUILD_AND_INSTALL.md` document verified APIs, dependency integration, prototype limitations, and installation.
 
 **Not yet verified:** the DLL has not been installed or tested in an actual SPT 5.0.0 game/server. The current identity key can merge distinct PMCs if they share the same faction and source nickname. AIDs/profile-view mapping and raid outcome telemetry are not implemented.
 
-**Immediate next action:** test the server mod in SPT 5.0.0, then improve identity disambiguation and encounter mapping before adding raid outcome telemetry.
+**Immediate next action:** verify the 0.1.1 CI build, install BotCallsigns SPT-5.0 plus PMC Life into an actual SPT 5.0.0 server, and confirm the startup logs show both faction name imports. Then improve identity disambiguation and encounter mapping before adding raid outcome telemetry.
 
 ## 10. Instructions for a future assistant
 
 When continuing this project:
 
-1. Read this file, `docs/PBT_SOURCE_AUDIT.md`, `docs/SPT_5_COMPATIBILITY.md`, and `docs/IDENTITY_MODEL.md` first.
+1. Read this file, `docs/PBT_SOURCE_AUDIT.md`, `docs/SPT_5_COMPATIBILITY.md`, `docs/IDENTITY_MODEL.md`, and `docs/BUILD_AND_INSTALL.md` first.
 2. Inspect the current GitHub branch and latest commits; do not assume the documented state is still current.
 3. Continue in `zverug32-ux/sptushonka-pmclife`; never use the Radar repository for PMC Life.
 4. Use the original PBT repository as a reference only and verify licensing before copying code.
