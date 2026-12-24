@@ -16,7 +16,7 @@ PMC Life is independent from SPTushonka Radar. The Radar is a separate project a
 - **Squad foundation:** persistent same-faction squads of up to four members, with leader/role metadata.
 - **Relationships:** idempotent combat/co-raid event processing updates persistent rivalry and affinity.
 - **Raid outcome pipeline:** validates encounter/session/runtime-profile identity, prevents duplicate outcomes and updates observed career counters. It is not yet connected to a trusted raid telemetry source.
-- **Persistence:** schema v3, v1/v2 backup migrations, atomic population snapshots, an exclusive data-directory lock, and per-encounter files with 30-day retention.
+- **Persistence:** schema v4, v1/v2/v3 backup migrations, atomic population snapshots, an exclusive data-directory lock, and per-encounter files with 30-day retention.
 
 ## Current status and limitations
 
@@ -24,7 +24,7 @@ This is a **CI-building prototype, not yet verified in a live raid**.
 
 The persistent career key is faction + source callsign. SPT's unique-name cache prevents simultaneous duplicates for configured PMC roles within a raid; the cache resets between raids. A reused faction + callsign across raids intentionally resolves to the same career. If another mod bypasses SPT's cache and creates same-faction duplicate names in one raid, they remain ambiguous.
 
-The native profile view is currently a basic profile: identity, appearance, and counters are provided, but a persistent gear inventory, hideout, skills, quests and achievements are not yet implemented. Squad membership is stored as world data; it does not yet force SPT to spawn squad members together. Raid outcome processing is implemented as a domain service, but no trusted telemetry adapter currently submits reports.
+The native profile view is currently a basic profile: identity, appearance, and counters are provided, but a persistent hideout, skills, quests and achievements are not yet implemented. The latest generated encounter's equipment snapshot is included in profile views. Squad membership is stored as world data; it does not yet force SPT to spawn squad members together. Raid outcome processing is implemented as a domain service, but no trusted telemetry adapter currently submits reports.
 
 ## Required dependency
 
