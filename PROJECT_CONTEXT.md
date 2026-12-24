@@ -130,7 +130,7 @@ Do not lock in exact classes, interfaces, database technology, or patch points u
 
 ## 9. Current status and next action
 
-**Current target version:** PMC Life 0.10.4, SPT 5.0.0, .NET 10 server + optional netstandard2.1 client observer.
+**Current target version:** PMC Life 0.10.4, SPT 5.0.0, .NET 10 server + optional .NET 10 IL2CPP client observer.
 
 **Implemented in GitHub:**
 - Required BotCallsigns 3.x integration and 3552-call-sign roster seeding in the user's confirmed runtime.
@@ -146,7 +146,7 @@ Do not lock in exact classes, interfaces, database technology, or patch points u
 - Server activity endpoint `/pmclife/activity`, cumulative report validation, encounter/session/runtime-profile checks, durable per-encounter activity snapshots, kill-link relationship updates and batched idempotent final raid outcomes. Despawn alone no longer finalizes an outcome; unknown PMCs become Missing only on the final raid snapshot.
 - Deterministic internal career XP rewards when exact native EFT XP is unavailable; observed level progression, five skill tracks, new combat/time/loot milestones and 100-entry raid history.
 - Dashboard career summaries expose faction kills, survival rate, K/D, playtime, streaks, player kills, near-extracts and loot value; native EFT profile responses now use the current career XP rather than spawn-time XP.
-- Optional BepInEx client observer source in `src/PMC.Life.Client`, plus `scripts/build-client.ps1`. It tracks PMC spawns, active time, deaths, PMC/scav kills and kill links; extraction status is used only if exposed by the client profile. Exact SPT XP/loot is not yet captured.
+- Optional SPT 5.0 IL2CPP client observer source in `src/PMC.Life.Client`, using BepInXDX `BasePlugin`, `SPTushonka.Reflection.Patching.ModulePatch`, and `SPTushonka.Common.Http.RequestHandler`. It tracks PMC spawns, active time, deaths, PMC/scav kills and kill links; extraction status is used only if exposed by the client profile. Exact SPT XP/loot is not yet captured. The client project targets `net10.0` and restores the official SPT 5.0 package set via root `nuget.config`; CI builds and packages the client separately.
 - Bundled read-only `wwwroot` dashboard with population search and career detail views, including actual squad member rosters.
 - Dashboard browser API uses GET path routes and `responsecompressed: 0`; SPT 5 shuffles every POST/PUT body before routing, so plain browser JSON POST requests are not compatible even with `requestcompressed: 0`.
 - Native PMC profile search exposes careers with complete customization ObjectIds. Profile views now construct SPT's typed `GetOtherProfileResponse` directly, include the dogtag field, send a valid customization-stash ObjectId, and log search/view outcomes. Missing required appearance IDs still fall through to SPT rather than being sent to the client.

@@ -103,7 +103,7 @@ The CI workflow runs fourteen tests before packaging: case-insensitive identity 
 
 ## Optional client observer
 
-The client source is in `src/PMC.Life.Client`. It targets netstandard2.1 and references the local SPT 5.0 BepInEx/game assemblies. Use `scripts/build-client.ps1` to build and install it locally. GitHub Actions cannot compile this project without a local SPT installation, so only the server assembly and domain tests are CI-verified.
+The client source is in `src/PMC.Life.Client`. It targets `net10.0` and uses the SPT 5.0 IL2CPP package set (`BepInEx.Unity.IL2CPP`, `EscapeFromTushonka.GameLibs` and `SPTushonka.Modules`) from the SP-Tushonka NuGet feed. It uses `BasePlugin`, SPT `ModulePatch` hooks and `SPTushonka.Common.Http.RequestHandler`. GitHub Actions now builds the client against those packages and publishes a separate client ZIP; this verifies compilation, not in-game behaviour.
 
 ## Deliberate non-goals for this version
 

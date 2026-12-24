@@ -5,13 +5,15 @@
 GitHub Actions workflow: [Build PMC Life](https://github.com/zverug32-ux/sptushonka-pmclife/actions/workflows/build.yml).
 
 The workflow:
-1. Restores the .NET 10 project against stable SPTushonka 5.0.0 packages.
+1. Restores the .NET 10 server project against SPTushonka 5.0.0 packages.
 2. Builds `PMC.Life.Server.dll` in Release configuration.
-3. Packages the DLL and dependency/install instructions into a ZIP artifact.
+3. Restores and builds the optional SPT 5.0 IL2CPP client against the SP-Tushonka NuGet feed.
+4. Runs the fourteen domain tests.
+5. Publishes separate installable server and client ZIP artifacts.
 
 ## Download the latest package
 
-PMC Life 0.10.4 passed [GitHub Actions run #51648659733](https://github.com/zverug32-ux/sptushonka-pmclife/actions/runs/51648659733). Download the `PMC-Life-0.10.4` artifact from that run. Artifacts expire after 7 days.
+The server package `PMC-Life-0.10.4` and client package `PMC-Life-Client-0.1.1` are published as separate artifacts by the latest successful [GitHub Actions run](https://github.com/zverug32-ux/sptushonka-pmclife/actions/workflows/build.yml). Artifacts expire after 7 days.
 
 Artifacts are temporary CI outputs and expire after 7 days. They are CI packages, not GitHub Releases.
 
@@ -34,4 +36,4 @@ Do not delete the `Data` folder when upgrading. Per-spawn encounter aliases are 
 
 A successful CI build proves compilation against the SPT 5.0.0 package set, not in-game correctness.
 
-The current prototype includes stable career/profile identities, per-spawn encounter AIDs, saved encounter equipment snapshots, native profile search/view, deterministic off-screen simulation, squad metadata, relationship processing, career skills/milestones/history and a session-bound raid activity endpoint. CI runs fourteen domain tests before packaging. The optional client observer submits session-bound cumulative reports; reports are validated against the server-issued encounter AID and runtime profile ID, but are not cryptographically signed. Persistent hideout data and actual group-spawn integration are not implemented. The optional client observer is in `src/PMC.Life.Client`; build and install it using [the client instructions](../src/PMC.Life.Client/README.md) and `scripts/build-client.ps1`. It must be compiled against the local SPT 5.0 game assemblies and is not included in the server ZIP. The server ZIP includes the local dashboard's `wwwroot` assets. Live raid verification remains a separate milestone.
+The current prototype includes stable career/profile identities, per-spawn encounter AIDs, saved encounter equipment snapshots, native profile search/view, deterministic off-screen simulation, squad metadata, relationship processing, career skills/milestones/history and a session-bound raid activity endpoint. CI runs fourteen domain tests before packaging. The optional client observer submits session-bound cumulative reports; reports are validated against the server-issued encounter AID and runtime profile ID, but are not cryptographically signed. Persistent hideout data and actual group-spawn integration are not implemented. The optional IL2CPP client observer is in `src/PMC.Life.Client`; CI builds it against the SPT 5.0 package feed and publishes a separate client ZIP. You can also build and install it locally using [the client instructions](../src/PMC.Life.Client/README.md) and `scripts/build-client.ps1`. The server ZIP includes the local dashboard's `wwwroot` assets. Live raid verification remains a separate milestone.
