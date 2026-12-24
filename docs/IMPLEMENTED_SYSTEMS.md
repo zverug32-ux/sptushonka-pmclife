@@ -1,4 +1,4 @@
-# Implemented systems — PMC Life 0.4.0
+# Implemented systems — PMC Life 0.5.0
 
 ## Runtime flow
 
@@ -7,7 +7,7 @@ SPT startup
   ├─ BotCallsigns loads its name pools
   └─ PMC Life PostLoad + 100
        ├─ acquire Data/population.lock
-       ├─ migrate Data/population.json to schema v3 (backup first)
+       ├─ migrate Data/population.json to schema v4 (backup first)
        ├─ load Data/encounters/*.json
        ├─ reserve player/career/encounter AIDs
        ├─ repair stable career identity records
@@ -45,9 +45,9 @@ The source identity key remains normalized faction + callsign. This is reliable 
 ## Data storage
 
 - `Data/population.json`: careers, source index, event ledger, relationships, squads and simulation clock.
-- `Data/population.json.schema-v1.bak` / `.schema-v2.bak`: pre-migration backups.
+- `Data/population.json.schema-v1.bak` / `.schema-v2.bak`: pre-migration backups for schema v1/v2/v3.
 - `Data/population.lock`: exclusive writer lock.
-- `Data/encounters/{AID}.json`: one record per generated spawn, pruned after 30 days.
+- `Data/encounters/{AID}.json`: one record per generated spawn, including equipment/customization snapshots, pruned after 30 days.
 
 Population writes use serialized snapshots and atomic replacement. Encounter writes are per-file and durable before publishing the AID to SPT.
 
@@ -57,7 +57,7 @@ Population writes use serialized snapshots and atomic replacement. Encounter wri
 Observed progression and statistics are separate from synthetic simulation counters. Archetype, biography and personality traits are generated deterministically and do not reroll on server restart.
 
 ### World simulation
-The daily simulator processes only PMCs that have spawned at least once. It uses deterministic per-career/per-day rolls, has a bounded 30-day catch-up window, and records synthetic raids/survival/deaths/kills/XP separately.
+The daily simulator processes only PMCs that have spawned at least once, and never simulates days before a PMC's first observed spawn. It uses deterministic per-career/per-day rolls, has a bounded 30-day catch-up window, and records synthetic raids/survival/deaths/kills/XP separately.
 
 ### Squads
 Spawned PMCs have a stable chance to join a same-faction squad. Squads have up to four members, leader/role assignments, cohesion and persistent identity. This currently does not affect SPT's actual group-spawn decisions.
@@ -69,7 +69,7 @@ Relationships use a canonical sorted career pair. Co-raid events increase affini
 `RaidOutcomeService` validates event, raid, session, encounter AID and runtime profile identity; it applies one outcome per encounter and updates observed career counters. It is not connected to a trusted telemetry source yet.
 
 ### Native profile integration
-Profile search returns persistent career AccountIds. Profile view accepts either a stable career AccountId or a session-scoped encounter AID. The current profile response is minimal and does not include saved equipment, hideout, skills, quests or achievements.
+Profile search returns persistent career AccountIds. Profile view accepts either a stable career AccountId or a session-scoped encounter AID. It includes the latest saved generated equipment snapshot; hideout, skills, quests and achievements remain future work.
 
 ## Deliberate non-goals for this version
 
