@@ -54,10 +54,26 @@ public sealed class PopulationRepository : IDisposable
             State = new PopulationState();
         }
 
-        if (State.SchemaVersion != PopulationState.CurrentSchemaVersion)
+        if (State.SchemaVersion == 1)
+        {
+            // Schema 1 only had careers and the source-name index. Preserve an untouched copy
+            // before introducing the event ledger, relationships and simulation clock.
+            string backupPath = _populationPath + ".schema-v1.bak";
+            if (!File.Exists(backupPath))
+            {
+                File.Copy(_populationPath, backupPath, overwrite: false);
+            }
+
+            State.EventLedger ??= new Dictionary<string, PmcRaidEvent>(StringComparer.Ordinal);
+            State.Relationships ??= new Dictionary<string, PmcRelationship>(StringComparer.Ordinal);
+            State.LastWorldSimulationUtc = DateTimeOffset.UtcNow;
+            State.SchemaVersion = PopulationState.CurrentSchemaVersion;
+            await SaveAsync(cancellationToken);
+        }
+        else if (State.SchemaVersion != PopulationState.CurrentSchemaVersion)
         {
             throw new InvalidDataException(
-                $"Unsupported PMC Life schema {State.SchemaVersion}; expected {PopulationState.CurrentSchemaVersion}."
+                $"Unsupported PMC Life schema {State.SchemaVersion}; expected {PopulationState.CurrentSchemaVersion}. Existing data was not modified."
             );
         }
 
