@@ -6,7 +6,7 @@ namespace PMC.Life.Server.Models;
 /// </summary>
 public sealed class PopulationState
 {
-    public const int CurrentSchemaVersion = 2;
+    public const int CurrentSchemaVersion = 3;
 
     public int SchemaVersion { get; set; } = CurrentSchemaVersion;
     public DateTimeOffset CreatedUtc { get; set; } = DateTimeOffset.UtcNow;
@@ -17,4 +17,5 @@ public sealed class PopulationState
     public Dictionary<string, string> SourceIndex { get; set; } = new(StringComparer.Ordinal);
     public Dictionary<string, PmcRaidEvent> EventLedger { get; set; } = new(StringComparer.Ordinal);
     public Dictionary<string, PmcRelationship> Relationships { get; set; } = new(StringComparer.Ordinal);
+    public Dictionary<string, PmcSquad> Squads { get; set; } = new(StringComparer.Ordinal);
 }
