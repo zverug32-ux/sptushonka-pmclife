@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Text;
 using System.Text.Json;
 using BepInEx;
 using SPTushonka.Common.Http;
@@ -197,6 +198,8 @@ public sealed class PmcNetworkOverlay : MonoBehaviour
     private NemesisDto _nemesis = new();
     private CareerDetailDto? _selectedCareer;
     private string _selectedCareerId = string.Empty;
+    private string _operativeSearch = string.Empty;
+    private int _operativeOffset;
     private string _selectedSquadId = string.Empty;
     private string _error = string.Empty;
     private NetworkTab _tab;
@@ -448,7 +451,12 @@ public sealed class PmcNetworkOverlay : MonoBehaviour
 
         try
         {
-            string overviewJson = RequestHandler.GetJson("/pmclife/dashboard/0/24/");
+            string querySegment = string.IsNullOrWhiteSpace(_operativeSearch)
+                ? string.Empty
+                : EncodeBase64Url(_operativeSearch.Trim()) + "/";
+            string overviewJson = RequestHandler.GetJson(
+                $"/pmclife/dashboard/{_operativeOffset}/10/{querySegment}"
+            );
             string squadJson = RequestHandler.GetJson("/pmclife/squads");
             string worldEventsJson = RequestHandler.GetJson("/pmclife/world-events");
             string nemesisJson = RequestHandler.GetJson("/pmclife/nemesis");
@@ -905,7 +913,19 @@ public sealed class PmcNetworkOverlay : MonoBehaviour
     {
         BuildPageHeading("PMC POPULATION", "CAREER REGISTRY  /  SELECT AN IDENTITY TO OPEN ITS DOSSIER");
         var panel = CreatePanel(_pageRoot!, "Population Roster", 0, 76, 1334, 656, PanelRaised);
-        PanelHeading(panel, "PERSISTENT CAREER REGISTRY", $"{_overview.MatchingCareers:N0} MATCHING IDENTITIES  /  SHOWING LATEST 24", 16);
+        PanelHeading(panel, "PERSISTENT CAREER REGISTRY", $"{_overview.MatchingCareers:N0} MATCHING IDENTITIES", 16);
+        CreateSearchInput(
+            panel,
+            "Operative Search",
+            "SEARCH NAME / FACTION / ARCHETYPE",
+            790,
+            14,
+            390,
+            32,
+            _operativeSearch,
+            SearchOperatives
+        );
+        CreateButton(panel, "Clear Operative Search", "CLEAR", 1190, 14, 120, 32, () => SearchOperatives(string.Empty), false);
 
         CreateText(panel, "Roster Header PMC", "PMC IDENTITY", 9, TextMuted, 24, 54, 420, 18, true);
         CreateText(panel, "Roster Header Faction", "FACTION", 9, TextMuted, 600, 54, 100, 18, true);
@@ -938,7 +958,41 @@ public sealed class PmcNetworkOverlay : MonoBehaviour
             CreateText(row, "Career Kills", career.PmcKills.ToString("N0"), 10, TextMain, 980, 10, 100, 22, false);
             CreateText(row, "Career Survival", $"{career.SurvivalRate:0}%", 10, Accent, 1130, 10, 110, 22, true);
         }
+
+        int first = _overview.Careers.Length == 0 ? 0 : _operativeOffset + 1;
+        int last = _operativeOffset + _overview.Careers.Length;
+        CreateText(panel, "Roster Page", $"{first:N0}-{last:N0}  /  {_overview.MatchingCareers:N0}", 8, TextMuted, 520, 622, 280, 20, false, TextAlignmentOptions.Center);
+        CreateButton(panel, "Roster Previous", "←  PREVIOUS", 18, 618, 150, 30, () =>
+        {
+            if (_operativeOffset >= 10)
+            {
+                _operativeOffset -= 10;
+                Refresh();
+            }
+        }, false);
+        CreateButton(panel, "Roster Next", "NEXT  →", 1160, 618, 150, 30, () =>
+        {
+            if (_operativeOffset + 10 < _overview.MatchingCareers)
+            {
+                _operativeOffset += 10;
+                Refresh();
+            }
+        }, false);
     }
+
+    private void SearchOperatives(string value)
+    {
+        _operativeSearch = value?.Trim() ?? string.Empty;
+        _operativeOffset = 0;
+        _nextRefresh = 0;
+        Refresh();
+    }
+
+    private static string EncodeBase64Url(string value) =>
+        Convert.ToBase64String(Encoding.UTF8.GetBytes(value))
+            .TrimEnd('=')
+            .Replace('+', '-')
+            .Replace('/', '_');
 
     private void OpenCareer(string careerId)
     {
@@ -1126,6 +1180,44 @@ public sealed class PmcNetworkOverlay : MonoBehaviour
         label.overflowMode = TextOverflowModes.Ellipsis;
         label.raycastTarget = false;
         return label;
+    }
+
+    private TMP_InputField CreateSearchInput(
+        Transform parent,
+        string name,
+        string placeholderValue,
+        float x,
+        float y,
+        float width,
+        float height,
+        string initialValue,
+        Action<string> onSubmit
+    )
+    {
+        var root = CreateRect(parent, name, x, y, width, height);
+        var background = root.gameObject.AddComponent<Image>();
+        background.sprite = WhiteSprite;
+        background.color = PanelSoft;
+        background.raycastTarget = true;
+
+        var input = root.gameObject.AddComponent<TMP_InputField>();
+        input.targetGraphic = background;
+        input.lineType = TMP_InputField.LineType.SingleLine;
+        input.characterLimit = 64;
+        input.caretColor = Accent;
+        input.selectionColor = new Color(0.35f, 0.48f, 0.36f, 0.35f);
+
+        var viewport = CreateRect(root, "Text Viewport", 10, 2, width - 20, height - 4);
+        viewport.gameObject.AddComponent<RectMask2D>();
+        var text = CreateText(viewport, "Input Text", string.Empty, 10, TextMain, 0, 0, width - 20, height - 4, false, TextAlignmentOptions.MidlineLeft);
+        var placeholder = CreateText(viewport, "Input Placeholder", placeholderValue, 9, TextMuted, 0, 0, width - 20, height - 4, false, TextAlignmentOptions.MidlineLeft);
+        input.textViewport = viewport;
+        input.textComponent = text;
+        input.placeholder = placeholder;
+        input.text = initialValue ?? string.Empty;
+        input.onEndEdit.AddListener(value => onSubmit(value));
+        AddOutline(root.gameObject, Border);
+        return input;
     }
 
     private Button CreateButton(
