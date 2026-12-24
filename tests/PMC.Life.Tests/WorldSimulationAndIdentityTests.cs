@@ -129,6 +129,34 @@ public sealed class WorldSimulationEngineTests
         Assert.Equal(new DateTimeOffset(2026, 12, 24, 0, 0, 0, TimeSpan.Zero), state.LastWorldSimulationUtc);
     }
 
+    [Fact]
+    public void Advance_RecordsSimulatedSquadOperationsInWorldEventHistory()
+    {
+        PopulationState state = CreateState();
+        state.Careers["career-1"].AggressionRating = 0.9;
+        state.Careers["career-2"].AggressionRating = 0.9;
+        state.Squads.Add("squad-0", new PmcSquad
+        {
+            Id = "squad-0",
+            Name = "Grey Wolves",
+            Side = "USEC",
+            LeaderCareerId = "career-1",
+            MemberCareerIds = ["career-1", "career-2"],
+            Cohesion = 100,
+        });
+
+        WorldSimulationEngine.Advance(
+            state,
+            new DateTimeOffset(2026, 12, 24, 12, 0, 0, TimeSpan.Zero)
+        );
+
+        Assert.Contains(state.WorldEvents, item =>
+            item.Source == "Simulated"
+            && item.EventType == "SquadOperation"
+            && item.SquadId == "squad-0"
+            && item.SquadName == "Grey Wolves");
+    }
+
     private static PopulationState CreateState()
     {
         PopulationState state = new()
