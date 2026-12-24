@@ -68,8 +68,8 @@ public sealed class PmcLifeStartup : IOnLoad, IDisposable
     {
         try
         {
-            bool created = _populationService.ObserveGenerated(bot);
-            if (created)
+            bool shouldSave = _populationService.ObserveGenerated(bot);
+            if (shouldSave)
             {
                 SaveImmediately();
             }
