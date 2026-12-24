@@ -54,11 +54,10 @@ public sealed class PopulationRepository : IDisposable
             State = new PopulationState();
         }
 
-        if (State.SchemaVersion == 1)
+        if (State.SchemaVersion is 1 or 2)
         {
-            // Schema 1 only had careers and the source-name index. Preserve an untouched copy
-            // before introducing the event ledger, relationships and simulation clock.
-            string backupPath = _populationPath + ".schema-v1.bak";
+            int previousVersion = State.SchemaVersion;
+            string backupPath = _populationPath + $".schema-v{previousVersion}.bak";
             if (!File.Exists(backupPath))
             {
                 File.Copy(_populationPath, backupPath, overwrite: false);
@@ -66,7 +65,12 @@ public sealed class PopulationRepository : IDisposable
 
             State.EventLedger ??= new Dictionary<string, PmcRaidEvent>(StringComparer.Ordinal);
             State.Relationships ??= new Dictionary<string, PmcRelationship>(StringComparer.Ordinal);
-            State.LastWorldSimulationUtc = DateTimeOffset.UtcNow;
+            State.Squads ??= new Dictionary<string, PmcSquad>(StringComparer.Ordinal);
+            if (State.LastWorldSimulationUtc <= DateTimeOffset.UnixEpoch)
+            {
+                State.LastWorldSimulationUtc = DateTimeOffset.UtcNow;
+            }
+
             State.SchemaVersion = PopulationState.CurrentSchemaVersion;
             await SaveAsync(cancellationToken);
         }
