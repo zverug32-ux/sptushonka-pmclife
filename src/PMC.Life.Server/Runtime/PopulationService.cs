@@ -144,6 +144,7 @@ public sealed class PopulationService
                 && state.Careers.TryGetValue(careerId, out var existing)
             )
             {
+                bool firstSpawn = !existing.HasSpawned;
                 existing.LastSeenUtc = now;
                 existing.HasSpawned = true;
                 existing.Experience = Math.Max(existing.Experience, info.Experience ?? 0);
@@ -153,7 +154,7 @@ public sealed class PopulationService
                 ApplyAppearance(existing, bot);
                 info.Nickname = existing.Nickname;
                 info.LowerNickname = existing.Nickname.ToLowerInvariant();
-                return false;
+                return firstSpawn;
             }
 
             var career = new PmcCareer
