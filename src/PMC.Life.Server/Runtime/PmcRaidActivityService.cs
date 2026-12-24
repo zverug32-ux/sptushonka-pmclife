@@ -151,8 +151,13 @@ public sealed class PmcRaidActivityService
                         OccurredUtc = DateTimeOffset.UtcNow,
                     };
 
-                    if (encounter.IsNemesis
-                        && (bot.ContactedPlayer || bot.KilledByPlayer || bot.KilledPlayer)
+                    if (NemesisRules.ShouldRecordOutcome(
+                            encounter.IsNemesis,
+                            outcome.Outcome,
+                            bot.ContactedPlayer,
+                            outcome.KilledByPlayer,
+                            outcome.KilledPlayer
+                        )
                         && _repository.State.Careers.TryGetValue(encounter.CareerId, out var nemesisCareer))
                     {
                         pendingNemesisOutcomes.Add((

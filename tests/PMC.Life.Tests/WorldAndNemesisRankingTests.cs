@@ -218,6 +218,19 @@ public sealed class PmcWorldEventRulesTests
     }
 }
 
+public sealed class NemesisOutcomeRulesTests
+{
+    [Fact]
+    public void UnseenNemesisDeathIsRecordedWithoutRevealingTheIdentity()
+    {
+        Assert.True(NemesisRules.ShouldRecordOutcome(true, "Died", false, false, false));
+        Assert.False(NemesisRules.ShouldRecordOutcome(true, "Survived", false, false, false));
+        Assert.False(NemesisRules.ShouldRecordOutcome(true, "Missing", false, false, false));
+        Assert.True(NemesisRules.ShouldRecordOutcome(true, "Survived", true, false, false));
+        Assert.False(NemesisRules.ShouldRecordOutcome(false, "Died", false, false, false));
+    }
+}
+
 public sealed class NemesisVisibilityRulesTests
 {
     [Fact]
