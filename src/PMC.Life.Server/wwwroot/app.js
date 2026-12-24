@@ -151,7 +151,14 @@ function renderDetail(detail) {
     const squad = section("Squad");
     const line = document.createElement("p"); line.className = "bio";
     line.textContent = `${detail.Squad.Name} · ${detail.Squad.Side} · ${detail.Squad.MemberCount} members · cohesion ${Math.round(detail.Squad.Cohesion)}`;
-    squad.append(line); root.append(squad);
+    squad.append(line);
+    const members = document.createElement("div"); members.className = "pills";
+    for (const member of detail.Squad.Members || []) {
+      const node = document.createElement("span"); node.className = "pill";
+      node.textContent = `${member.Nickname} · ${member.Role} · Lv.${member.Level}`;
+      members.append(node);
+    }
+    squad.append(members); root.append(squad);
   }
 
   const milestones = section("Milestones");
