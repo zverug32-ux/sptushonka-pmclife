@@ -15,7 +15,7 @@ PMC Life is independent from SPTushonka Radar. The Radar is a separate project a
 - **Off-screen world simulation:** deterministic daily activity for previously spawned PMCs. Simulated counters remain separate from observed in-game counters.
 - **Squad foundation:** persistent same-faction squads of up to four members, with leader/role metadata.
 - **Relationships:** idempotent combat/co-raid event processing updates persistent rivalry and affinity.
-- **Raid outcome pipeline:** validates encounter/session/runtime-profile identity, prevents duplicate outcomes and updates observed career counters. It is not yet connected to a trusted raid telemetry source.
+- **Raid telemetry:** an optional BepInEx client observer reports cumulative bot activity to the session-bound `/pmclife/activity` endpoint. The server validates session, encounter AID and runtime profile ID, records kill relationships and applies one idempotent final outcome.
 - **Persistence:** schema v5, v1/v2/v3/v4 backup migrations, atomic population snapshots, an exclusive data-directory lock, and per-encounter files with 30-day retention.
 
 ## Current status and limitations
@@ -24,7 +24,7 @@ This is a **CI-tested prototype, not yet verified in a live raid**.
 
 The persistent career key is faction + source callsign. SPT's unique-name cache prevents simultaneous duplicates for configured PMC roles within a raid; the cache resets between raids. A reused faction + callsign across raids intentionally resolves to the same career. If another mod bypasses SPT's cache and creates same-faction duplicate names in one raid, they remain ambiguous.
 
-The native profile view is currently a basic profile: identity, appearance, and counters are provided, but a persistent hideout, skills, quests and achievements are not yet implemented. The latest generated encounter's equipment snapshot is included in profile views. Squad membership is stored as world data; it does not yet force SPT to spawn squad members together. Raid outcome processing is implemented as a domain service, but no trusted telemetry adapter currently submits reports.
+The native profile view is currently a basic profile: identity, appearance, and counters are provided, but a persistent hideout, skills, quests and achievements are not yet implemented. The latest generated encounter's equipment snapshot is included in profile views. Squad membership is stored as world data; it does not yet force SPT to spawn squad members together. The client observer is session-bound but not cryptographically signed; it is intended for local single-player SPT. Exact SPT XP and loot value are not yet reported, and survival is credited only when a successful exit status is exposed by the client profile.
 
 ## Required dependency
 
