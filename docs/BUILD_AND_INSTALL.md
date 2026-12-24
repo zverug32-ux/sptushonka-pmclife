@@ -11,7 +11,7 @@ The workflow:
 
 ## Download the latest package
 
-Open the [Actions workflow runs](https://github.com/zverug32-ux/sptushonka-pmclife/actions/workflows/build.yml), select a successful run, and download the `PMC-Life-0.4.0` artifact.
+Open the [Actions workflow runs](https://github.com/zverug32-ux/sptushonka-pmclife/actions/workflows/build.yml), select a successful run, and download the `PMC-Life-0.5.0` artifact.
 
 Artifacts are temporary CI outputs and expire after 7 days. They are CI packages, not GitHub Releases.
 
@@ -26,7 +26,7 @@ Artifacts are temporary CI outputs and expire after 7 days. They are CI packages
 
 ## Data upgrade
 
-Version 0.4.0 uses population schema v3. Existing schema v1/v2 data is migrated automatically. Before writing the new schema, PMC Life preserves a backup named `population.json.schema-v1.bak` or `population.json.schema-v2.bak`.
+Version 0.5.0 uses population schema v4. Existing schema v1/v2/v3 data is migrated automatically. Before writing the new schema, PMC Life preserves a backup named `population.json.schema-v1.bak`, `.schema-v2.bak` or `.schema-v3.bak`.
 
 Do not delete the `Data` folder when upgrading. Per-spawn encounter aliases are stored under `Data/encounters/`.
 
@@ -34,4 +34,4 @@ Do not delete the `Data` folder when upgrading. Per-spawn encounter aliases are 
 
 A successful CI build proves compilation against the SPT 5.0.0 package set, not in-game correctness.
 
-The current prototype includes stable career/profile identities, per-spawn encounter AIDs, basic native profile search/view, deterministic off-screen simulation, squad metadata, relationship processing and an idempotent raid-outcome service. Raid outcome processing is not yet connected to a trusted telemetry source. Persistent gear/hideout profile data and actual group-spawn integration are not implemented. Live raid verification remains a separate milestone.
+The current prototype includes stable career/profile identities, per-spawn encounter AIDs, saved encounter equipment snapshots, native profile search/view, deterministic off-screen simulation, squad metadata, relationship processing and an idempotent raid-outcome service. Raid outcome processing is not yet connected to a trusted telemetry source. Persistent hideout data and actual group-spawn integration are not implemented. Live raid verification remains a separate milestone.
