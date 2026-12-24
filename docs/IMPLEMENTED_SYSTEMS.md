@@ -30,6 +30,11 @@ Client activity
   ├─ collect cumulative active time, deaths and kill links
   ├─ POST /pmclife/activity with encounter AID + runtime profile ID
   └─ server validates SPT session and applies idempotent outcomes
+
+Local dashboard
+  ├─ wwwroot static page
+  ├─ POST /pmclife/dashboard for search and population summary
+  └─ POST /pmclife/career for career details
 ```
 
 ## Identity layers
@@ -84,6 +89,10 @@ The client observer is session-bound but not cryptographically signed; it is int
 
 Profile search returns persistent career AccountIds. Profile view accepts either a stable career AccountId or a session-scoped encounter AID. It includes the latest saved encounter equipment snapshot; hideout, skills, quests and achievements remain future work.
 
+### Local dashboard
+
+The server package includes a read-only `wwwroot` dashboard. It uses authenticated POST routes `/pmclife/dashboard` and `/pmclife/career` to search careers and display stats, biography, traits, skill progress, milestones, squad, relationships and recent raid history. It does not mutate population data.
+
 ## Automated domain tests
 
 The CI workflow runs seven tests before packaging: case-insensitive identity keys, Unicode normalization, deterministic simulation, first-spawn gating, separation of synthetic and observed stats, retired/unspawned filtering, and the 30-day catch-up cap.
@@ -92,7 +101,7 @@ The CI workflow runs seven tests before packaging: case-insensitive identity key
 
 The client source is in `src/PMC.Life.Client`. It targets netstandard2.1 and references the local SPT 5.0 BepInEx/game assemblies. Use `scripts/build-client.ps1` to build and install it locally. GitHub Actions cannot compile this project without a local SPT installation, so only the server assembly and domain tests are CI-verified.
 
-## Local dashboard\n\nThe mod packages a read-only `wwwroot` dashboard. It uses authenticated POST routes `/pmclife/dashboard` and `/pmclife/career` to search careers and display stats, biography, traits, skill progress, milestones, squad, relationships and recent raid history. It does not mutate population data.\n\n## Deliberate non-goals for this version
+## Deliberate non-goals for this version
 
 - No dependency on SPTushonka Radar.
 - No modification/fork of Gravity or SAIN.
