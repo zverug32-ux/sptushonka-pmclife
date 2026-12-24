@@ -11,6 +11,7 @@ public sealed class PmcEncounter
     public string SessionId { get; set; } = string.Empty;
     public string RuntimeProfileId { get; set; } = string.Empty;
     public string Map { get; set; } = string.Empty;
+    public string SptGroupId { get; set; } = string.Empty;
     public DateTimeOffset GeneratedUtc { get; set; } = DateTimeOffset.UtcNow;
     public int GeneratedLevel { get; set; } = 1;
     public int GeneratedExperience { get; set; }
