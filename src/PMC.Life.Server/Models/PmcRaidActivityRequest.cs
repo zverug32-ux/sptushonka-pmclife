@@ -12,6 +12,7 @@ public sealed class PmcRaidActivityRequest : IRequestData
     public string RaidId { get; set; } = string.Empty;
     public string Map { get; set; } = string.Empty;
     public bool RaidEnded { get; set; }
+    public int PlayerLevel { get; set; } = 1;
     public List<PmcBotActivity> Bots { get; set; } = [];
 }
 

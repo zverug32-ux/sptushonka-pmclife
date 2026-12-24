@@ -24,6 +24,7 @@ public sealed class PopulationService
     private readonly PmcConfig _pmcConfig;
     private readonly SaveServer _saveServer;
     private readonly JsonUtil _jsonUtil;
+    private readonly NemesisService _nemesisService;
     private readonly HashSet<int> _allocatedAccountIds = new();
     private readonly HashSet<string> _allocatedProfileIds = new(StringComparer.OrdinalIgnoreCase);
 
@@ -32,7 +33,8 @@ public sealed class PopulationService
         EncounterRepository encounterRepository,
         PmcConfig pmcConfig,
         SaveServer saveServer,
-        JsonUtil jsonUtil
+        JsonUtil jsonUtil,
+        NemesisService nemesisService
     )
     {
         _repository = repository;
@@ -40,6 +42,7 @@ public sealed class PopulationService
         _pmcConfig = pmcConfig;
         _saveServer = saveServer;
         _jsonUtil = jsonUtil;
+        _nemesisService = nemesisService;
     }
 
     public void RebuildIndex()
@@ -291,10 +294,33 @@ public sealed class PopulationService
             DateTimeOffset now = DateTimeOffset.UtcNow;
             bool newCareer = false;
 
-            if (
-                !state.SourceIndex.TryGetValue(sourceKey, out string? careerId)
-                || !state.Careers.TryGetValue(careerId, out var career)
-            )
+            string? forcedNemesisCareerId = _nemesisService.TryGetSpawnCareerId(
+                sessionId.ToString(),
+                side,
+                now,
+                out bool nemesisStateChanged
+            );
+            PmcCareer? career = null;
+            bool isNemesis = false;
+
+            if (!string.IsNullOrWhiteSpace(forcedNemesisCareerId)
+                && state.Careers.TryGetValue(forcedNemesisCareerId, out var selectedNemesis)
+                && !selectedNemesis.Retired
+                && selectedNemesis.Side.Equals(side, StringComparison.OrdinalIgnoreCase))
+            {
+                career = selectedNemesis;
+                isNemesis = true;
+            }
+
+            if (career is null
+                && state.SourceIndex.TryGetValue(sourceKey, out string? existingCareerId)
+                && state.Careers.TryGetValue(existingCareerId, out var existingCareer)
+                && !existingCareer.Retired)
+            {
+                career = existingCareer;
+            }
+
+            if (career is null)
             {
                 career = new PmcCareer
                 {
@@ -320,6 +346,11 @@ public sealed class PopulationService
                 newCareer = true;
             }
 
+            if (!isNemesis && _nemesisService.IsCurrentNemesis(sessionId.ToString(), career.Id))
+            {
+                isNemesis = true;
+            }
+
             bool firstSpawn = !career.HasSpawned;
             if (firstSpawn)
             {
@@ -343,6 +374,8 @@ public sealed class PopulationService
                 CareerId = career.Id,
                 SessionId = sessionId.ToString(),
                 RuntimeProfileId = bot.Id.Value.ToString(),
+                SptGroupId = bot.Info?.GroupId ?? string.Empty,
+                IsNemesis = isNemesis,
                 Map = details.Location ?? "unknown",
                 GeneratedUtc = now,
                 GeneratedLevel = info.Level ?? career.Level,
@@ -357,7 +390,7 @@ public sealed class PopulationService
             _encounterRepository.Save(encounter);
             bot.Aid = encounterAccountId;
 
-            return newCareer || firstSpawn;
+            return newCareer || firstSpawn || nemesisStateChanged || isNemesis;
         }
     }
 

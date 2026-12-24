@@ -227,6 +227,59 @@ public sealed class SquadService
         career.SquadId = squad.Id;
     }
 
+    public void RecordObservedOutcome(
+        PopulationState state,
+        PmcCareer career,
+        PmcEncounter encounter,
+        PmcRaidOutcomeReport report
+    )
+    {
+        if (string.IsNullOrWhiteSpace(encounter.SptGroupId)
+            || string.IsNullOrWhiteSpace(career.SquadId)
+            || !state.Squads.TryGetValue(career.SquadId, out var squad)
+            || squad.Disbanded)
+        {
+            return;
+        }
+
+        string operationEventId = $"{report.RaidId}:squad-operation:{squad.Id}";
+        if (!state.EventLedger.ContainsKey(operationEventId))
+        {
+            squad.ObservedOperations++;
+            state.EventLedger[operationEventId] = new PmcRaidEvent
+            {
+                EventId = operationEventId,
+                RaidId = report.RaidId,
+                EventType = "SquadObservedOperation",
+                CareerId = career.Id,
+                OccurredUtc = report.OccurredUtc,
+            };
+        }
+
+        squad.ObservedKills += report.PmcKills;
+        if (report.KilledPlayer) squad.ObservedPlayerKills++;
+        if (report.Outcome == "Survived")
+        {
+            squad.ObservedSurvivals++;
+            squad.Reputation += 1.0;
+            squad.Cohesion = Math.Clamp(squad.Cohesion + 0.15, 0, 100);
+        }
+        else if (report.Outcome == "Died")
+        {
+            squad.ObservedLosses++;
+            squad.Reputation -= 1.5;
+            squad.Cohesion = Math.Clamp(squad.Cohesion - 0.5, 0, 100);
+        }
+
+        squad.Reputation = Math.Clamp(
+            squad.Reputation + report.PmcKills * 0.65 + (report.KilledPlayer ? 1.5 : 0),
+            -100,
+            100
+        );
+        squad.LastObservedUtc = report.OccurredUtc;
+        squad.LastActiveUtc = report.OccurredUtc;
+    }
+
     public PmcSquad? GetForCareer(string careerId)
     {
         lock (_repository.SyncRoot)

@@ -22,6 +22,7 @@ public sealed class PmcRaidActivityService
     private readonly EncounterRepository _encounters;
     private readonly RaidOutcomeService _outcomes;
     private readonly RelationshipService _relationships;
+    private readonly NemesisService _nemesisService;
     private readonly ISptLogger<PmcRaidActivityService> _logger;
 
     public PmcRaidActivityService(
@@ -29,6 +30,7 @@ public sealed class PmcRaidActivityService
         EncounterRepository encounters,
         RaidOutcomeService outcomes,
         RelationshipService relationships,
+        NemesisService nemesisService,
         ISptLogger<PmcRaidActivityService> logger
     )
     {
@@ -36,6 +38,7 @@ public sealed class PmcRaidActivityService
         _encounters = encounters;
         _outcomes = outcomes;
         _relationships = relationships;
+        _nemesisService = nemesisService;
         _logger = logger;
     }
 
@@ -49,6 +52,7 @@ public sealed class PmcRaidActivityService
             || request.Map.Length > 64
             || request.Bots is null
             || request.Bots.Count > MaximumBotsPerReport
+            || request.PlayerLevel is < 1 or > 79
         )
         {
             response.Message = "Invalid activity protocol, raid ID, map or bot count.";
@@ -58,7 +62,9 @@ public sealed class PmcRaidActivityService
         var pendingOutcomes = new List<PmcRaidOutcomeReport>();
         var pendingEncounterSaves = new Dictionary<int, PmcEncounter>();
         var pendingKills = new HashSet<(string EventId, string AttackerCareerId, string VictimCareerId)>();
+        var pendingNemesisOutcomes = new List<(string CareerId, string Nickname, string Outcome, bool KilledByPlayer, bool KilledPlayer, DateTimeOffset OccurredUtc)>();
         string session = sessionId.ToString();
+        bool playerWorldChanged = _nemesisService.RecordPlayerProgress(session, request.PlayerLevel);
 
         foreach (var bot in request.Bots)
         {
@@ -131,6 +137,19 @@ public sealed class PmcRaidActivityService
                         ActiveSeconds = encounter.LastReportedActiveSeconds,
                         OccurredUtc = DateTimeOffset.UtcNow,
                     };
+
+                    if (encounter.IsNemesis
+                        && _repository.State.Careers.TryGetValue(encounter.CareerId, out var nemesisCareer))
+                    {
+                        pendingNemesisOutcomes.Add((
+                            encounter.CareerId,
+                            nemesisCareer.Nickname,
+                            outcome.Outcome,
+                            outcome.KilledByPlayer,
+                            outcome.KilledPlayer,
+                            outcome.OccurredUtc
+                        ));
+                    }
                 }
 
                 foreach (int victimAccountId in (bot.KilledPmcAccountIds ?? [])
@@ -162,6 +181,20 @@ public sealed class PmcRaidActivityService
 
             if (outcome is not null)
                 pendingOutcomes.Add(outcome);
+        }
+
+        foreach (var nemesisOutcome in pendingNemesisOutcomes)
+        {
+            playerWorldChanged |= _nemesisService.RecordEncounter(
+                session,
+                request.RaidId,
+                nemesisOutcome.CareerId,
+                nemesisOutcome.Nickname,
+                nemesisOutcome.Outcome,
+                nemesisOutcome.KilledByPlayer,
+                nemesisOutcome.KilledPlayer,
+                nemesisOutcome.OccurredUtc
+            );
         }
 
         // Keep cumulative telemetry durable even before a final raid outcome arrives.
@@ -206,7 +239,7 @@ public sealed class PmcRaidActivityService
                 _logger.Error($"[PMC Life] Could not commit {pendingOutcomes.Count} raid outcome(s). {ex}");
             }
         }
-        else if (response.RelationshipsApplied > 0)
+        else if (response.RelationshipsApplied > 0 || playerWorldChanged)
         {
             try
             {

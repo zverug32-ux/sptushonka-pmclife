@@ -20,18 +20,21 @@ public sealed class RaidOutcomeService
     private readonly PopulationRepository _repository;
     private readonly EncounterRepository _encounters;
     private readonly CareerProgressionService _progressionService;
+    private readonly SquadService _squadService;
     private readonly ISptLogger<RaidOutcomeService> _logger;
 
     public RaidOutcomeService(
         PopulationRepository repository,
         EncounterRepository encounters,
         CareerProgressionService progressionService,
+        SquadService squadService,
         ISptLogger<RaidOutcomeService> logger
     )
     {
         _repository = repository;
         _encounters = encounters;
         _progressionService = progressionService;
+        _squadService = squadService;
         _logger = logger;
     }
 
@@ -94,6 +97,7 @@ public sealed class RaidOutcomeService
                 }
 
                 int experienceDelta = _progressionService.ApplyObservedRaid(career, encounter, report);
+                _squadService.RecordObservedOutcome(state, career, encounter, report);
                 encounter.OutcomeApplied = true;
                 encounter.Outcome = report.Outcome;
                 encounter.EndedUtc = report.OccurredUtc;

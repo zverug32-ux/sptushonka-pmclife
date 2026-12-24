@@ -92,12 +92,66 @@ public static class WorldSimulationEngine
                 career.LastSimulationUtc = cursor.AddDays(1);
             }
 
+            AdvanceSquads(state, cursor);
             cursor = cursor.AddDays(1);
             daysAdvanced++;
         }
 
         state.LastWorldSimulationUtc = cursor;
         return (daysAdvanced, raids);
+    }
+
+    private static void AdvanceSquads(PopulationState state, DateTimeOffset day)
+    {
+        string dayKey = day.ToString("yyyy-MM-dd");
+        foreach (var squad in state.Squads.Values)
+        {
+            if (squad.Disbanded) continue;
+
+            var members = squad.MemberCareerIds
+                .Where(state.Careers.ContainsKey)
+                .Select(id => state.Careers[id])
+                .Where(career => !career.Retired && career.HasSpawned)
+                .ToList();
+
+            if (members.Count < 2) continue;
+
+            double averageAggression = members.Average(career => career.AggressionRating);
+            double averageSurvival = members.Average(career => career.SurvivalRating);
+            double operationChance = Math.Clamp(
+                0.18 + squad.Cohesion / 100.0 * 0.20 + averageAggression * 0.18,
+                0.15,
+                0.65
+            );
+
+            if (StableRoll(squad.Id + ":squad-operation:" + dayKey) >= operationChance)
+                continue;
+
+            squad.SimulatedOperations++;
+            bool survived = StableRoll(squad.Id + ":squad-outcome:" + dayKey)
+                < Math.Clamp(averageSurvival * (0.75 + squad.Cohesion / 400.0), 0.05, 0.95);
+            double killRoll = StableRoll(squad.Id + ":squad-kills:" + dayKey);
+            int kills = killRoll < averageAggression * 0.12
+                ? 2
+                : killRoll < averageAggression * 0.42 ? 1 : 0;
+
+            squad.SimulatedKills += kills;
+            if (survived)
+            {
+                squad.SimulatedSurvivals++;
+                squad.Reputation += 0.45;
+                squad.Cohesion = Math.Clamp(squad.Cohesion + 0.1, 0, 100);
+            }
+            else
+            {
+                squad.SimulatedLosses++;
+                squad.Reputation -= 0.65;
+                squad.Cohesion = Math.Clamp(squad.Cohesion - 0.35, 0, 100);
+            }
+
+            squad.Reputation = Math.Clamp(squad.Reputation + kills * 0.2, -100, 100);
+            squad.LastActiveUtc = day.AddDays(1);
+        }
     }
 
     private static double ActivityChance(string archetype) => archetype switch

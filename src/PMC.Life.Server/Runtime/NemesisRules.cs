@@ -1,0 +1,23 @@
+namespace PMC.Life.Server.Runtime;
+
+/// <summary>
+/// Pure balancing rules for the player-specific Nemesis system.
+/// The rival is a persistent identity; spawn frequency scales gradually with player progression.
+/// </summary>
+public static class NemesisRules
+{
+    public static double CalculatePlayerHeat(int playerLevel)
+    {
+        int level = Math.Clamp(playerLevel, 1, 79);
+        return Math.Clamp((level - 1) * 1.25, 0, 85);
+    }
+
+    public static double CalculateSpawnChance(int playerLevel, double playerHeat)
+    {
+        if (playerLevel < 10) return 0;
+
+        double progression = (Math.Clamp(playerLevel, 1, 79) - 10) * 0.0018;
+        double notoriety = Math.Clamp(playerHeat, 0, 100) * 0.0003;
+        return Math.Clamp(0.025 + progression + notoriety, 0, 0.15);
+    }
+}

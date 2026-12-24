@@ -66,6 +66,7 @@ public sealed class PopulationRepository : IDisposable
             State.EventLedger ??= new Dictionary<string, PmcRaidEvent>(StringComparer.Ordinal);
             State.Relationships ??= new Dictionary<string, PmcRelationship>(StringComparer.Ordinal);
             State.Squads ??= new Dictionary<string, PmcSquad>(StringComparer.Ordinal);
+            State.PlayerWorlds ??= new Dictionary<string, PmcPlayerWorldState>(StringComparer.Ordinal);
             if (State.LastWorldSimulationUtc <= DateTimeOffset.UnixEpoch)
             {
                 State.LastWorldSimulationUtc = DateTimeOffset.UtcNow;
@@ -80,6 +81,8 @@ public sealed class PopulationRepository : IDisposable
                 $"Unsupported PMC Life schema {State.SchemaVersion}; expected {PopulationState.CurrentSchemaVersion}. Existing data was not modified."
             );
         }
+
+        State.PlayerWorlds ??= new Dictionary<string, PmcPlayerWorldState>(StringComparer.Ordinal);
 
         if (!File.Exists(_populationPath))
         {
