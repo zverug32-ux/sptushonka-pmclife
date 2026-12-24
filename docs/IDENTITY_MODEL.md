@@ -1,6 +1,6 @@
 # PMC Life identity and encounter model
 
-Status: persistent roster, stable career/profile identities and per-spawn encounter aliases are implemented. Native profile search/view hooks and a basic profile response are included. Live raid verification is pending.
+Status: persistent roster, stable career/profile identities, per-spawn encounter aliases and per-encounter equipment snapshots are implemented. Native profile search/view hooks and a basic profile response are included. Live raid verification is pending.
 
 ## 1. Three different identifiers
 
@@ -29,10 +29,10 @@ The bridge trims and deduplicates names case-insensitively. If a source file is 
 
 At startup:
 1. Load `Data/population.json` and acquire the exclusive population lock.
-2. Migrate schema v1/v2 to v3, preserving a `.schema-vN.bak` copy before writing.
+2. Migrate schema v1/v2/v3/v3 to v4, preserving a `.schema-vN.bak` copy before writing.
 3. Load per-spawn encounter aliases from `Data/encounters/`.
 4. Reserve player, career and encounter account IDs.
-5. Repair missing ProfileIds, AccountIds, archetypes, personality traits and biographies for existing careers.
+5. Repair missing ProfileIds, AccountIds, first-spawn timestamps, archetypes, personality traits and biographies for existing careers.
 6. Seed one persistent career for every unique faction + callsign in SPT's PMC name pools.
 7. Repair squad references and advance the off-screen simulation clock.
 8. Install generation and native profile hooks.
@@ -62,7 +62,7 @@ PMC Life patches SPT's `ProfileController.SearchProfiles` and `ProfileController
 - Viewing an encounter AID is restricted to the session that generated that encounter.
 - Unknown IDs and failed PMC lookups fall through to SPT's native implementation.
 
-The current profile is intentionally minimal: identity, appearance, observed/simulated counters, empty equipment, and an empty hideout structure. Persistent loadouts, inventory snapshots, skills, quests, achievements and a richer web profile are future work.
+The current profile includes identity, appearance, observed/simulated counters and the latest saved encounter equipment. The hideout is empty; persistent skills, quests, achievements and a richer web profile are future work.
 
 ## 6. Career, simulation and social state
 
@@ -88,7 +88,7 @@ This service is not yet connected to a trusted telemetry adapter. Do not treat s
 
 - Identity resolution is still faction + source callsign. Same-raid duplicate names from a mod bypassing SPT's unique-name cache cannot yet be disambiguated.
 - Raid outcome ingestion has no trusted live telemetry source yet.
-- Profile view does not yet include persistent equipment, hideout, skills, quests or achievements.
+- Profile view now includes the latest generated equipment snapshot. Hideout, skills, quests and achievements remain unimplemented.
 - Squads and relationships are stored, but are not yet connected to actual group-spawn selection or live combat telemetry.
 - Runtime behaviour has not yet been verified in an actual SPT 5.0.0 raid.
 
