@@ -49,3 +49,10 @@ The server updates observed raids, survival/death counters, faction kills, playt
 The route validates session and encounter identity, but the client observer is not cryptographically signed. This protocol is intended for local single-player SPT, not a public server where an untrusted client can fabricate reports.
 
 The current client observer reports active time and kill counts but does not yet provide exact SPT XP or reliable loot valuation.
+
+
+## Nemesis first-contact visibility
+
+The server marks first contact when an accepted cumulative activity report contains the current Nemesis encounter AID. The client observer reports registered PMC bots in the player's raid; therefore this is a confirmed same-raid presence event, not a visual line-of-sight claim. The first accepted report unlocks the Nemesis section in PMC Network. Repeated reports for the same raid are idempotent. Final raid outcome processing remains a separate event and records whether the rival survived, died, killed the player or was defeated by the player.
+
+A newly assigned replacement remains hidden even if the player has met a previous Nemesis. The archive is visible after the first rival has been encountered, but the current replacement's identity is not returned by the dashboard API until its own contact event.

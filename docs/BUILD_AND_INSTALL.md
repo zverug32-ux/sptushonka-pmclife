@@ -13,7 +13,7 @@ The workflow:
 
 ## Download the latest package
 
-The server package `PMC-Life-0.11.0` and client package `PMC-Life-Client-0.1.5` are published as separate artifacts by the latest successful [GitHub Actions run](https://github.com/zverug32-ux/sptushonka-pmclife/actions/workflows/build.yml). Artifacts expire after 7 days.
+The server package `PMC-Life-0.11.1` and client package `PMC-Life-Client-0.2.0` are published as separate artifacts by the latest successful [GitHub Actions run](https://github.com/zverug32-ux/sptushonka-pmclife/actions/workflows/build.yml). Artifacts expire after 7 days.
 
 Artifacts are temporary CI outputs and expire after 7 days. They are CI packages, not GitHub Releases.
 
@@ -29,7 +29,7 @@ Artifacts are temporary CI outputs and expire after 7 days. They are CI packages
 
 ## Data upgrade
 
-Version 0.11.0 uses population schema v7. Existing schema v1-v6 data is migrated automatically. Before writing the new schema, PMC Life preserves a backup named `population.json.schema-vN.bak` matching the schema version being upgraded.
+Version 0.11.1 uses population schema v7. Existing schema v1-v6 data is migrated automatically. Before writing the new schema, PMC Life preserves a backup named `population.json.schema-vN.bak` matching the schema version being upgraded.
 
 Do not delete the `Data` folder when upgrading. Per-spawn encounter aliases are stored under `Data/encounters/`.
 

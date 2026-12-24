@@ -1,4 +1,4 @@
-# Implemented systems — PMC Life 0.11.0
+# Implemented systems — PMC Life 0.11.1
 
 ## Runtime flow
 
@@ -118,3 +118,15 @@ The client source is in `src/PMC.Life.Client`. It targets `net10.0` and uses the
 - No hard APBS dependency.
 - No PBT code copied into this repository.
 - No claim of live raid correctness until tested in the actual SPT 5.0.0 runtime.
+
+
+## In-game PMC Network — client 0.2.0
+
+- Native Unity Canvas interface; the old IMGUI debug window is not used.
+- Overview shows persistent population metrics, the top squad ranking, world activity and recently observed operatives.
+- Squad ranking rows are selectable and open a squad dossier with leader, members, cohesion, reputation, observed operations and simulated operations.
+- Operative cards open the persistent career dossier.
+- The Nemesis navigation item and its overview panel are absent until telemetry records the rival in one of the player's raids.
+- The server records first contact from the first accepted cumulative report containing the current Nemesis encounter. This means the rival was present in the same raid and observed by the client bridge; it does not claim that the player visually spotted the bot.
+- After a rival has been revealed once, the archive remains available. A replacement rival remains undisclosed until its own first in-raid contact.
+- Existing schema-v7 saves remain compatible. The visibility rule uses the stored reveal flag and encounter timestamps to recognize an already encountered current rival from an older save.

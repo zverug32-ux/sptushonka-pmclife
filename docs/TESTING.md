@@ -29,5 +29,9 @@ The GitHub Actions build runs the tests after compiling the server project and b
 17. Squad ranking combines observed and simulated operations, kills and outcomes.
 18. Squad popularity increases with accumulated activity.
 19. Extreme career XP rewards are capped.
+20. A newly assigned Nemesis remains hidden until an in-raid contact is recorded.
+21. A first contact reveals the current rival.
+22. A replacement remains hidden even when a previous rival has already been encountered.
+23. Legacy schema-v7 state still reveals a current rival whose encounter timestamp predates the new reveal flag.
 
 These are domain tests. They do not replace runtime validation against an actual SPT 5.0.0 server or an in-game raid.
