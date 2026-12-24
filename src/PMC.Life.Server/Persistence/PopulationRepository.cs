@@ -7,7 +7,7 @@ using SPTarkov.Server.Core.Helpers.Server;
 namespace PMC.Life.Server.Persistence;
 
 [Injectable(InjectionType.Singleton)]
-public sealed class PopulationRepository
+public sealed class PopulationRepository : IDisposable
 {
     private static readonly JsonSerializerOptions JsonOptions = new()
     {
@@ -18,6 +18,7 @@ public sealed class PopulationRepository
     private readonly ModHelper _modHelper;
     private readonly SemaphoreSlim _saveGate = new(1, 1);
     private string? _populationPath;
+    private FileStream? _ownershipLock;
 
     public PopulationState State { get; private set; } = new();
 
@@ -31,6 +32,14 @@ public sealed class PopulationRepository
         string modDirectory = _modHelper.GetAbsolutePathToModFolder(typeof(PopulationRepository).Assembly);
         string dataDirectory = Path.Combine(modDirectory, "Data");
         Directory.CreateDirectory(dataDirectory);
+
+        // Prevent two server processes from writing the same population directory.
+        _ownershipLock = new FileStream(
+            Path.Combine(dataDirectory, "population.lock"),
+            FileMode.OpenOrCreate,
+            FileAccess.ReadWrite,
+            FileShare.None
+        );
 
         _populationPath = Path.Combine(dataDirectory, "population.json");
 
@@ -95,5 +104,12 @@ public sealed class PopulationRepository
 
             _saveGate.Release();
         }
+    }
+
+    public void Dispose()
+    {
+        _ownershipLock?.Dispose();
+        _ownershipLock = null;
+        _saveGate.Dispose();
     }
 }
