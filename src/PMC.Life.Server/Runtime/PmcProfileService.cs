@@ -116,6 +116,7 @@ public sealed class PmcProfileService
             AddCounter(counters, career.SimulatedRaids, "PmcLife", "SimulatedRaids");
             AddCounter(counters, career.SimulatedSurvived, "PmcLife", "SimulatedSurvived");
             AddCounter(counters, career.SimulatedDeaths, "PmcLife", "SimulatedDeaths");
+            AddCounter(counters, career.Milestones.Count, "PmcLife", "Milestones");
 
             var response = new JsonObject
             {
