@@ -143,12 +143,12 @@ Do not lock in exact classes, interfaces, database technology, or patch points u
 - SPT 5.0's default `botRolesThatMustHaveUniqueName` includes `pmcusec` and `pmcbear`. `BotNameService` prevents duplicate names within a raid, but `LocationLifecycleService` clears that cache before a new raid; a callsign can therefore recur across raids.
 - `PopulationService.SeedFromNamePools()` now creates a persistent career for every unique faction + callsign in `PmcConfig.PmcNames` before installing the generation hook. The roster is saved at startup. First spawn captures appearance and is saved immediately; later spawns restore appearance and update progress.
 - `PmcCareer.HasSpawned` distinguishes roster entries that have never appeared in a raid.
-- Project version bumped to `0.1.2`; CI now packages `PMC-Life-0.1.2` with BotCallsigns installation instructions. The new build is pending.
+- Project version bumped to `0.1.2`; GitHub Actions run #40 passed, including Release build and ZIP packaging. Artifact `PMC-Life-0.1.2` is available until 2026-12-31: [run #40](https://github.com/zverug32-ux/sptushonka-pmclife/actions/runs/51629855863).
 - `docs/SPT_5_COMPATIBILITY.md`, `docs/IDENTITY_MODEL.md`, and `docs/BUILD_AND_INSTALL.md` document verified APIs, dependency integration, prototype limitations, and installation.
 
 **Not yet verified:** the DLL has not been installed or tested in an actual SPT 5.0.0 game/server. The current identity key intentionally treats a reused faction + callsign across separate raids as the same PMC. Same-raid duplicate names caused by another mod bypassing SPT's unique-name cache remain ambiguous. Persistent AIDs/profile-view mapping and raid outcome telemetry are not implemented.
 
-**Immediate next action:** verify the 0.1.2 CI build, install BotCallsigns SPT-5.0 plus PMC Life into an actual SPT 5.0.0 server, and confirm startup logs show both faction name imports and the seeded roster count. Then implement stable encounter/account aliases and raid outcome telemetry.
+**Immediate next action:** install BotCallsigns SPT-5.0 plus PMC Life 0.1.2 into an actual SPT 5.0.0 server, and confirm startup logs show both faction name imports and the seeded roster count. Then implement stable encounter/account aliases and raid outcome telemetry.
 
 ## 10. Instructions for a future assistant
 
