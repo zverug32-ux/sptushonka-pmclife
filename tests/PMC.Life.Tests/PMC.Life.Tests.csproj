@@ -16,5 +16,6 @@
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="../../src/PMC.Life.Server/PMC.Life.Server.csproj" />
+    <Compile Include="../../src/PMC.Life.Client/PersistentPmcGroupKeyRules.cs" Link="Client/PersistentPmcGroupKeyRules.cs" />
   </ItemGroup>
 </Project>

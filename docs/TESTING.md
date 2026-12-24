@@ -51,3 +51,8 @@ These are domain tests. They do not replace runtime validation against an actual
 38. Assigning a replacement Nemesis resets the current rival's first-contact timestamp without erasing the cumulative encounter history.
 39. An unseen Nemesis death retires the rival without revealing its identity; unseen survival or missing outcomes do not.
 40. An unseen rival's nickname and history stay hidden from the Nemesis archive even when a previous rival has already unlocked the tab.
+41. Persistent squad members share a native-group key across different SPT wave pointers.
+42. Different persistent squad IDs do not merge inside the same wave.
+43. Missing persistent IDs fall back to the original ShallBeGroup wave key.
+44. An all-zero GroupId is treated as absent.
+45. Persistent native groups are scoped by PMC role and BotZone.

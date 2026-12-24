@@ -1,4 +1,4 @@
-# Implemented systems — PMC Life 0.13.6 / Client 0.3.7
+# Implemented systems — PMC Life 0.13.6 / Client 0.3.8
 
 ## Runtime flow
 
@@ -203,14 +203,15 @@ The status is derived from persisted relationship values; it does not replace th
 - Previous/next controls are disabled at page boundaries. Search state is applied after input focus is released so clear/filter controls are not destroyed by the input field's end-edit event.
 
 
-## Native SPT PMC wave grouping — client 0.3.6
+## Persistent native PMC grouping — client 0.3.8
 
-- Hooks SPT 5.0 BotSpawner.GetGroupAndSetEnemies.
-- For PMC USEC/BEAR spawn waves with ShallBeGroup enabled, uses the shared ShallBeGroupParams pointer as a per-wave key.
-- The first member creates a native BotsGroup through SPT's BotSpawner.CreateNewGroup path; subsequent members of the same wave reuse that group.
-- The group target member count is set from the SPT wave's StartCount.
+- Hooks SPT's `BotSpawner.GetGroupAndSetEnemies` method.
+- A non-zero profile GroupId is the primary group key, scoped by PMC role and BotZone. This lets members of one persistent squad rejoin the same native BotsGroup across separate spawn waves in the same zone.
+- When no persistent GroupId is available, the client falls back to the shared ShallBeGroupParams pointer for the original per-wave grouping behaviour.
+- Bots with neither a persistent GroupId nor a ShallBeGroup wave use native SPT grouping unchanged.
+- The native group's TargetMembersCount grows as persistent members join and respects the SPT wave's StartCount when it is available.
 - The map is reset at raid start and world disposal.
-- The patch does not change SAIN, choose spawn points, or force which persistent careers SPT selects for a wave. Runtime validation is still required.
+- This groups already-selected profiles; it does not yet choose persistent squad members for SPT's spawn cache or force spawn composition. Runtime validation is still required. SAIN is not modified.
 
 
 ## Operative dossier expansion — server 0.13.5 / client 0.3.7

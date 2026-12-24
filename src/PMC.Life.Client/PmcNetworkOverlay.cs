@@ -413,7 +413,7 @@ public sealed class PmcNetworkOverlay : MonoBehaviour
         CreateImage(sidebar, "Sidebar Footer Rule", 22, 714, 176, 1, Border);
         CreateText(sidebar, "Node Label", "DATABASE NODE", 9, TextMuted, 22, 735, 170, 16, true);
         CreateText(sidebar, "Node Value", "LOCAL  /  SPT 5.0", 11, Accent, 22, 755, 176, 18, true);
-        CreateText(sidebar, "Client Version", "PMC LIFE CLIENT  0.3.7", 8, TextMuted, 22, 785, 176, 16, false);
+        CreateText(sidebar, "Client Version", "PMC LIFE CLIENT  0.3.8", 8, TextMuted, 22, 785, 176, 16, false);
         CreateImage(window, "Sidebar Divider", 219, 82, 1, 818, Border);
     }
 

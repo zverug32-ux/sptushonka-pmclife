@@ -15,7 +15,7 @@ internal sealed class RaidStartedPatch : ModulePatch
     private static void Postfix(GameWorld __instance)
     {
         if (__instance.MainPlayer?.IsYourPlayer != true) return;
-        PersistentPmcWaveGroupPatch.Reset();
+        PersistentPmcGroupPatch.Reset();
         RaidActivity.Start(__instance, Guid.NewGuid().ToString("N"));
         __instance.gameObject.AddComponent<RaidObserverComponent>();
     }
@@ -47,7 +47,7 @@ internal sealed class WorldDisposedPatch : ModulePatch
     [PatchPrefix]
     private static void Prefix()
     {
-        PersistentPmcWaveGroupPatch.Reset();
+        PersistentPmcGroupPatch.Reset();
         RaidActivity.WorldDisposed();
     }
 }
@@ -68,10 +68,10 @@ internal sealed class PlayerKilledPatch : ModulePatch
 /// merge separate PMC waves while earlier members are still activating; ShallBeGroupParams is
 /// the stable per-wave key during that activation sequence.
 /// </summary>
-internal sealed class PersistentPmcWaveGroupPatch : ModulePatch
+internal sealed class PersistentPmcGroupPatch : ModulePatch
 {
-    private static readonly Dictionary<IntPtr, (ShallBeGroupParams Key, BotsGroup Group, int Number, WildSpawnType Role, string ZoneName)> Groups
-        = new();
+    private static readonly Dictionary<string, (BotsGroup Group, int Number, int MemberCount)> Groups
+        = new(StringComparer.OrdinalIgnoreCase);
 
     private static int _nextGroupNumber;
 
@@ -96,19 +96,38 @@ internal sealed class PersistentPmcWaveGroupPatch : ModulePatch
             if (role is null || (role.Value != WildSpawnType.pmcUSEC && role.Value != WildSpawnType.pmcBEAR))
                 return true;
 
-            var squad = bot.SpawnProfileData?.SpawnParams?.ShallBeGroup;
-            if (squad == null || !squad.Group)
+            var wave = bot.SpawnProfileData?.SpawnParams?.ShallBeGroup;
+            string zoneName = zone.NameZone ?? string.Empty;
+            string profileGroupId = bot.Profile?.Info?.GroupId ?? string.Empty;
+            string? key = PersistentPmcGroupKeyRules.Build(
+                profileGroupId,
+                wave?.Pointer ?? IntPtr.Zero,
+                role.Value.ToString(),
+                zoneName,
+                wave?.Group == true
+            );
+
+            if (key is null)
                 return true;
 
-            IntPtr key = squad.Pointer;
-            string zoneName = zone.NameZone ?? string.Empty;
+            int requestedTargetCount = wave?.Group == true
+                ? Math.Max(1, wave.StartCount)
+                : 1;
 
-            if (Groups.TryGetValue(key, out var existing)
-                && existing.Role == role.Value
-                && string.Equals(existing.ZoneName, zoneName, StringComparison.OrdinalIgnoreCase))
+            if (Groups.TryGetValue(key, out var existing))
             {
+                int memberCount = existing.MemberCount + 1;
+                existing.Group.TargetMembersCount = Math.Max(
+                    existing.Group.TargetMembersCount,
+                    Math.Max(requestedTargetCount, memberCount)
+                );
+                Groups[key] = (existing.Group, existing.Number, memberCount);
                 __result = existing.Group;
-                Plugin.Trace($"PMC wave joined native group #{existing.Number}: {bot.Profile?.Nickname} ({zoneName}).");
+
+                string source = PersistentPmcGroupKeyRules.HasGroupId(profileGroupId)
+                    ? $"persistent group {profileGroupId[..Math.Min(8, profileGroupId.Length)]}"
+                    : $"spawn wave #{existing.Number}";
+                Plugin.Trace($"PMC {source} joined native group #{existing.Number}: {bot.Profile?.Nickname} ({zoneName}, members {memberCount}).");
                 return false;
             }
 
@@ -116,16 +135,20 @@ internal sealed class PersistentPmcWaveGroupPatch : ModulePatch
             if (group == null)
                 return true;
 
-            group.TargetMembersCount = squad.StartCount;
+            group.TargetMembersCount = requestedTargetCount;
             int number = ++_nextGroupNumber;
-            Groups[key] = (squad, group, number, role.Value, zoneName);
+            Groups[key] = (group, number, 1);
             __result = group;
-            Plugin.Trace($"PMC wave created native group #{number}: {bot.Profile?.Nickname} ({zoneName}, target {squad.StartCount}).");
+
+            string createdFrom = PersistentPmcGroupKeyRules.HasGroupId(profileGroupId)
+                ? $"persistent group {profileGroupId[..Math.Min(8, profileGroupId.Length)]}"
+                : $"spawn wave #{number}";
+            Plugin.Trace($"PMC {createdFrom} created native group #{number}: {bot.Profile?.Nickname} ({zoneName}, target {requestedTargetCount}).");
             return false;
         }
         catch (Exception ex)
         {
-            Plugin.Report($"PMC wave grouping failed; falling back to native SPT grouping: {ex.Message}");
+            Plugin.Report($"PMC group assignment failed; falling back to native SPT grouping: {ex.Message}");
             return true;
         }
     }

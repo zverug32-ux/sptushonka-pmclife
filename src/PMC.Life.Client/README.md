@@ -36,7 +36,7 @@ The client observer currently reports PMC spawns, active time, bot deaths, PMC/s
 
 A successful build verifies compilation against the SPT 5.0 package set, not in-game correctness. Test in a backed-up SPT installation and inspect \`BepInEx/LogOutput.log\` after launching.
 
-## In-game PMC Network 0.3.7
+## In-game PMC Network 0.3.8
 
 Press the **Pause** key to toggle the native Unity Canvas/uGUI PMC Network interface. It includes:
 - **Overview:** persistent population metrics, squad ranking, latest world activity and recently observed operatives.
@@ -49,4 +49,4 @@ Press the **Pause** key to toggle the native Unity Canvas/uGUI PMC Network inter
 
 The client refreshes automatically while open and also has a manual Refresh action. Press Escape to close the interface unless a search field is focused. First contact means the client observer confirmed proximity or direct combat with the Nemesis; it does not claim a line-of-sight visual confirmation.
 
-- **Native squad grouping:** the client reuses one SPT BotsGroup for members of the same PMC USEC/BEAR spawn wave and prevents separate waves in the same zone from being merged by the default grouping lookup. The wave grouping is independent of SAIN and does not choose spawn composition.
+- **Persistent native squad grouping:** the client now keys PMC BotsGroups by the server-assigned profile GroupId, so members of one persistent squad can rejoin the same native group across separate spawn waves in the same zone. If a PMC has no persistent GroupId, the previous ShallBeGroup wave-key fallback is retained. Role and zone are part of the key to prevent cross-faction or cross-zone group merging. This does not yet force SPT to select a squad's members for a wave; spawn composition remains controlled by SPT.
