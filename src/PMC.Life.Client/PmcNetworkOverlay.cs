@@ -6,7 +6,6 @@ using BepInEx;
 using SPTushonka.Common.Http;
 using TMPro;
 using UnityEngine;
-using UnityEngine.Events;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
@@ -159,7 +158,6 @@ public sealed class PmcNetworkOverlay : MonoBehaviour
     private GameObject? _canvasObject;
     private GameObject? _windowObject;
     private RectTransform? _pageRoot;
-    private TextMeshProUGUI? _connectionLabel;
     private TextMeshProUGUI? _headerStatus;
     private OverviewDto _overview = new();
     private SquadRankingDto[] _squads = [];
@@ -210,16 +208,13 @@ public sealed class PmcNetworkOverlay : MonoBehaviour
 
     private void BuildInterface()
     {
-        _canvasObject = new GameObject(
-            "PMC Life Network Canvas",
-            typeof(RectTransform),
-            typeof(Canvas),
-            typeof(CanvasScaler),
-            typeof(GraphicRaycaster)
-        );
+        _canvasObject = new GameObject("PMC Life Network Canvas");
+        _canvasObject.AddComponent<RectTransform>();
         _canvasObject.transform.SetParent(transform, false);
 
-        Canvas canvas = _canvasObject.GetComponent<Canvas>();
+        Canvas canvas = _canvasObject.AddComponent<Canvas>();
+        _canvasObject.AddComponent<CanvasScaler>();
+        _canvasObject.AddComponent<GraphicRaycaster>();
         canvas.renderMode = RenderMode.ScreenSpaceOverlay;
         canvas.overrideSorting = true;
         canvas.sortingOrder = 32000;
@@ -230,7 +225,9 @@ public sealed class PmcNetworkOverlay : MonoBehaviour
         scaler.screenMatchMode = CanvasScaler.ScreenMatchMode.MatchWidthOrHeight;
         scaler.matchWidthOrHeight = 0.5f;
 
-        _windowObject = new GameObject("PMC Network Backdrop", typeof(RectTransform), typeof(Image));
+        _windowObject = new GameObject("PMC Network Backdrop");
+        _windowObject.AddComponent<RectTransform>();
+        _windowObject.AddComponent<Image>();
         _windowObject.transform.SetParent(_canvasObject.transform, false);
         RectTransform backdropRect = (RectTransform)_windowObject.transform;
         Stretch(backdropRect);
@@ -326,11 +323,9 @@ public sealed class PmcNetworkOverlay : MonoBehaviour
     {
         if (EventSystem.current != null) return;
 
-        var eventSystem = new GameObject(
-            "PMC Life Event System",
-            typeof(EventSystem),
-            typeof(StandaloneInputModule)
-        );
+        var eventSystem = new GameObject("PMC Life Event System");
+        eventSystem.AddComponent<EventSystem>();
+        eventSystem.AddComponent<StandaloneInputModule>();
         DontDestroyOnLoad(eventSystem);
         Plugin.Trace("No EventSystem was active; created a fallback UI event system.");
     }
@@ -786,9 +781,9 @@ public sealed class PmcNetworkOverlay : MonoBehaviour
         CreateText(card, "Mini Value", value, 17, TextMain, 8, 32, width - 16, 26, true);
     }
 
-    private void PanelHeading(RectTransform parent, string title, string subtitle, float height)
+    private void PanelHeading(RectTransform parent, string title, string subtitle, float titleSize)
     {
-        CreateText(parent, "Panel Title", title, 12, TextMain, 18, 14, 720, 22, true);
+        CreateText(parent, "Panel Title", title, titleSize, TextMain, 18, 12, 720, 26, true);
         CreateText(parent, "Panel Subtitle", subtitle, 8, TextMuted, 19, 38, 900, 15, false);
         CreateImage(parent, "Panel Heading Divider", 18, 58, parent.rect.width - 36, 1, Border);
     }
@@ -886,7 +881,7 @@ public sealed class PmcNetworkOverlay : MonoBehaviour
         colors.selectedColor = Color.white;
         colors.fadeDuration = 0.08f;
         button.colors = colors;
-        button.onClick.AddListener(new UnityAction(onClick));
+        button.onClick.AddListener(new Action(onClick));
 
         if (!string.IsNullOrWhiteSpace(label))
             CreateText(rect, "Button Label", label, 9, prominent ? TextMain : TextMuted, 8, 2, width - 16, height - 4, true, TextAlignmentOptions.Center);
@@ -915,7 +910,8 @@ public sealed class PmcNetworkOverlay : MonoBehaviour
 
     private static RectTransform CreateRect(Transform parent, string name)
     {
-        var gameObject = new GameObject(name, typeof(RectTransform));
+        var gameObject = new GameObject(name);
+        gameObject.AddComponent<RectTransform>();
         gameObject.transform.SetParent(parent, false);
         return (RectTransform)gameObject.transform;
     }
