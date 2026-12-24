@@ -917,7 +917,7 @@ public sealed class PmcNetworkOverlay : MonoBehaviour
         CreateSearchInput(
             panel,
             "Operative Search",
-            "SEARCH NAME / FACTION / ARCHETYPE",
+            "SEARCH NAME / ID / FACTION / SQUAD",
             790,
             14,
             390,

@@ -35,9 +35,12 @@ public sealed class PmcLifeDashboardService
                 query = query.Where(career =>
                     career.Nickname.Contains(term, StringComparison.OrdinalIgnoreCase)
                     || career.SourceNickname.Contains(term, StringComparison.OrdinalIgnoreCase)
+                    || career.Id.Contains(term, StringComparison.OrdinalIgnoreCase)
                     || career.Side.Contains(term, StringComparison.OrdinalIgnoreCase)
                     || career.Archetype.Contains(term, StringComparison.OrdinalIgnoreCase)
                     || career.Biography.Contains(term, StringComparison.OrdinalIgnoreCase)
+                    || (state.Squads.TryGetValue(career.SquadId, out var squad)
+                        && squad.Name.Contains(term, StringComparison.OrdinalIgnoreCase))
                 );
             }
 
