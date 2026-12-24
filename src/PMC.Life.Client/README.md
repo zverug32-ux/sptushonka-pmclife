@@ -36,17 +36,17 @@ The client observer currently reports PMC spawns, active time, bot deaths, PMC/s
 
 A successful build verifies compilation against the SPT 5.0 package set, not in-game correctness. Test in a backed-up SPT installation and inspect \`BepInEx/LogOutput.log\` after launching.
 
-## In-game PMC Network 0.3.6
+## In-game PMC Network 0.3.7
 
 Press the **Pause** key to toggle the native Unity Canvas/uGUI PMC Network interface. It includes:
 - **Overview:** persistent population metrics, squad ranking, latest world activity and recently observed operatives.
 - **Squads:** selectable ranking rows and a persistent squad dossier with leader, roster, cohesion, reputation, observed operations and simulated operations.
 - **World Activity:** newest-first event timeline showing simulated squad operations, observed raid outcomes and Nemesis contacts. Source labels keep virtual and in-game records separate.
-- **Operatives:** searchable and paginated career registry (nickname, source name, career ID, faction, archetype, biography and squad name), plus detailed dossiers with affinity, rivalry, observed/simulated shared operations and readable Known / Ally / Conflict / Rival / Hostile relationship states.
+- **Operatives:** searchable and paginated career registry (nickname, source name, career ID, faction, archetype, biography and squad name), plus dossiers with three dedicated views: Relationships (affinity, rivalry and observed/simulated shared operations), Traits & Skills (stable personality traits, five observed skill tracks and milestones), and Raid History (recent observed maps, outcomes, kills, career XP, duration, loot and raid notes).
 - **Squads:** searchable ranking across up to 1,000 groups, filtered by squad name, faction, member nickname or role, with seven results per page and a selected-group dossier.
 - **World Activity:** searchable timeline with ALL / OBSERVED / SIMULATED source filters and seven events per page.
 - **Nemesis:** the section stays hidden until proximity contact or direct combat with the current rival. Contact is recorded within 22m in any direction, or within 60m inside the player's forward view cone; kills also count. Merely sharing a raid does not reveal the identity.
 
-The client refreshes automatically while open and also has a manual Refresh action. First contact means the client observer confirmed that the Nemesis was present in the same raid; it does not claim the player visually spotted the bot.
+The client refreshes automatically while open and also has a manual Refresh action. Press Escape to close the interface unless a search field is focused. First contact means the client observer confirmed proximity or direct combat with the Nemesis; it does not claim a line-of-sight visual confirmation.
 
 - **Native squad grouping:** the client reuses one SPT BotsGroup for members of the same PMC USEC/BEAR spawn wave and prevents separate waves in the same zone from being merged by the default grouping lookup. The wave grouping is independent of SAIN and does not choose spawn composition.

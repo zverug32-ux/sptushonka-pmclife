@@ -1,4 +1,4 @@
-# Implemented systems — PMC Life 0.13.4 / Client 0.3.6
+# Implemented systems — PMC Life 0.13.5 / Client 0.3.7
 
 ## Runtime flow
 
@@ -211,3 +211,20 @@ The status is derived from persisted relationship values; it does not replace th
 - The group target member count is set from the SPT wave's StartCount.
 - The map is reset at raid start and world disposal.
 - The patch does not change SAIN, choose spawn points, or force which persistent careers SPT selects for a wave. Runtime validation is still required.
+
+
+## Operative dossier expansion — server 0.13.5 / client 0.3.7
+
+- The in-game Operatives dossier now has dedicated Relationships, Traits & Skills, and Raid History views.
+- Traits are rendered as stable character-profile attributes; skill tracks are displayed as observed progression values with progress bars.
+- Milestones show the most recent career awards and descriptions.
+- Raid History displays the latest five observed raids with map, outcome, PMC/scav kills, career XP, active duration, loot value, near-extract/player-death notes and timestamp.
+- The dossier now consumes the existing server career-detail fields rather than leaving traits, skills, milestones and raid history unused by the client.
+- Escape closes PMC Network unless a TMP search field is focused. Pause continues to toggle the interface.
+
+## Nemesis replacement contact timestamp — server 0.13.5
+
+- Assigning a replacement rival resets the current-rival first-contact timestamp and reveal flag without erasing the previous rival's history.
+- The Nemesis panel does not show a replacement's identity or first-contact date until that specific replacement has been encountered.
+- The archived previous rival retains its history; a replacement gets its own first-contact timestamp.
+- A regression test verifies that assigning a replacement does not inherit the previous rival's first-contact timestamp.

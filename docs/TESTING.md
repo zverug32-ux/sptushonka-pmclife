@@ -48,3 +48,4 @@ These are domain tests. They do not replace runtime validation against an actual
 35. Nemesis reveal gate opens when the rival kills the player.
 36. Relationship status classifies affinity/rivalry into known, ally, conflict, rival and hostile states.
 37. Repeated co-raids and combat move relationship status across the expected thresholds.
+38. Assigning a replacement Nemesis resets the current rival's first-contact timestamp without erasing the cumulative encounter history.
