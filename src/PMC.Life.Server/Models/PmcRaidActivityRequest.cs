@@ -1,4 +1,4 @@
-using SPTarkov.Server.Core.Models.Eft.Common;
+using SPTarkov.Server.Core.Models.Eft.Common.Request;
 
 namespace PMC.Life.Server.Models;
 
