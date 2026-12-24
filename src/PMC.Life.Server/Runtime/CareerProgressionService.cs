@@ -25,7 +25,7 @@ public sealed class CareerProgressionService
     )
     {
         career.Experience = (int)Math.Clamp((long)career.Experience + report.ExperienceGained, 0, int.MaxValue);
-        career.Level = CalculateLevel(career.Experience);
+        career.Level = Math.Max(career.Level, CalculateLevel(career.Experience));
 
         career.SkillProgress["marksmanship"] = ClampSkill(
             career.SkillProgress.GetValueOrDefault("marksmanship") + report.PmcKills * 0.75
