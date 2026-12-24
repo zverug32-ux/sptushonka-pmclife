@@ -105,6 +105,55 @@ public sealed class EncounterRepository
         }
     }
 
+    /// <summary>
+    /// Repairs the two-file commit boundary between population state and encounter files.
+    /// The population event ledger is authoritative if a process stopped after saving it
+    /// but before updating the per-encounter file.
+    /// </summary>
+    public int Reconcile(PopulationState state)
+    {
+        int repaired = 0;
+        var outcomes = state.EventLedger.Values
+            .Where(item => item.EventType == "RaidOutcome" && item.EncounterAccountId > 0)
+            .GroupBy(item => item.EncounterAccountId)
+            .ToDictionary(group => group.Key, group => group.OrderByDescending(item => item.OccurredUtc).First());
+
+        foreach (var encounter in _encounters.Values.ToArray())
+        {
+            if (state.Careers.TryGetValue(encounter.CareerId, out var career))
+            {
+                if (!career.HasSpawned)
+                {
+                    career.HasSpawned = true;
+                    career.FirstSpawnUtc = encounter.GeneratedUtc;
+                    career.LastSeenUtc = encounter.GeneratedUtc;
+                    repaired++;
+                }
+                else if (career.FirstSpawnUtc <= DateTimeOffset.UnixEpoch)
+                {
+                    career.FirstSpawnUtc = career.LastSeenUtc > DateTimeOffset.UnixEpoch
+                        ? career.LastSeenUtc
+                        : encounter.GeneratedUtc;
+                    repaired++;
+                }
+            }
+
+            if (
+                outcomes.TryGetValue(encounter.AccountId, out var outcome)
+                && !encounter.OutcomeApplied
+            )
+            {
+                encounter.OutcomeApplied = true;
+                encounter.Outcome = outcome.Outcome;
+                encounter.EndedUtc = outcome.OccurredUtc;
+                Save(encounter);
+                repaired++;
+            }
+        }
+
+        return repaired;
+    }
+
     public int Prune(DateTimeOffset now, TimeSpan retention)
     {
         if (_directory is null)
