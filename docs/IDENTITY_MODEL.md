@@ -1,6 +1,6 @@
 # PMC Life identity and encounter model
 
-Status: persistent roster, stable career/profile identities, per-spawn encounter aliases and per-encounter equipment snapshots are implemented. Native profile search/view hooks and a basic profile response are included. Live raid verification is pending.
+Status: persistent roster, stable career/profile identities, per-spawn encounter aliases, per-encounter equipment snapshots and a session-bound client activity protocol are implemented. An optional BepInEx client observer is included; live raid verification is pending.
 
 ## 1. Three different identifiers
 
@@ -87,9 +87,9 @@ This service is not yet connected to a trusted telemetry adapter. Do not treat s
 ## 8. Current limitations
 
 - Identity resolution is still faction + source callsign. Same-raid duplicate names from a mod bypassing SPT's unique-name cache cannot yet be disambiguated.
-- Raid outcome ingestion has no trusted live telemetry source yet.
+- The optional client telemetry is session-bound but not cryptographically signed and is not designed for untrusted public servers.
 - Profile view now includes the latest generated equipment snapshot. Hideout, skills, quests and achievements remain unimplemented.
-- Squads and relationships are stored, but are not yet connected to actual group-spawn selection or live combat telemetry.
+- Squads are not yet connected to actual group-spawn selection. Relationship processing is connected to kill links from the optional client observer.
 - Runtime behaviour has not yet been verified in an actual SPT 5.0.0 raid.
 
 Do not describe this as a complete persistent PMC simulation until those integrations are implemented and tested.
