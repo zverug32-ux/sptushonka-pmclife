@@ -83,6 +83,7 @@ public sealed class PopulationRepository : IDisposable
         }
 
         State.PlayerWorlds ??= new Dictionary<string, PmcPlayerWorldState>(StringComparer.Ordinal);
+        State.WorldEvents ??= [];
 
         if (!File.Exists(_populationPath))
         {
