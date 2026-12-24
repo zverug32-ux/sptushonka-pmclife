@@ -7,7 +7,12 @@ let searchTimer = null;
 async function post(path, body) {
   const response = await fetch(path, {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers: {
+      "Content-Type": "application/json",
+      // Browser fetch sends plain JSON; SPT otherwise assumes zlib-compressed game-client payloads.
+      "requestcompressed": "0",
+      "responsecompressed": "0"
+    },
     credentials: "same-origin",
     body: JSON.stringify(body)
   });
