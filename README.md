@@ -4,42 +4,51 @@ A standalone **SPT 5.0.0 server mod** for a persistent, simulated PMC population
 
 PMC Life is independent from SPTushonka Radar. The Radar is a separate project and must not become a dependency of PMC Life.
 
-## Current implementation
+## Implemented systems
 
-- .NET 10 server project using the stable SPTushonka 5.0.0 NuGet packages.
-- Required SPT mod dependency: [BotCallsigns 3.x for SPT 5.0](https://github.com/harmonyzt/BotCallsigns/tree/SPT-5.0), enforced by PMC Life mod metadata.
-- Compatibility bridge reads BotCallsigns' faction-specific JSON files and imports USEC/BEAR lists into SPT 5.0's actual PMC name pools, including optional user-defined names and the dependency's default-name setting.
-- Startup seeds one persistent career for every unique faction + callsign in the configured PMC pools.
-- A generated PMC is resolved to the pre-existing career by faction + source nickname; first observed appearance, level and experience are retained.
-- Versioned population JSON with atomic replacement and an exclusive data-directory lock.
-- Verified Harmony postfix on SPT 5.0's `BotGenerator.PrepareAndGenerateBot`.
-- New roster entries are saved at startup; first-spawn appearance is saved immediately; later changes are checkpointed every 30 seconds and on shutdown.
-- GitHub Actions build and ZIP packaging run on every push.
+- **BotCallsigns integration:** reads the dependency's USEC/BEAR JSON sources, respects its default/user-name settings, and merges names into SPT 5.0's PMC-specific pools.
+- **Persistent career identity:** every callsign has a stable internal career ID, EFT-facing profile ID and stable account ID.
+- **Encounter aliases:** every generated spawn receives a separate random AID alias, persisted to its own file before the alias is published to SPT.
+- **Appearance persistence:** first spawn captures head/body/feet/hands/voice; later spawns reapply the stored appearance.
+- **Native profile integration:** Harmony hooks extend SPT's profile search and profile view with persistent PMC careers.
+- **Career model:** observed stats, simulated stats, archetype, deterministic personality traits and generated biography.
+- **Off-screen world simulation:** deterministic daily activity for previously spawned PMCs. Simulated counters remain separate from observed in-game counters.
+- **Squad foundation:** persistent same-faction squads of up to four members, with leader/role metadata.
+- **Relationships:** idempotent combat/co-raid event processing updates persistent rivalry and affinity.
+- **Raid outcome pipeline:** validates encounter/session/runtime-profile identity, prevents duplicate outcomes and updates observed career counters. It is not yet connected to a trusted raid telemetry source.
+- **Persistence:** schema v3, v1/v2 backup migrations, atomic population snapshots, an exclusive data-directory lock, and per-encounter files with 30-day retention.
 
-**Important:** this is a compiling prototype, not yet an in-game-verified release. The name roster is the identity backbone: the same faction + callsign across raids deliberately resolves to the same career. SPT's unique-name cache prevents simultaneous duplicates for configured PMC roles within a raid, but it is cleared before a new raid. If another mod bypasses that cache and creates two same-faction bots with the same callsign in one raid, they remain ambiguous. Persistent AIDs, profile views and raid outcome telemetry are not implemented yet.
+## Current status and limitations
+
+This is a **CI-building prototype, not yet verified in a live raid**.
+
+The persistent career key is faction + source callsign. SPT's unique-name cache prevents simultaneous duplicates for configured PMC roles within a raid; the cache resets between raids. A reused faction + callsign across raids intentionally resolves to the same career. If another mod bypasses SPT's cache and creates same-faction duplicate names in one raid, they remain ambiguous.
+
+The native profile view is currently a basic profile: identity, appearance, and counters are provided, but a persistent gear inventory, hideout, skills, quests and achievements are not yet implemented. Squad membership is stored as world data; it does not yet force SPT to spawn squad members together. Raid outcome processing is implemented as a domain service, but no trusted telemetry adapter currently submits reports.
 
 ## Required dependency
 
-Install [BotCallsigns, SPT-5.0 branch](https://github.com/harmonyzt/BotCallsigns/tree/SPT-5.0) before PMC Life. The server metadata enforces this dependency.
+Install [BotCallsigns, SPT-5.0 branch](https://github.com/harmonyzt/BotCallsigns/tree/SPT-5.0) before PMC Life. The server metadata enforces GUID `com.harmonyzt.botcallsigns`, version range `>=3.0.0 <4.0.0`.
 
-The bridge is necessary because BotCallsigns edits `BotTable.Types["usec"]` and `BotTable.Types["bear"]`, while SPT 5.0's PMC nickname generator reads `PmcConfig.PmcNames`. PMC Life reads the same faction-specific JSON files BotCallsigns loads, then merges those names into the actual PMC pools after the dependency loads.
+BotCallsigns edits `BotTable.Types["usec"]` and `BotTable.Types["bear"]`, while SPT 5.0's PMC nickname generator reads `PmcConfig.PmcNames`. PMC Life reads the same faction-specific JSON sources and bridges them into the actual PMC pools.
 
 ## Reference implementation
 
-The initial reference for research is [Harmony_Profiles (PBT)](https://github.com/harmonyzt/Harmony_Profiles). It remains a read-only reference. We are selectively auditing it; no PBT source files have been copied into this repository.
+The initial reference for research is [Harmony_Profiles (PBT)](https://github.com/harmonyzt/Harmony_Profiles). It remains a read-only architectural/API reference. No PBT source files have been copied into this repository; verify its licence before any future code reuse.
 
 ## Project notes
 
 - [Project context and hand-off instructions](PROJECT_CONTEXT.md)
+- [Implemented systems and architecture](docs/IMPLEMENTED_SYSTEMS.md)
 - [PBT source audit](docs/PBT_SOURCE_AUDIT.md)
 - [SPT 5.0 compatibility audit](docs/SPT_5_COMPATIBILITY.md)
-- [Current identity prototype and limitations](docs/IDENTITY_MODEL.md)
+- [Identity and encounter model](docs/IDENTITY_MODEL.md)
 - [Build and install instructions](docs/BUILD_AND_INSTALL.md)
 
 ## Boundaries
 
 - Target SPT 5.0.0.
 - Do not mix this project with SPTushonka Radar.
-- Gravity and SAIN remain external mods; do not fork or modify them.
+- Gravity and SAIN remain external mods. Do not fork or modify them.
 - Do not copy PBT code until its source licence is verified.
-- Never claim compatibility until tested against an actual SPT 5.0 runtime.
+- Never claim in-game compatibility until tested against an actual SPT 5.0 runtime.
