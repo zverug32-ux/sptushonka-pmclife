@@ -1,4 +1,4 @@
-# Implemented systems — PMC Life 0.12.1
+# Implemented systems — PMC Life 0.13.0
 
 ## Runtime flow
 
@@ -152,3 +152,12 @@ The client source is in `src/PMC.Life.Client`. It targets `net10.0` and uses the
 - Shared raid totals retain separate observed and simulated counters. Older schema-v7 saves treat legacy shared-raid counts as observed; new simulated activity does not erase that history.
 - Relationship events appear in World Activity and the operative career dossier.
 - Co-raid matching ignores empty and all-zero SPT group identifiers and requires matching PMC sides.
+
+
+## Persistent squad group identity bridge — server 0.13.0 / client 0.3.1
+
+- When a generated PMC has no native SPT GroupId (empty or all-zero), PMC Life assigns a deterministic 24-hex profile GroupId derived from the SPT profile session and persistent squad ID.
+- Returning members of the same persistent squad receive the same profile GroupId.
+- Native non-zero SPT GroupIds are preserved. TeamId, faction/side, gear and spawn selection are not changed.
+- The synthetic GroupId is written back to the encounter record so later raid telemetry can correlate the same group.
+- The bridge does not force additional bots to spawn or choose spawn slots. Whether SPT's in-game group controller treats the shared profile GroupId as a native cohesive squad still requires a live raid test.

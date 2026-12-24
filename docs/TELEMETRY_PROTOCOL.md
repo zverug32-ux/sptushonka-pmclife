@@ -73,3 +73,10 @@ The local read-only endpoint is GET /pmclife/world-events. The in-game World Act
 When the client reports multiple persistent PMC encounters with the same non-empty SPT group ID in one raid, the server records pairwise observed co-raid relationships. Empty and all-zero group IDs are ignored, and opposing sides are not paired. Each pair is deduplicated per raid. Observed PMC kills update directional rivalry.
 
 Off-screen squad operations also update pairwise relationships, but they increment SimulatedSharedRaids rather than ObservedSharedRaids. The aggregate SharedRaids value remains for compatibility; dashboard projections preserve legacy schema-v7 counts as observed history. Relationship events are included in the world activity feed.
+
+
+## Persistent squad GroupId bridge
+
+At PMC generation time, after normal SPT group correlation, PMC Life assigns a deterministic profile GroupId only when the generated bot has an empty or all-zero GroupId and already belongs to a persistent squad. The ID is derived from the SPT profile session and persistent squad ID. The encounter record is updated with the assigned ID so the client observer's later reports can connect the same persistent group.
+
+Native non-zero SPT GroupIds are never overwritten. TeamId, side/faction and equipment are untouched. This does not create extra spawns or force spawn selection. Runtime validation is required to confirm that the game registers these profile IDs as the intended native squad grouping.

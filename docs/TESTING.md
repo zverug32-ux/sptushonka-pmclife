@@ -40,3 +40,5 @@ These are domain tests. They do not replace runtime validation against an actual
 25. World-event IDs are idempotent and history retains only the newest 500 records.
 26. Simulated co-raids increase affinity and simulated shared-raid counts without inflating observed counts.
 27. Observed co-raids and combat keep directional relationship state and source-separated counters.
+30. Persistent squad profile GroupIds are deterministic, 24-character MongoIds for the same session and squad.
+31. Different persistent squads receive different deterministic profile GroupIds.
