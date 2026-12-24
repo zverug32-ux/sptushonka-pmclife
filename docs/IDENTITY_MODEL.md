@@ -1,6 +1,6 @@
 # PMC Life identity prototype
 
-Status: persistent callsign roster implemented; compile verification pending for version 0.1.2; in-game verification pending.
+Status: persistent callsign roster implemented; version 0.1.2 Release build and ZIP packaging passed in GitHub Actions run #40; in-game verification pending.
 
 ## Name source and dependency
 
