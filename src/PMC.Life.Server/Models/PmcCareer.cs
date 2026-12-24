@@ -20,6 +20,7 @@ public sealed class PmcCareer
 
     public DateTimeOffset CreatedUtc { get; set; } = DateTimeOffset.UtcNow;
     public DateTimeOffset LastSeenUtc { get; set; } = DateTimeOffset.UtcNow;
+    public DateTimeOffset FirstSpawnUtc { get; set; } = DateTimeOffset.UnixEpoch;
     public DateTimeOffset LastSimulationUtc { get; set; } = DateTimeOffset.UnixEpoch;
 
     // Observed in-game progression.
