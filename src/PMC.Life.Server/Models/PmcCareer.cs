@@ -14,6 +14,9 @@ public sealed class PmcCareer
     public string Nickname { get; set; } = string.Empty;
     public string Side { get; set; } = string.Empty;
     public string Archetype { get; set; } = "Rookie";
+    public string Biography { get; set; } = string.Empty;
+    public string SquadId { get; set; } = string.Empty;
+    public Dictionary<string, double> Traits { get; set; } = new(StringComparer.Ordinal);
 
     public DateTimeOffset CreatedUtc { get; set; } = DateTimeOffset.UtcNow;
     public DateTimeOffset LastSeenUtc { get; set; } = DateTimeOffset.UtcNow;
