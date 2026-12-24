@@ -1,3 +1,4 @@
+using System.Reflection;
 using HarmonyLib;
 using SPTarkov.Server.Core.Generators.Bot;
 using SPTarkov.Server.Core.Models.Common;
