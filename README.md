@@ -6,14 +6,15 @@ PMC Life is independent from SPTushonka Radar. The Radar is a separate project a
 
 ## Current implementation
 
-- .NET 10 server project with SPT 5.0.0 NuGet dependencies.
+- .NET 10 server project using the stable SPTushonka 5.0.0 NuGet packages.
 - SPT mod metadata and DI startup.
-- Versioned population JSON model.
-- Atomic population-file writes and an exclusive data-directory lock.
-- Observational Harmony hook on the verified SPT 5.0 PMC generation method. It currently logs the first three generated PMCs; it does not yet change bot identity, equipment or raid behaviour.
-- GitHub Actions build workflow.
+- Versioned population JSON with atomic replacement and an exclusive data-directory lock.
+- Verified Harmony postfix on SPT 5.0's `BotGenerator.PrepareAndGenerateBot`.
+- First career prototype: matches PMC by faction + source nickname, preserves appearance IDs (head/body/feet/hands/voice), and retains the highest observed level/experience.
+- New careers are saved immediately; in-memory changes are checkpointed every 30 seconds and on shutdown.
+- GitHub Actions build passes.
 
-**Build/runtime status:** the project has not yet been compiled or tested in an SPT 5.0 installation. The local assistant environment does not have the .NET SDK; the GitHub Actions workflow is the next compile check.
+**Important:** this is a compiling prototype, not yet an in-game-verified release. The current matching key can conflate two different PMCs if they share the same faction and nickname. PMC Life does not yet assign persistent AIDs, expose profile views, or record raid outcomes.
 
 ## Reference implementation
 
@@ -24,6 +25,7 @@ The initial reference for research is [Harmony_Profiles (PBT)](https://github.co
 - [Project context and hand-off instructions](PROJECT_CONTEXT.md)
 - [PBT source audit](docs/PBT_SOURCE_AUDIT.md)
 - [SPT 5.0 compatibility audit](docs/SPT_5_COMPATIBILITY.md)
+- [Current identity prototype and limitations](docs/IDENTITY_MODEL.md)
 
 ## Boundaries
 
@@ -31,4 +33,4 @@ The initial reference for research is [Harmony_Profiles (PBT)](https://github.co
 - Do not mix this project with SPTushonka Radar.
 - Gravity and SAIN remain external mods; do not fork or modify them.
 - Do not copy PBT code until its source licence is verified.
-- Never claim compatibility until CI builds the project and it is tested against an actual SPT 5.0 runtime.
+- Never claim compatibility until tested against an actual SPT 5.0 runtime.
