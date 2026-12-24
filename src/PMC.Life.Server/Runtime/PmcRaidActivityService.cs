@@ -1,0 +1,202 @@
+using PMC.Life.Server.Models;
+using PMC.Life.Server.Persistence;
+using SPTarkov.DI.Annotations;
+using SPTarkov.Server.Core.Models.Common;
+
+namespace PMC.Life.Server.Runtime;
+
+/// <summary>
+/// Accepts cumulative raid activity from the PMC Life client observer. Every report is bound
+/// to the SPT session, runtime profile ID and one-time encounter AID. Cumulative values are
+/// monotonic, and final outcomes are applied through the idempotent outcome service.
+/// </summary>
+[Injectable(InjectionType.Singleton)]
+public sealed class PmcRaidActivityService
+{
+    private const int MaximumBotsPerReport = 256;
+    private const int MinimumEncounterAccountId = 1_500_000_000;
+    private const int MaximumEncounterAccountId = 2_000_000_000;
+
+    private readonly PopulationRepository _repository;
+    private readonly EncounterRepository _encounters;
+    private readonly RaidOutcomeService _outcomes;
+    private readonly RelationshipService _relationships;
+
+    public PmcRaidActivityService(
+        PopulationRepository repository,
+        EncounterRepository encounters,
+        RaidOutcomeService outcomes,
+        RelationshipService relationships
+    )
+    {
+        _repository = repository;
+        _encounters = encounters;
+        _outcomes = outcomes;
+        _relationships = relationships;
+    }
+
+    public PmcRaidActivityResponse Process(PmcRaidActivityRequest request, MongoId sessionId)
+    {
+        var response = new PmcRaidActivityResponse();
+        if (
+            request.ProtocolVersion != 1
+            || !Guid.TryParseExact(request.RaidId, "N", out _)
+            || request.Bots is null
+            || request.Bots.Count > MaximumBotsPerReport
+        )
+        {
+            response.Message = "Invalid activity protocol, raid ID or bot count.";
+            return response;
+        }
+
+        var pendingOutcomes = new List<PmcRaidOutcomeReport>();
+        var pendingKills = new HashSet<(string EventId, string AttackerCareerId, string VictimCareerId)>();
+        string session = sessionId.ToString();
+
+        foreach (var bot in request.Bots)
+        {
+            if (!IsValidBotReport(bot))
+            {
+                response.RejectedBots++;
+                continue;
+            }
+
+            PmcEncounter? encounter;
+            PmcRaidOutcomeReport? outcome = null;
+
+            lock (_repository.SyncRoot)
+            {
+                if (
+                    !_encounters.Encounters.TryGetValue(bot.AccountId, out encounter)
+                    || encounter.SessionId != session
+                    || encounter.RuntimeProfileId != bot.RuntimeProfileId
+                    || encounter.OutcomeApplied
+                    || (!string.IsNullOrWhiteSpace(encounter.RaidId) && encounter.RaidId != request.RaidId)
+                )
+                {
+                    response.RejectedBots++;
+                    continue;
+                }
+
+                encounter.RaidId = request.RaidId;
+                encounter.LastReportedActiveSeconds = Math.Max(encounter.LastReportedActiveSeconds, bot.ActiveSeconds);
+                encounter.LastReportedExperienceGained = Math.Max(encounter.LastReportedExperienceGained, bot.ExperienceGained);
+                encounter.LastReportedPmcKills = Math.Max(encounter.LastReportedPmcKills, bot.PmcKills);
+                encounter.LastReportedScavKills = Math.Max(encounter.LastReportedScavKills, bot.ScavKills);
+                encounter.LastReportedUsecKills = Math.Max(encounter.LastReportedUsecKills, bot.UsecKills);
+                encounter.LastReportedBearKills = Math.Max(encounter.LastReportedBearKills, bot.BearKills);
+                encounter.LastReportedDied |= bot.Died;
+                encounter.LastReportedExtracted |= bot.Extracted;
+                encounter.LastReportedFinished |= bot.Finished;
+                encounter.LastReportedKilledByPlayer |= bot.KilledByPlayer;
+                encounter.LastReportedKilledPlayer |= bot.KilledPlayer;
+                encounter.LastReportedNearExtract |= bot.NearExtract;
+                encounter.LastReportedLootValue = Math.Max(encounter.LastReportedLootValue, bot.LootValue);
+
+                string? finalOutcome = encounter.LastReportedDied
+                    ? "Died"
+                    : encounter.LastReportedExtracted
+                        ? "Survived"
+                        : encounter.LastReportedFinished || request.RaidEnded
+                            ? "Missing"
+                            : null;
+
+                if (finalOutcome is not null)
+                {
+                    outcome = new PmcRaidOutcomeReport
+                    {
+                        EventId = $"{request.RaidId}:outcome:{bot.AccountId}",
+                        RaidId = request.RaidId,
+                        EncounterAccountId = encounter.AccountId,
+                        SessionId = encounter.SessionId,
+                        RuntimeProfileId = encounter.RuntimeProfileId,
+                        Outcome = finalOutcome,
+                        ExperienceGained = encounter.LastReportedExperienceGained,
+                        PmcKills = encounter.LastReportedPmcKills,
+                        ScavKills = encounter.LastReportedScavKills,
+                        UsecKills = encounter.LastReportedUsecKills,
+                        BearKills = encounter.LastReportedBearKills,
+                        KilledByPlayer = encounter.LastReportedKilledByPlayer,
+                        KilledPlayer = encounter.LastReportedKilledPlayer,
+                        NearExtract = encounter.LastReportedNearExtract,
+                        LootValue = encounter.LastReportedLootValue,
+                        ActiveSeconds = encounter.LastReportedActiveSeconds,
+                        OccurredUtc = DateTimeOffset.UtcNow,
+                    };
+                }
+
+                foreach (int victimAccountId in (bot.KilledPmcAccountIds ?? [])
+                    .Distinct()
+                    .Take(128))
+                {
+                    if (
+                        victimAccountId is < MinimumEncounterAccountId or >= MaximumEncounterAccountId
+                        || !_encounters.Encounters.TryGetValue(victimAccountId, out var victim)
+                        || victim.AccountId == encounter.AccountId
+                        || victim.SessionId != session
+                        || (!string.IsNullOrWhiteSpace(victim.RaidId) && victim.RaidId != request.RaidId)
+                    )
+                    {
+                        continue;
+                    }
+
+                    victim.RaidId = request.RaidId;
+                    pendingKills.Add((
+                        $"{request.RaidId}:kill:{encounter.AccountId}:{victim.AccountId}",
+                        encounter.CareerId,
+                        victim.CareerId
+                    ));
+                }
+
+                response.AcceptedBots++;
+            }
+
+            if (outcome is not null)
+            {
+                pendingOutcomes.Add(outcome);
+            }
+        }
+
+        foreach (var kill in pendingKills)
+        {
+            if (_relationships.RecordCombat(
+                kill.EventId,
+                request.RaidId,
+                kill.AttackerCareerId,
+                kill.VictimCareerId,
+                DateTimeOffset.UtcNow
+            ))
+            {
+                response.RelationshipsApplied++;
+            }
+        }
+
+        foreach (var outcome in pendingOutcomes)
+        {
+            if (_outcomes.Apply(outcome))
+            {
+                response.OutcomesApplied++;
+            }
+        }
+
+        response.Accepted = response.AcceptedBots > 0 || request.Bots.Count == 0;
+        response.Message = response.Accepted
+            ? "PMC Life activity accepted."
+            : "No activity records matched this SPT session.";
+        return response;
+    }
+
+    private static bool IsValidBotReport(PmcBotActivity bot)
+    {
+        return bot.AccountId is >= MinimumEncounterAccountId and < MaximumEncounterAccountId
+            && MongoId.IsValidMongoId(bot.RuntimeProfileId)
+            && bot.ActiveSeconds is >= 0 and <= 21_600
+            && bot.ExperienceGained is >= 0 and <= 100_000
+            && bot.PmcKills is >= 0 and <= 512
+            && bot.ScavKills is >= 0 and <= 1024
+            && bot.UsecKills is >= 0 and <= 512
+            && bot.BearKills is >= 0 and <= 512
+            && bot.LootValue is >= 0 and <= 100_000_000
+            && (bot.KilledPmcAccountIds?.Count ?? 0) <= 128;
+    }
+}
