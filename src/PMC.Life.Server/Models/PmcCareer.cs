@@ -7,6 +7,7 @@ namespace PMC.Life.Server.Models;
 public sealed class PmcCareer
 {
     public string Id { get; set; } = Guid.NewGuid().ToString("N");
+    public string SourceNickname { get; set; } = string.Empty;
     public string Nickname { get; set; } = string.Empty;
     public string Side { get; set; } = string.Empty;
     public string Archetype { get; set; } = string.Empty;
@@ -23,4 +24,10 @@ public sealed class PmcCareer
     public long PmcKills { get; set; }
 
     public bool Retired { get; set; }
+
+    public string Head { get; set; } = string.Empty;
+    public string Body { get; set; } = string.Empty;
+    public string Feet { get; set; } = string.Empty;
+    public string Hands { get; set; } = string.Empty;
+    public string Voice { get; set; } = string.Empty;
 }
