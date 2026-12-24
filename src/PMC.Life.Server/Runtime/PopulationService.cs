@@ -1,5 +1,6 @@
 using System.Security.Cryptography;
 using System.Text;
+using System.Text.Json.Nodes;
 using PMC.Life.Server.Models;
 using PMC.Life.Server.Persistence;
 using SPTarkov.DI.Annotations;
@@ -8,6 +9,7 @@ using SPTarkov.Server.Core.Models.Eft.Common.Tables;
 using SPTarkov.Server.Core.Models.Spt.Bots;
 using SPTarkov.Server.Core.Models.Spt.Config;
 using SPTarkov.Server.Core.Servers;
+using SPTarkov.Server.Core.Utils;
 
 namespace PMC.Life.Server.Runtime;
 
@@ -21,6 +23,7 @@ public sealed class PopulationService
     private readonly EncounterRepository _encounterRepository;
     private readonly PmcConfig _pmcConfig;
     private readonly SaveServer _saveServer;
+    private readonly JsonUtil _jsonUtil;
     private readonly HashSet<int> _allocatedAccountIds = new();
     private readonly HashSet<string> _allocatedProfileIds = new(StringComparer.OrdinalIgnoreCase);
 
@@ -28,13 +31,15 @@ public sealed class PopulationService
         PopulationRepository repository,
         EncounterRepository encounterRepository,
         PmcConfig pmcConfig,
-        SaveServer saveServer
+        SaveServer saveServer,
+        JsonUtil jsonUtil
     )
     {
         _repository = repository;
         _encounterRepository = encounterRepository;
         _pmcConfig = pmcConfig;
         _saveServer = saveServer;
+        _jsonUtil = jsonUtil;
     }
 
     public void RebuildIndex()
@@ -143,6 +148,14 @@ public sealed class PopulationService
                 if (string.IsNullOrWhiteSpace(career.Biography))
                 {
                     career.Biography = BuildBiography(career);
+                    changed++;
+                }
+
+                if (career.HasSpawned && career.FirstSpawnUtc <= DateTimeOffset.UnixEpoch)
+                {
+                    career.FirstSpawnUtc = career.LastSeenUtc > DateTimeOffset.UnixEpoch
+                        ? career.LastSeenUtc
+                        : career.CreatedUtc;
                     changed++;
                 }
             }
@@ -290,6 +303,11 @@ public sealed class PopulationService
             }
 
             bool firstSpawn = !career.HasSpawned;
+            if (firstSpawn)
+            {
+                career.FirstSpawnUtc = now;
+            }
+
             career.LastSeenUtc = now;
             career.HasSpawned = true;
             career.Experience = Math.Max(career.Experience, info.Experience ?? 0);
@@ -312,6 +330,8 @@ public sealed class PopulationService
                 GeneratedLevel = info.Level ?? career.Level,
                 GeneratedExperience = info.Experience ?? career.Experience,
                 GeneratedPrestige = info.PrestigeLevel ?? 0,
+                EquipmentJson = BuildEquipmentSnapshot(bot),
+                CustomizationJson = _jsonUtil.Serialize(bot.Customization) ?? string.Empty,
             };
 
             // Save the alias before it becomes visible to SPT/client profile requests.
@@ -328,6 +348,23 @@ public sealed class PopulationService
         {
             return _encounterRepository.Prune(now, TimeSpan.FromDays(30));
         }
+    }
+
+    private string BuildEquipmentSnapshot(BotBase bot)
+    {
+        if (bot.Inventory?.Equipment is null || bot.Inventory.Items is null)
+        {
+            return string.Empty;
+        }
+
+        string itemsJson = _jsonUtil.Serialize(bot.Inventory.Items) ?? "[]";
+        var snapshot = new JsonObject
+        {
+            ["Id"] = bot.Inventory.Equipment.Value.ToString(),
+            ["Items"] = JsonNode.Parse(itemsJson) ?? new JsonArray(),
+        };
+
+        return snapshot.ToJsonString();
     }
 
     private static void CaptureMissingAppearance(PmcCareer career, BotBase bot)
