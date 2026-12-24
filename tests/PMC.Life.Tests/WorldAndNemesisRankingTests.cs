@@ -4,6 +4,48 @@ using Xunit;
 
 namespace PMC.Life.Tests;
 
+public sealed class PmcRelationshipRulesTests
+{
+    [Fact]
+    public void CoRaidBuildsAffinityAndSharedRaidHistory()
+    {
+        var relationship = new PmcRelationship
+        {
+            CareerAId = "career-a",
+            CareerBId = "career-b",
+            Affinity = 10,
+            Rivalry = 20,
+        };
+        var now = DateTimeOffset.Parse("2026-12-24T12:00:00Z");
+
+        PmcRelationshipRules.ApplyCoRaid(relationship, now);
+
+        Assert.Equal(1, relationship.SharedRaids);
+        Assert.Equal(13, relationship.Affinity);
+        Assert.Equal(18, relationship.Rivalry);
+        Assert.Equal(now, relationship.LastInteractionUtc);
+    }
+
+    [Fact]
+    public void CombatBuildsRivalryAndTracksAttackerDirection()
+    {
+        var relationship = new PmcRelationship
+        {
+            CareerAId = "career-a",
+            CareerBId = "career-b",
+            Affinity = 15,
+        };
+        var now = DateTimeOffset.Parse("2026-12-24T12:00:00Z");
+
+        PmcRelationshipRules.ApplyCombat(relationship, "career-b", now);
+
+        Assert.Equal(1, relationship.KillsByB);
+        Assert.Equal(20, relationship.Rivalry);
+        Assert.Equal(3, relationship.Affinity);
+        Assert.Equal(now, relationship.LastInteractionUtc);
+    }
+}
+
 public sealed class NemesisRulesTests
 {
     [Fact]

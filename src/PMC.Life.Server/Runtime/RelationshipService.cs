@@ -42,26 +42,14 @@ public sealed class RelationshipService
 
             if (
                 !state.Careers.TryGetValue(attackerCareerId, out var attacker)
-                || !state.Careers.ContainsKey(victimCareerId)
+                || !state.Careers.TryGetValue(victimCareerId, out var victim)
             )
             {
                 return false;
             }
 
             var relationship = GetOrCreate(state.Relationships, attackerCareerId, victimCareerId, occurredUtc);
-            bool attackerIsA = relationship.CareerAId == attackerCareerId;
-            if (attackerIsA)
-            {
-                relationship.KillsByA++;
-            }
-            else
-            {
-                relationship.KillsByB++;
-            }
-
-            relationship.Rivalry = Math.Clamp(relationship.Rivalry + 20, 0, 100);
-            relationship.Affinity = Math.Clamp(relationship.Affinity - 12, -100, 100);
-            relationship.LastInteractionUtc = occurredUtc;
+            PmcRelationshipRules.ApplyCombat(relationship, attackerCareerId, occurredUtc);
 
             state.EventLedger.Add(eventId, new PmcRaidEvent
             {
@@ -72,6 +60,25 @@ public sealed class RelationshipService
                 OtherCareerId = victimCareerId,
                 OccurredUtc = occurredUtc,
                 KillDelta = 1,
+            });
+
+            var attackerSquad = state.Squads.GetValueOrDefault(attacker.SquadId);
+            PmcWorldEventRules.Record(state, new PmcWorldEvent
+            {
+                Id = "relationship:" + eventId,
+                EventType = "CombatKill",
+                Source = "Observed",
+                RaidId = raidId,
+                CareerId = attacker.Id,
+                CareerNickname = attacker.Nickname,
+                SquadId = attacker.SquadId,
+                SquadName = attackerSquad?.Name ?? string.Empty,
+                Side = attacker.Side,
+                Title = $"{attacker.Nickname} eliminated {victim.Nickname}",
+                Description = "A recorded PMC kill increased rivalry between the two operatives.",
+                Outcome = "Rivalry increased",
+                KillCount = 1,
+                OccurredUtc = occurredUtc,
             });
 
             TrimEventLedger(state.EventLedger);
@@ -100,16 +107,14 @@ public sealed class RelationshipService
                 return false;
             }
 
-            if (!state.Careers.ContainsKey(firstCareerId) || !state.Careers.ContainsKey(secondCareerId))
+            if (!state.Careers.TryGetValue(firstCareerId, out var firstCareer)
+                || !state.Careers.TryGetValue(secondCareerId, out var secondCareer))
             {
                 return false;
             }
 
             var relationship = GetOrCreate(state.Relationships, firstCareerId, secondCareerId, occurredUtc);
-            relationship.SharedRaids++;
-            relationship.Affinity = Math.Clamp(relationship.Affinity + 3, -100, 100);
-            relationship.Rivalry = Math.Clamp(relationship.Rivalry - 2, 0, 100);
-            relationship.LastInteractionUtc = occurredUtc;
+            PmcRelationshipRules.ApplyCoRaid(relationship, occurredUtc);
 
             state.EventLedger.Add(eventId, new PmcRaidEvent
             {
@@ -118,6 +123,26 @@ public sealed class RelationshipService
                 EventType = "CoRaid",
                 CareerId = firstCareerId,
                 OtherCareerId = secondCareerId,
+                OccurredUtc = occurredUtc,
+            });
+
+            var sharedSquad = firstCareer.SquadId == secondCareer.SquadId
+                ? state.Squads.GetValueOrDefault(firstCareer.SquadId)
+                : null;
+            PmcWorldEventRules.Record(state, new PmcWorldEvent
+            {
+                Id = "relationship:" + eventId,
+                EventType = "CoRaid",
+                Source = "Observed",
+                RaidId = raidId,
+                CareerId = firstCareer.Id,
+                CareerNickname = firstCareer.Nickname,
+                SquadId = sharedSquad?.Id ?? string.Empty,
+                SquadName = sharedSquad?.Name ?? string.Empty,
+                Side = firstCareer.Side,
+                Title = $"{firstCareer.Nickname} and {secondCareer.Nickname} operated together",
+                Description = "Shared an observed SPT group; affinity increased.",
+                Outcome = "Co-Raid",
                 OccurredUtc = occurredUtc,
             });
 
