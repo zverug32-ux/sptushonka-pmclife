@@ -130,25 +130,38 @@ Do not lock in exact classes, interfaces, database technology, or patch points u
 
 ## 9. Current status and next action
 
+**Current target version:** PMC Life 0.4.0, SPT 5.0.0, .NET 10.
+
 **Implemented in GitHub:**
-- `src/PMC.Life.Server/` .NET 10 server project pinned to stable SPTushonka packages `5.0.0`.
-- SPT `IModMetadata` and DI startup class.
-- Version-1 population/career models and a persistent source index.
-- JSON population repository with an exclusive lock file, synchronized snapshots and atomic replacement.
-- Verified Harmony postfix on `BotGenerator.PrepareAndGenerateBot(MongoId, BotGenerationDetails)`.
-- First identity prototype: resolves by faction + source nickname, captures/reapplies head/body/feet/hands/voice IDs, and retains the highest observed level/experience.
-- New careers are saved immediately; a 30-second checkpoint and shutdown save persist later changes.
-- PMC Life metadata now requires BotCallsigns GUID `com.harmonyzt.botcallsigns` in version range `>=3.0.0 <4.0.0`.
-- `Integrations/BotCallsignsIntegration.cs` runs at `PostLoad + 50`, after BotCallsigns (`PostLoad + 1`) and before population startup (`PostLoad + 100`). Version 0.1.2 attempted to read the modified `BotTable` through DI, but the live log showed that this did not expose the dependency's lists to PMC Life. Version 0.1.3 instead reads the exact `nameData/usec_new.json`, `nameData/bear_new.json`, optional `userDefinedNames.json`, and `config.json` files that BotCallsigns itself uses, then merges those names into SPT 5.0's `PmcConfig.PmcNames` pools. It respects `IncludeDefaultNames` and `EnableUserDefinedNames`.
-- SPT 5.0's default `botRolesThatMustHaveUniqueName` includes `pmcusec` and `pmcbear`. `BotNameService` prevents duplicate names within a raid, but `LocationLifecycleService` clears that cache before a new raid; a callsign can therefore recur across raids.
-- `PopulationService.SeedFromNamePools()` now creates a persistent career for every unique faction + callsign in `PmcConfig.PmcNames` before installing the generation hook. The roster is saved at startup. First spawn captures appearance and is saved immediately; later spawns restore appearance and update progress.
-- `PmcCareer.HasSpawned` distinguishes roster entries that have never appeared in a raid.
-- Project version bumped to `0.1.2`; GitHub Actions run #40 passed, including Release build and ZIP packaging. Artifact `PMC-Life-0.1.2` is available until 2026-12-31: [run #40](https://github.com/zverug32-ux/sptushonka-pmclife/actions/runs/51629855863).
-- `docs/SPT_5_COMPATIBILITY.md`, `docs/IDENTITY_MODEL.md`, and `docs/BUILD_AND_INSTALL.md` document verified APIs, dependency integration, prototype limitations, and installation.
+- Required BotCallsigns 3.x integration. PMC Life reads the dependency's USEC/BEAR JSON sources and bridges them into SPT's actual PMC name pools.
+- Persistent career roster seeded from the configured PMC callsigns.
+- Stable internal CareerId, EFT-facing ProfileId and stable career AccountId for each PMC.
+- A separate random encounter AID for every generated spawn. The alias is saved to `Data/encounters/{AID}.json` before it is assigned to `BotBase.Aid`.
+- Player/career/encounter AID collision reservation.
+- Appearance capture and restoration for head/body/feet/hands/voice.
+- Native SPT profile search and profile-view hooks. Search returns stable career IDs; encounter aliases are session-scoped.
+- Basic native profile view with identity, appearance and counters. Persistent equipment, hideout, skills, quests and achievements are not implemented yet.
+- Population schema v3 with v1/v2 backup migrations. The original population file is backed up before migration.
+- Atomic population snapshots, exclusive data-directory ownership lock, per-encounter files and 30-day encounter retention.
+- Career archetypes, deterministic personality traits and generated biographies.
+- Deterministic daily off-screen simulation for careers that have spawned. Simulated counters remain separate from observed in-game statistics.
+- Persistent same-faction squads of up to four members, with leader and role metadata. This does not yet force actual SPT group spawns.
+- Persistent relationship model and idempotent co-raid/combat event processing.
+- Validated, idempotent raid-outcome domain service. It checks encounter AID, session ID and runtime profile ID before applying one outcome per encounter. It is not connected to a trusted telemetry source yet.
+- GitHub Actions Release build and installable ZIP packaging.
 
-**Not yet verified:** the DLL has not been installed or tested in an actual SPT 5.0.0 game/server. The current identity key intentionally treats a reused faction + callsign across separate raids as the same PMC. Same-raid duplicate names caused by another mod bypassing SPT's unique-name cache remain ambiguous. Persistent AIDs/profile-view mapping and raid outcome telemetry are not implemented.
+**Build status:** the source through the squad/personality implementation passed CI build/package run #81. The final 0.4.0 version/metadata/package workflow run #84 is the current verification target; confirm its final result before distributing the artifact.
 
-**Immediate next action:** verify the 0.1.3 CI build, install BotCallsigns SPT-5.0 plus PMC Life 0.1.3, and confirm logs show both faction imports with a pool count above the old SPT-only baseline. Then implement stable encounter/account aliases and raid outcome telemetry.
+**Not yet verified in game:** no live raid has been used to validate encounter AID assignment, profile search/view rendering, appearance restoration, or squad behaviour. The current identity resolution still uses faction + callsign, so a same-faction duplicate name generated by a third-party mod bypassing SPT's unique-name cache remains ambiguous.
+
+**Next implementation priorities:**
+1. Store per-encounter equipment/customization snapshots and return a complete profile view.
+2. Add a trusted raid telemetry adapter; only then connect observed deaths, survival, kills, XP and relationship events.
+3. Connect squad membership to actual bot group selection without breaking SPT/Gravity/SAIN generation.
+4. Add richer career progression, skills, milestones, history and profile presentation.
+5. Add automated domain tests and test fresh install, schema migration, restart, duplicate event, and recovery cases.
+
+Do not ask for a live raid test yet; the user explicitly wants more systems implemented before the joint in-game verification pass.
 
 ## 10. Instructions for a future assistant
 
