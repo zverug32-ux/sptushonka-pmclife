@@ -1,26 +1,40 @@
+using System.Security.Cryptography;
+using System.Text;
 using PMC.Life.Server.Models;
 using PMC.Life.Server.Persistence;
 using SPTarkov.DI.Annotations;
 using SPTarkov.Server.Core.Models.Common;
 using SPTarkov.Server.Core.Models.Eft.Common.Tables;
+using SPTarkov.Server.Core.Models.Spt.Bots;
 using SPTarkov.Server.Core.Models.Spt.Config;
+using SPTarkov.Server.Core.Servers;
 
 namespace PMC.Life.Server.Runtime;
 
 /// <summary>
-/// Maintains a persistent roster keyed by faction and source nickname.
-/// Every name in SPT's configured PMC pools is seeded as a career at startup.
+/// Owns persistent PMC identity, name-pool seeding and per-spawn encounter aliases.
 /// </summary>
 [Injectable(InjectionType.Singleton)]
 public sealed class PopulationService
 {
     private readonly PopulationRepository _repository;
+    private readonly EncounterRepository _encounterRepository;
     private readonly PmcConfig _pmcConfig;
+    private readonly SaveServer _saveServer;
+    private readonly HashSet<int> _allocatedAccountIds = new();
+    private readonly HashSet<string> _allocatedProfileIds = new(StringComparer.OrdinalIgnoreCase);
 
-    public PopulationService(PopulationRepository repository, PmcConfig pmcConfig)
+    public PopulationService(
+        PopulationRepository repository,
+        EncounterRepository encounterRepository,
+        PmcConfig pmcConfig,
+        SaveServer saveServer
+    )
     {
         _repository = repository;
+        _encounterRepository = encounterRepository;
         _pmcConfig = pmcConfig;
+        _saveServer = saveServer;
     }
 
     public void RebuildIndex()
@@ -43,8 +57,90 @@ public sealed class PopulationService
     }
 
     /// <summary>
+    /// Reserves player and previously persisted PMC account IDs, then repairs identities
+    /// for careers created by schema 1 (which had no EFT-facing profile/account IDs).
+    /// </summary>
+    public int InitializeIdentities()
+    {
+        int changed = 0;
+
+        lock (_repository.SyncRoot)
+        {
+            _allocatedAccountIds.Clear();
+            _allocatedProfileIds.Clear();
+
+            foreach (var profile in _saveServer.GetProfiles().Values)
+            {
+                if (profile.ProfileInfo?.Aid is int playerAid)
+                {
+                    _allocatedAccountIds.Add(playerAid);
+                }
+            }
+
+            foreach (var career in _repository.State.Careers.Values)
+            {
+                if (career.AccountId > 0 && !_allocatedAccountIds.Add(career.AccountId))
+                {
+                    throw new InvalidDataException($"PMC account ID collision detected for career {career.Id}.");
+                }
+
+                if (
+                    !string.IsNullOrWhiteSpace(career.ProfileId)
+                    && MongoId.IsValidMongoId(career.ProfileId)
+                    && !_allocatedProfileIds.Add(career.ProfileId)
+                )
+                {
+                    throw new InvalidDataException($"PMC profile ID collision detected for career {career.Id}.");
+                }
+            }
+
+            foreach (var encounter in _encounterRepository.Encounters.Values)
+            {
+                if (!_allocatedAccountIds.Add(encounter.AccountId))
+                {
+                    throw new InvalidDataException($"PMC encounter account ID collision detected: {encounter.AccountId}.");
+                }
+            }
+
+            foreach (var career in _repository.State.Careers.Values)
+            {
+                if (career.AccountId <= 0)
+                {
+                    career.AccountId = EncounterRepository.AllocateAccountId(_allocatedAccountIds);
+                    changed++;
+                }
+
+                if (string.IsNullOrWhiteSpace(career.ProfileId) || !MongoId.IsValidMongoId(career.ProfileId))
+                {
+                    career.ProfileId = EncounterRepository.NewProfileId(_allocatedProfileIds);
+                    changed++;
+                }
+
+                if (string.IsNullOrWhiteSpace(career.Archetype))
+                {
+                    career.Archetype = PickArchetype(career.Id);
+                    changed++;
+                }
+
+                if (career.SurvivalRating is < 0.05 or > 0.95)
+                {
+                    career.SurvivalRating = 0.2 + StableRoll(career.Id + ":survival") * 0.6;
+                    changed++;
+                }
+
+                if (career.AggressionRating is < 0.05 or > 0.95)
+                {
+                    career.AggressionRating = 0.2 + StableRoll(career.Id + ":aggression") * 0.6;
+                    changed++;
+                }
+            }
+        }
+
+        return changed;
+    }
+
+    /// <summary>
     /// Creates a persistent career for every configured PMC callsign not already in the roster.
-    /// This makes a callsign map to the same career across separate raids and server restarts.
     /// </summary>
     public int SeedFromNamePools()
     {
@@ -92,6 +188,11 @@ public sealed class PopulationService
                         SourceNickname = sourceNickname,
                         Nickname = sourceNickname,
                         Side = side,
+                        ProfileId = EncounterRepository.NewProfileId(_allocatedProfileIds),
+                        AccountId = EncounterRepository.AllocateAccountId(_allocatedAccountIds),
+                        Archetype = PickArchetype(sourceNickname + ":" + side),
+                        SurvivalRating = 0.2 + StableRoll(sourceNickname + ":" + side + ":survival") * 0.6,
+                        AggressionRating = 0.2 + StableRoll(sourceNickname + ":" + side + ":aggression") * 0.6,
                         Level = 1,
                         Experience = 0,
                         HasSpawned = false,
@@ -109,14 +210,19 @@ public sealed class PopulationService
         return created;
     }
 
-    /// <returns>True when a new persistent career was created.</returns>
-    public bool ObserveGenerated(BotBase bot)
+    /// <summary>
+    /// Observes one native PMC generation, restores its career appearance, creates a unique
+    /// encounter alias, persists that alias, and only then publishes it through BotBase.Aid.
+    /// </summary>
+    /// <returns>True when the population document needs an immediate save.</returns>
+    public bool RecordGenerated(BotBase bot, BotGenerationDetails details, MongoId sessionId)
     {
         var info = bot.Info;
         if (
             info is null
             || string.IsNullOrWhiteSpace(info.Nickname)
             || string.IsNullOrWhiteSpace(info.Side)
+            || bot.Id is null
         )
         {
             return false;
@@ -138,45 +244,73 @@ public sealed class PopulationService
         {
             var state = _repository.State;
             DateTimeOffset now = DateTimeOffset.UtcNow;
+            bool newCareer = false;
 
             if (
-                state.SourceIndex.TryGetValue(sourceKey, out string? careerId)
-                && state.Careers.TryGetValue(careerId, out var existing)
+                !state.SourceIndex.TryGetValue(sourceKey, out string? careerId)
+                || !state.Careers.TryGetValue(careerId, out var career)
             )
             {
-                bool firstSpawn = !existing.HasSpawned;
-                existing.LastSeenUtc = now;
-                existing.HasSpawned = true;
-                existing.Experience = Math.Max(existing.Experience, info.Experience ?? 0);
-                existing.Level = Math.Max(existing.Level, info.Level ?? 1);
+                career = new PmcCareer
+                {
+                    SourceNickname = sourceNickname,
+                    Nickname = sourceNickname,
+                    Side = side,
+                    ProfileId = EncounterRepository.NewProfileId(_allocatedProfileIds),
+                    AccountId = EncounterRepository.AllocateAccountId(_allocatedAccountIds),
+                    Archetype = PickArchetype(sourceKey),
+                    SurvivalRating = 0.2 + StableRoll(sourceKey + ":survival") * 0.6,
+                    AggressionRating = 0.2 + StableRoll(sourceKey + ":aggression") * 0.6,
+                    Experience = info.Experience ?? 0,
+                    Level = info.Level ?? 1,
+                    HasSpawned = false,
+                    CreatedUtc = now,
+                    LastSeenUtc = DateTimeOffset.UnixEpoch,
+                };
 
-                CaptureMissingAppearance(existing, bot);
-                ApplyAppearance(existing, bot);
-                info.Nickname = existing.Nickname;
-                info.LowerNickname = existing.Nickname.ToLowerInvariant();
-                return firstSpawn;
+                state.Careers.Add(career.Id, career);
+                state.SourceIndex[sourceKey] = career.Id;
+                newCareer = true;
             }
 
-            var career = new PmcCareer
-            {
-                SourceNickname = sourceNickname,
-                Nickname = sourceNickname,
-                Side = side,
-                Experience = info.Experience ?? 0,
-                Level = info.Level ?? 1,
-                HasSpawned = true,
-                CreatedUtc = now,
-                LastSeenUtc = now,
-            };
+            bool firstSpawn = !career.HasSpawned;
+            career.LastSeenUtc = now;
+            career.HasSpawned = true;
+            career.Experience = Math.Max(career.Experience, info.Experience ?? 0);
+            career.Level = Math.Max(career.Level, info.Level ?? 1);
 
             CaptureMissingAppearance(career, bot);
-
-            state.Careers.Add(career.Id, career);
-            state.SourceIndex[sourceKey] = career.Id;
-
+            ApplyAppearance(career, bot);
             info.Nickname = career.Nickname;
             info.LowerNickname = career.Nickname.ToLowerInvariant();
-            return true;
+
+            int encounterAccountId = EncounterRepository.AllocateAccountId(_allocatedAccountIds);
+            var encounter = new PmcEncounter
+            {
+                AccountId = encounterAccountId,
+                CareerId = career.Id,
+                SessionId = sessionId.ToString(),
+                RuntimeProfileId = bot.Id.Value.ToString(),
+                Map = details.Location ?? "unknown",
+                GeneratedUtc = now,
+                GeneratedLevel = info.Level ?? career.Level,
+                GeneratedExperience = info.Experience ?? career.Experience,
+                GeneratedPrestige = info.PrestigeLevel ?? 0,
+            };
+
+            // Save the alias before it becomes visible to SPT/client profile requests.
+            _encounterRepository.Save(encounter);
+            bot.Aid = encounterAccountId;
+
+            return newCareer || firstSpawn;
+        }
+    }
+
+    public int PruneOldEncounters(DateTimeOffset now)
+    {
+        lock (_repository.SyncRoot)
+        {
+            return _encounterRepository.Prune(now, TimeSpan.FromDays(30));
         }
     }
 
@@ -231,6 +365,20 @@ public sealed class PopulationService
 
     private static string BuildKey(string side, string nickname)
     {
-        return side.Trim().ToLowerInvariant() + ":" + nickname.Trim().ToLowerInvariant();
+        return side.Trim().ToUpperInvariant() + ":" + nickname.Trim().Normalize(NormalizationForm.FormC).ToUpperInvariant();
+    }
+
+    private static string PickArchetype(string seed)
+    {
+        string[] archetypes = ["Rookie", "Casual", "Aggressive", "Survivor", "Veteran"];
+        int index = (int)(StableRoll(seed + ":archetype") * archetypes.Length);
+        return archetypes[Math.Min(index, archetypes.Length - 1)];
+    }
+
+    private static double StableRoll(string seed)
+    {
+        byte[] hash = SHA256.HashData(Encoding.UTF8.GetBytes(seed));
+        uint value = BitConverter.ToUInt32(hash, 0);
+        return value / (double)uint.MaxValue;
     }
 }
