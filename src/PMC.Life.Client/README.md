@@ -39,3 +39,7 @@ A successful build verifies compilation against the SPT 5.0 package set, not in-
 ## In-game PMC Network
 
 Press the **Pause** key to toggle the read-only PMC Network overlay. It displays the squad leaderboard and the current player's Nemesis status. Use the Refresh button to fetch updated server data; the overlay also refreshes automatically while open.
+
+## PMC Network interface
+
+The Pause key opens the in-game PMC Network. The client renders the interface with Unity Canvas/uGUI and TextMeshPro, not IMGUI. It provides Overview, Squads, Nemesis and Population views backed by the server's read-only dashboard endpoints. The UI refreshes automatically while open and can be refreshed manually.

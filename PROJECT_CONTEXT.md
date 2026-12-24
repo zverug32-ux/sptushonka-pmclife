@@ -152,7 +152,7 @@ Do not lock in exact classes, interfaces, database technology, or patch points u
 - Native PMC profile search exposes careers with complete customization ObjectIds. Profile views now construct SPT's typed `GetOtherProfileResponse` directly, include the dogtag field, send a valid customization-stash ObjectId, and log search/view outcomes. Missing required appearance IDs still fall through to SPT rather than being sent to the client.
 - Fourteen automated domain tests run in CI before packaging.
 
-**Server/client build/test status:** PMC Life 0.11.0 server and PMC Life Client 0.1.4 are committed on `main`. GitHub Actions run #51658315219 passed: Release server build, SPT 5.0 IL2CPP client restore/build, all 19 domain tests, and separate installable `PMC-Life-0.11.0` and `PMC-Life-Client-0.1.4` ZIP artifacts. The PMC Network overlay now toggles with `KeyCode.Pause`. The client builds against the SP-Tushonka NuGet feed; it no longer requires compiling against the user's local game DLLs.
+**Server/client build/test status:** PMC Life 0.11.0 server and PMC Life Client 0.1.5 are committed on `main`. GitHub Actions run #51658315219 passed: Release server build, SPT 5.0 IL2CPP client restore/build, all 19 domain tests, and separate installable `PMC-Life-0.11.0` and `PMC-Life-Client-0.1.5` ZIP artifacts. The PMC Network overlay now toggles with `KeyCode.Pause`. The client builds against the SP-Tushonka NuGet feed; it no longer requires compiling against the user's local game DLLs.
 
 **Client build status:** the client is compiled in CI against the SP-Tushonka SPT 5.0 NuGet package set and published as a separate ZIP. Local build with `scripts/build-client.ps1` remains available. Its runtime behaviour has not yet been verified in the user's game.
 
@@ -163,13 +163,13 @@ Do not lock in exact classes, interfaces, database technology, or patch points u
 **PMC Network / Nemesis implementation (2026-12-24):** commits `1282577`, `2b9fe23`, `d6035c1`, `f63b32a`, `534f301`, `cae483b`, `ff49757`, `21847ec`, `2f6cca5` and `2bdac8a` add schema v7 per-player world state, opposing-faction Nemesis selection, cooldown-limited persistent rival assignment on generated PMC identities, player-level/faction telemetry, permanent retirement on Nemesis death, squad observed/simulated operation counters, deterministic squad operations, ranking/popularity calculations, and local dashboard views. GitHub Actions run #51658315219 passed all 19 tests and published server/client packages. Black Division is explicitly out of scope. SAIN is not modified; Nemesis currently reuses an ordinary PMC identity and therefore receives normal SAIN behaviour. The local dashboard and Pause-key in-game overlay both expose the squad leaderboard and Nemesis summary. The overlay is a first read-only panel, not a full native menu. Live spawn-frequency and in-raid rival behaviour still require runtime verification.
 
 **Next implementation priorities:**
-1. Install the CI-built PMC Life 0.11.0 server ZIP and PMC Life Client 0.1.4 ZIP, confirm the plugin and its five patches load in `BepInEx/LogOutput.log`, then run the first full telemetry/Nemesis verification raid.
+1. Install the CI-built PMC Life 0.11.0 server ZIP and PMC Life Client 0.1.5 ZIP, confirm the plugin and its five patches load in `BepInEx/LogOutput.log`, then run the first full telemetry/Nemesis verification raid.
 2. Improve exact extraction/exit status and active-time reporting; add native XP/loot only when reliable sources are available.
 3. Use persistent squad membership to influence future SPT group selection without breaking SPT/Gravity/SAIN generation.
 4. Add persistent hideout/loadout data and richer profile presentation.
 5. Expand tests for schema migration, account-ID collision handling, outcome idempotency, interrupted persistence and relationship updates.
 
-Do not ask for a live raid test until the user has installed the updated PMC Life 0.11.0 server mod and PMC Life Client 0.1.4 IL2CPP observer. The user wants implementation and CI verification first.
+Do not ask for a live raid test until the user has installed the updated PMC Life 0.11.0 server mod and PMC Life Client 0.1.5 IL2CPP observer. The user wants implementation and CI verification first.
 
 ## 10. Instructions for a future assistant
 

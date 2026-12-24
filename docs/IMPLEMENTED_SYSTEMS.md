@@ -101,7 +101,7 @@ Profile search returns persistent career AccountIds. Profile view accepts either
 
 ### Local dashboard
 
-The server package includes a read-only `wwwroot` dashboard. It uses GET routes `/pmclife/dashboard`, `/pmclife/career`, `/pmclife/squads` and `/pmclife/nemesis` to search careers and display stats, biography, traits, skill progress, milestones, squad, relationships and recent raid history. It does not mutate population data. The dashboard is a development/management surface. The client plugin also provides a lightweight in-game PMC Network overlay on Pause, using the same read-only server endpoints.
+The server package includes a read-only `wwwroot` dashboard. It uses GET routes `/pmclife/dashboard`, `/pmclife/career`, `/pmclife/squads` and `/pmclife/nemesis` to search careers and display stats, biography, traits, skill progress, milestones, squad, relationships and recent raid history. It does not mutate population data. The dashboard is a development/management surface. The client plugin also provides a native Unity Canvas PMC Network interface on Pause, using the same read-only server endpoints.
 
 ## Automated domain tests
 

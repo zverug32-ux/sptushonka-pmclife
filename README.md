@@ -24,7 +24,7 @@ PMC Life is independent from SPTushonka Radar. The Radar is a separate project a
 
 ## Current status and limitations
 
-This is a **CI-tested prototype, not yet verified in a live raid**. Squad rankings and Nemesis status are exposed in the local dashboard as a development surface; the in-game PMC Network overlay is available from the client plugin with Pause.
+This is a **CI-tested prototype, not yet verified in a live raid**. Squad rankings and Nemesis status are exposed in the local dashboard as a development surface; the in-game PMC Network interface is available from the client plugin with Pause.
 
 The persistent career key is faction + source callsign. SPT's unique-name cache prevents simultaneous duplicates for configured PMC roles within a raid; the cache resets between raids. A reused faction + callsign across raids intentionally resolves to the same career. If another mod bypasses SPT's cache and creates same-faction duplicate names in one raid, they remain ambiguous.
 
