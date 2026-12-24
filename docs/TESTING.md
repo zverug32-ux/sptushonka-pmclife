@@ -42,3 +42,7 @@ These are domain tests. They do not replace runtime validation against an actual
 27. Observed co-raids and combat keep directional relationship state and source-separated counters.
 30. Persistent squad profile GroupIds are deterministic, 24-character MongoIds for the same session and squad.
 31. Different persistent squads receive different deterministic profile GroupIds.
+32. Nemesis reveal gate remains closed for same-raid presence without proximity or combat.
+33. Nemesis reveal gate opens on proximity contact.
+34. Nemesis reveal gate opens when the player kills the rival.
+35. Nemesis reveal gate opens when the rival kills the player.

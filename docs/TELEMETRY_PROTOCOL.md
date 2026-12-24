@@ -80,3 +80,8 @@ Off-screen squad operations also update pairwise relationships, but they increme
 At PMC generation time, after normal SPT group correlation, PMC Life assigns a deterministic profile GroupId only when the generated bot has an empty or all-zero GroupId and already belongs to a persistent squad. The ID is derived from the SPT profile session and persistent squad ID. The encounter record is updated with the assigned ID so the client observer's later reports can connect the same persistent group.
 
 Native non-zero SPT GroupIds are never overwritten. TeamId, side/faction and equipment are untouched. This does not create extra spawns or force spawn selection. Runtime validation is required to confirm that the game registers these profile IDs as the intended native squad grouping.
+
+
+## Nemesis contact telemetry
+
+The client sends ContactedPlayer as a cumulative per-raid boolean. It is set by the proximity observer (within 22m in any direction, or within 60m and inside the player's forward cone of 65 degrees) and by direct combat events. A same-raid spawn/registration is not contact. The server unlocks the current Nemesis only when ContactedPlayer, KilledByPlayer or KilledPlayer is true. Older clients without ContactedPlayer can still reveal a rival through direct kill/death telemetry. A Nemesis that dies off-screen is retired without disclosing its identity.
