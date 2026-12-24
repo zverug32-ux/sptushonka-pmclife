@@ -56,3 +56,7 @@ These are domain tests. They do not replace runtime validation against an actual
 43. Missing persistent IDs fall back to the original ShallBeGroup wave key.
 44. An all-zero GroupId is treated as absent.
 45. Persistent native groups are scoped by PMC role and BotZone.
+46. Support/Scout/Veteran roles improve simulated squad survival modifiers.
+47. Assault/Veteran roles improve simulated squad combat modifiers.
+48. Leader teamwork and discipline improve squad operation readiness.
+49. Missing trait data uses neutral tactics modifiers.

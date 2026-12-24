@@ -132,7 +132,7 @@ Do not lock in exact classes, interfaces, database technology, or patch points u
 
 ## 9. Current status and next action
 
-**Current target version:** PMC Life 0.13.6, SPT 5.0.0, .NET 10 server + optional .NET 10 IL2CPP client observer.
+**Current target version:** PMC Life 0.13.7, SPT 5.0.0, .NET 10 server + optional .NET 10 IL2CPP client observer.
 
 **Implemented in GitHub:**
 - Required BotCallsigns 3.x integration and 3552-call-sign roster seeding in the user's confirmed runtime.
@@ -154,7 +154,7 @@ Do not lock in exact classes, interfaces, database technology, or patch points u
 - Native PMC profile search exposes careers with complete customization ObjectIds. Profile views now construct SPT's typed `GetOtherProfileResponse` directly, include the dogtag field, send a valid customization-stash ObjectId, and log search/view outcomes. Missing required appearance IDs still fall through to SPT rather than being sent to the client.
 - Forty automated domain test cases are defined for CI before packaging.
 
-**Server/client build/test status:** PMC Life 0.13.6 server and PMC Life Client 0.3.8 are committed on `main`. GitHub Actions run #51673914366 passed the 0.13.6 Release server build, SPT 5.0 IL2CPP client restore/build, all 45 domain test cases, and separate installable PMC-Life-0.13.6 and PMC-Life-Client-0.3.8 ZIP artifacts. Artifacts expire after 7 days and are available from the [successful workflow run](https://github.com/zverug32-ux/sptushonka-pmclife/actions/runs/51673914366). The Pause-key PMC Network UI is built with Unity Canvas/uGUI and TextMeshPro; the old IMGUI window is removed. Client 0.3.8 adds persistent GroupId-based native squad grouping; Client 0.3.7 added Relationships, Traits & Skills, and Raid History subviews to each operative dossier, and Escape closes the panel unless a search field is focused. The client builds against the SP-Tushonka NuGet feed and does not require the user's local game DLLs to compile.
+**Server/client build/test status:** PMC Life 0.13.7 server and PMC Life Client 0.3.8 are committed on `main`. GitHub Actions run #51673914366 passed the 0.13.6 Release server build, SPT 5.0 IL2CPP client restore/build, all 49 domain test cases, and separate installable PMC-Life-0.13.6 and PMC-Life-Client-0.3.8 ZIP artifacts. Artifacts expire after 7 days and are available from the [successful workflow run](https://github.com/zverug32-ux/sptushonka-pmclife/actions/runs/51673914366). The Pause-key PMC Network UI is built with Unity Canvas/uGUI and TextMeshPro; the old IMGUI window is removed. Client 0.3.8 adds persistent GroupId-based native squad grouping; Client 0.3.7 added Relationships, Traits & Skills, and Raid History subviews to each operative dossier, and Escape closes the panel unless a search field is focused. The client builds against the SP-Tushonka NuGet feed and does not require the user's local game DLLs to compile.
 
 **Client build status:** the client is compiled in CI against the SP-Tushonka SPT 5.0 NuGet package set and published as a separate ZIP. Local build with `scripts/build-client.ps1` remains available. Its runtime behaviour has not yet been verified in the user's game.
 
@@ -182,7 +182,7 @@ Do not lock in exact classes, interfaces, database technology, or patch points u
 
 The WorldEvents collection and relationship counters are additive to schema v7; existing saves initialize missing collections and new counters to zero. World events retain the newest 500 entries. Tests cover idempotency, retention, deterministic simulated squad operations, relationship progression, deterministic valid profile GroupIds, Nemesis contact gating and relationship status thresholds.
 
-Server version is 0.13.6; client version is 0.3.8. GitHub Actions run #51673914366 passed both builds and all 45 domain test cases. Installable server and client artifacts are published and expire after 7 days. Black Division remains out of scope. SAIN remains unmodified.
+Server version is 0.13.7; client version is 0.3.8. GitHub Actions run #51673914366 passed both builds and all 49 domain test cases. Installable server and client artifacts are published and expire after 7 days. Black Division remains out of scope. SAIN remains unmodified.
 
 **Next implementation priorities:**
 1. Install Server 0.13.6 and Client 0.3.8; test the PMC Network overview, squad pages, operative dossier tabs, Pause toggle and Escape close in SPT 5.0.
@@ -217,3 +217,6 @@ When continuing this project:
 
 
 **Nemesis archive identity gate (server 0.13.6):** the Nemesis API now filters archived identities per career. An unseen rival that dies off-screen is retired without its nickname or history leaking into PMC Network, even if the player previously discovered another Nemesis. Previously discovered rival dossiers remain visible. Legacy saves can infer reveal state from their existing contact history. A regression test covers both hidden unseen rivals and visible previously discovered rivals.
+
+
+**Squad tactics in world simulation (server 0.13.7):** off-screen squad operations now account for the squad leader's teamwork and discipline and the roster's role mix. Support/Scout/Veteran roles improve simulated survival, Assault/Veteran roles improve simulated combat output, and leadership/teamwork/discipline affect operation readiness. These are deterministic probability modifiers; observed raid statistics remain separate and SAIN/in-raid combat are untouched. Four pure-domain regression tests cover role, leadership and neutral fallback behaviour.

@@ -118,8 +118,10 @@ public static class WorldSimulationEngine
 
             double averageAggression = members.Average(career => career.AggressionRating);
             double averageSurvival = members.Average(career => career.SurvivalRating);
+            SquadTacticsModifiers tactics = SquadTacticsRules.Calculate(squad, members);
             double operationChance = Math.Clamp(
-                0.18 + squad.Cohesion / 100.0 * 0.20 + averageAggression * 0.18,
+                0.18 + squad.Cohesion / 100.0 * 0.20 + averageAggression * 0.18
+                    + tactics.OperationChanceBonus,
                 0.15,
                 0.65
             );
@@ -129,11 +131,25 @@ public static class WorldSimulationEngine
 
             squad.SimulatedOperations++;
             bool survived = StableRoll(squad.Id + ":squad-outcome:" + dayKey)
-                < Math.Clamp(averageSurvival * (0.75 + squad.Cohesion / 400.0), 0.05, 0.95);
+                < Math.Clamp(
+                    averageSurvival * (0.75 + squad.Cohesion / 400.0) + tactics.SurvivalChanceBonus,
+                    0.05,
+                    0.95
+                );
             double killRoll = StableRoll(squad.Id + ":squad-kills:" + dayKey);
-            int kills = killRoll < averageAggression * 0.12
+            double twoKillThreshold = Math.Clamp(
+                averageAggression * 0.12 + tactics.KillChanceBonus * 0.35,
+                0,
+                0.35
+            );
+            double oneKillThreshold = Math.Clamp(
+                averageAggression * 0.42 + tactics.KillChanceBonus,
+                twoKillThreshold,
+                0.80
+            );
+            int kills = killRoll < twoKillThreshold
                 ? 2
-                : killRoll < averageAggression * 0.42 ? 1 : 0;
+                : killRoll < oneKillThreshold ? 1 : 0;
 
             squad.SimulatedKills += kills;
             if (survived)
@@ -156,6 +172,7 @@ public static class WorldSimulationEngine
                 ? leaderCareer
                 : members[0];
             string outcome = survived ? "Survived" : "Losses";
+            string roleSummary = SquadTacticsRules.DescribeComposition(squad, members);
             PmcWorldEventRules.Record(state, new PmcWorldEvent
             {
                 Id = $"sim-squad:{squad.Id}:{dayKey}",
@@ -168,7 +185,7 @@ public static class WorldSimulationEngine
                 SquadName = squad.Name,
                 Side = squad.Side,
                 Title = survived ? $"{squad.Name} completed an operation" : $"{squad.Name} suffered losses",
-                Description = $"{members.Count} operatives deployed · {kills} PMC kills · {outcome}",
+                Description = $"{members.Count} operatives deployed ({roleSummary}) · {kills} PMC kills · {outcome}",
                 Outcome = outcome,
                 KillCount = kills,
                 OccurredUtc = day.AddDays(1),

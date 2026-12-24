@@ -1,4 +1,4 @@
-# Implemented systems — PMC Life 0.13.6 / Client 0.3.8
+# Implemented systems — PMC Life 0.13.7 / Client 0.3.8
 
 ## Runtime flow
 
@@ -77,7 +77,7 @@ The daily simulator processes only PMCs that have spawned at least once, and nev
 
 ### Squads
 
-Every spawned PMC is assigned to exactly one uniquely named same-faction persistent squad. When SPT supplies a native GroupId, PMC Life correlates bots generated in the same actual SPT group into one persistent squad for that session. Squads have up to four members, leader/role assignments, cohesion, reputation and persistent identity. Their off-screen operations are simulated independently of individual PMC simulations. Observed group outcomes are counted only when SPT supplies a native GroupId. A deterministic ranking projection combines activity, survival, combat, cohesion and reputation; popularity measures exposure, not combat power. This records observed group composition; it does not yet force future SPT group-spawn decisions.
+Every spawned PMC is assigned to exactly one uniquely named same-faction persistent squad. When SPT supplies a native GroupId, PMC Life correlates bots generated in the same actual SPT group into one persistent squad for that session. Squads have up to four members, leader/role assignments, cohesion, reputation and persistent identity. Their off-screen operations are simulated independently of individual PMC simulations. Operation readiness, survival and combat output respond to the leader's teamwork/discipline and the squad's Support, Scout, Assault and Veteran role mix. This affects simulated world outcomes only; it does not modify SAIN or in-raid combat. Observed group outcomes are counted only when SPT supplies a native GroupId. A deterministic ranking projection combines activity, survival, combat, cohesion and reputation; popularity measures exposure, not combat power. This records observed group composition; it does not yet force future SPT group-spawn decisions.
 
 ### Personal Nemesis
 
@@ -246,3 +246,13 @@ The status is derived from persisted relationship values; it does not replace th
 - An unseen rival killed off-screen remains hidden even if the player has previously discovered a different rival and the Nemesis tab is already unlocked.
 - Previously encountered rivals remain in the archive; legacy save histories can reconstruct reveal state from contact/encounter entries.
 - A regression test covers both the hidden unseen identity and the retained known rival archive.
+
+
+## Role-aware squad tactics — server 0.13.7
+
+- Squad operation readiness receives deterministic modifiers from average teamwork, leader teamwork/discipline, and Veteran/Scout representation.
+- Simulated survival receives modifiers from discipline, caution, and Support/Scout/Veteran representation.
+- Simulated combat output receives modifiers from aggression and Assault/Veteran representation.
+- A member assigned the Leader role still contributes their underlying archetype to the combat-role mix.
+- World Activity descriptions include the operation's role composition.
+- These modifiers affect only off-screen squad simulation. They do not alter observed raid data, SPT's bot selection, SAIN, or in-raid AI.
