@@ -117,7 +117,7 @@ public sealed class PmcLifeDashboardService
                     .OrderByDescending(item => item.OccurredUtc)
                     .Take(100)
                     .ToList(),
-                Squad = squad is null ? null : ToSquadSummary(squad),
+                Squad = squad is null ? null : ToSquadSummary(squad, state.Careers),
                 Relationships = relationships,
             };
         }
@@ -145,11 +145,11 @@ public sealed class PmcLifeDashboardService
             HasSpawned = career.HasSpawned,
             Retired = career.Retired,
             LastSeenUtc = career.LastSeenUtc,
-            SquadId = squadId,
+            SquadId = career.SquadId,
         };
     }
 
-    private static PmcLifeSquadSummary ToSquadSummary(PmcSquad squad)
+    private static PmcLifeSquadSummary ToSquadSummary(PmcSquad squad, Dictionary<string, PmcCareer> careers)
     {
         return new PmcLifeSquadSummary
         {
@@ -158,6 +158,20 @@ public sealed class PmcLifeDashboardService
             Side = squad.Side,
             LeaderCareerId = squad.LeaderCareerId,
             MemberCount = squad.MemberCareerIds.Count,
+            Members = squad.MemberCareerIds
+                .Where(careers.ContainsKey)
+                .Select(id =>
+                {
+                    var member = careers[id];
+                    return new PmcLifeSquadMemberSummary
+                    {
+                        CareerId = member.Id,
+                        Nickname = member.Nickname,
+                        Role = squad.Roles.GetValueOrDefault(member.Id, "Rifleman"),
+                        Level = member.Level,
+                    };
+                })
+                .ToList(),
             Cohesion = squad.Cohesion,
             Reputation = squad.Reputation,
         };
