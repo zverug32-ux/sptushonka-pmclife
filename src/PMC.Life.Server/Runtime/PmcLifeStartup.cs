@@ -36,6 +36,11 @@ public sealed class PmcLifeStartup : IOnLoad, IDisposable
     {
         await _populationRepository.LoadAsync(cancellationToken);
         _populationService.RebuildIndex();
+        int seededCareers = _populationService.SeedFromNamePools();
+        if (seededCareers > 0)
+        {
+            await _populationRepository.SaveAsync(cancellationToken);
+        }
 
         _harmony = new Harmony("com.zverug32.pmclife.server");
 
@@ -55,7 +60,7 @@ public sealed class PmcLifeStartup : IOnLoad, IDisposable
         );
 
         _logger.Info(
-            $"[PMC Life] Initialized. Persistent careers: {_populationRepository.State.Careers.Count}. PMC identity observer installed."
+            $"[PMC Life] Initialized. Persistent careers: {_populationRepository.State.Careers.Count} ({seededCareers} new callsigns seeded). PMC identity observer installed."
         );
     }
 
