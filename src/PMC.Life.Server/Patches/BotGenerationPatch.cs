@@ -8,8 +8,8 @@ using SPTarkov.Server.Core.Models.Spt.Bots;
 namespace PMC.Life.Server.Patches;
 
 /// <summary>
-/// Observes the native SPT 5.0 PMC generation entry point.
-/// This first patch is observational only: it does not change bot identity, gear or runtime IDs.
+/// Hooks the native SPT 5.0 PMC generation entry point. The callback may assign a persistent
+/// profile GroupId before the bot is handed back to the spawner, but never changes TeamId, side or gear.
 /// </summary>
 internal static class BotGenerationPatch
 {

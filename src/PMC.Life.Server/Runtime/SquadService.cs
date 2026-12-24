@@ -8,8 +8,8 @@ using SPTarkov.DI.Annotations;
 namespace PMC.Life.Server.Runtime;
 
 /// <summary>
-/// Maintains persistent PMC squads and correlates members that SPT actually generated
-/// in the same bot group. It records group membership; it does not force future spawn selection.
+/// Maintains persistent PMC squads, correlates native SPT groups and assigns a stable profile
+/// GroupId to returning members when SPT leaves it unset. It does not alter TeamId or choose spawn slots.
 /// </summary>
 [Injectable(InjectionType.Singleton)]
 public sealed class SquadService
