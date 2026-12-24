@@ -1,4 +1,4 @@
-# Implemented systems — PMC Life 0.13.3
+# Implemented systems — PMC Life 0.13.4
 
 ## Runtime flow
 
@@ -192,3 +192,12 @@ Each operative dossier now translates numeric affinity and rivalry into a readab
 - NEUTRAL: no meaningful current relationship score
 
 The status is derived from persisted relationship values; it does not replace the underlying numeric affinity, rivalry or source-separated raid counters.
+
+
+## Searchable squad ranking and World Activity — server 0.13.4 / client 0.3.5
+
+- The squad ranking endpoint returns up to 1,000 ranked groups so the in-game directory can browse the persistent network rather than only the top eight.
+- The Squads tab supports client-side search by squad name, faction, member nickname and role, with seven entries per page and a selected-squad dossier.
+- The World Activity timeline supports text search across event title, description, squad, operative, event type and faction.
+- World Activity has source filters for ALL, OBSERVED and SIMULATED, with seven events per page.
+- Previous/next controls are disabled at page boundaries. Search state is applied after input focus is released so clear/filter controls are not destroyed by the input field's end-edit event.
