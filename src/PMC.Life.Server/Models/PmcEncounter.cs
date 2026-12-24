@@ -15,6 +15,8 @@ public sealed class PmcEncounter
     public int GeneratedLevel { get; set; } = 1;
     public int GeneratedExperience { get; set; }
     public int GeneratedPrestige { get; set; }
+    public string EquipmentJson { get; set; } = string.Empty;
+    public string CustomizationJson { get; set; } = string.Empty;
     public bool OutcomeApplied { get; set; }
     public string Outcome { get; set; } = "Unknown";
     public DateTimeOffset? EndedUtc { get; set; }
