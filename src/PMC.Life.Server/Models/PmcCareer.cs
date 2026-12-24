@@ -24,6 +24,7 @@ public sealed class PmcCareer
     public long PmcKills { get; set; }
 
     public bool Retired { get; set; }
+    public bool HasSpawned { get; set; }
 
     public string Head { get; set; } = string.Empty;
     public string Body { get; set; } = string.Empty;
