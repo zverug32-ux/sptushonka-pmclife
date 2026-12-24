@@ -1,0 +1,21 @@
+# PMC Life automated tests
+
+The test project is `tests/PMC.Life.Tests` and targets .NET 10. Run locally with:
+
+```powershell
+dotnet test tests/PMC.Life.Tests/PMC.Life.Tests.csproj --configuration Release
+```
+
+The GitHub Actions build runs the tests after compiling the server project and before creating the installable ZIP.
+
+## Current coverage
+
+1. Faction and nickname keys are case-insensitive.
+2. Unicode-equivalent nicknames normalize to the same source key.
+3. World simulation is deterministic for the same population and date range.
+4. A PMC is not simulated before its first observed spawn.
+5. Synthetic world-simulation counters do not modify observed raid statistics.
+6. Retired and never-spawned careers are skipped.
+7. Offline simulation catch-up is capped at 30 days.
+
+These are domain tests. They do not replace runtime validation against an actual SPT 5.0.0 server or an in-game raid.
