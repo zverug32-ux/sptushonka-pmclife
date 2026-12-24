@@ -6,9 +6,11 @@ This file is the hand-off note for future work in this repository. Read it befor
 
 ## 1. Goal
 
-Build **PMC Life**, a standalone mod targeting **SPT 5.0.0**, centred on a persistent simulated population of PMC characters.
+Build **PMC Life**, a standalone mod targeting **SPT 5.0.0**, that simulates a persistent military and social population inside Tarkov.
 
-A PMC should have a stable identity and a continuing career rather than being an anonymous, disposable bot on every encounter. The intended direction includes persistent profiles, raid history, progression, life-cycle simulation, and eventually social relationships and squads.
+Every significant PMC has a stable identity, appearance, biography, personality, career, raid history, progression and relationships. Squads have persistent members, leaders, roles, reputation, activity and histories; the world simulates events independently of the player. A player-specific Nemesis is revealed only after an in-raid contact, and its death is permanent. The long-term goal includes recruiting and commanding the player's own squad.
+
+Fundamental boundaries: SAIN remains external combat AI; PMC Life owns identity, history and world simulation. Do not modify SAIN. Black Division is explicitly out of current scope. Observed and simulated activity remain separate.
 
 The project is developed in this chat and tracked in this GitHub repository.
 
@@ -152,7 +154,7 @@ Do not lock in exact classes, interfaces, database technology, or patch points u
 - Native PMC profile search exposes careers with complete customization ObjectIds. Profile views now construct SPT's typed `GetOtherProfileResponse` directly, include the dogtag field, send a valid customization-stash ObjectId, and log search/view outcomes. Missing required appearance IDs still fall through to SPT rather than being sent to the client.
 - Forty automated domain test cases are defined for CI before packaging.
 
-**Server/client build/test status:** PMC Life 0.13.6 server and PMC Life Client 0.3.7 are committed on `main`. GitHub Actions run #51671725549 passed the 0.13.5 server build, 0.3.7 client build and domain tests; the 0.13.6 off-screen Nemesis death fix and archive-identity gate are awaiting the final CI result. The Pause-key PMC Network UI is built with Unity Canvas/uGUI and TextMeshPro; the old IMGUI window is removed. Client 0.3.7 adds Relationships, Traits & Skills, and Raid History subviews to each operative dossier, and Escape closes the panel unless a search field is focused. The client builds against the SP-Tushonka NuGet feed and does not require the user's local game DLLs to compile.
+**Server/client build/test status:** PMC Life 0.13.6 server and PMC Life Client 0.3.7 are committed on `main`. GitHub Actions run #51672237754 passed the 0.13.6 Release server build, SPT 5.0 IL2CPP client restore/build, all 40 domain test cases, and separate installable PMC-Life-0.13.6 and PMC-Life-Client-0.3.7 ZIP artifacts. Artifacts expire after 7 days and are available from the [successful workflow run](https://github.com/zverug32-ux/sptushonka-pmclife/actions/runs/51672237754). The Pause-key PMC Network UI is built with Unity Canvas/uGUI and TextMeshPro; the old IMGUI window is removed. Client 0.3.7 adds Relationships, Traits & Skills, and Raid History subviews to each operative dossier, and Escape closes the panel unless a search field is focused. The client builds against the SP-Tushonka NuGet feed and does not require the user's local game DLLs to compile.
 
 **Client build status:** the client is compiled in CI against the SP-Tushonka SPT 5.0 NuGet package set and published as a separate ZIP. Local build with `scripts/build-client.ps1` remains available. Its runtime behaviour has not yet been verified in the user's game.
 
@@ -162,7 +164,7 @@ Do not lock in exact classes, interfaces, database technology, or patch points u
 
 **PMC Network / Nemesis implementation (2026-12-24):** commits `1282577`, `2b9fe23`, `d6035c1`, `f63b32a`, `534f301`, `cae483b`, `ff49757`, `21847ec`, `2f6cca5` and `2bdac8a` add schema v7 per-player world state, opposing-faction Nemesis selection, cooldown-limited persistent rival assignment on generated PMC identities, player-level/faction telemetry, permanent retirement on Nemesis death, squad observed/simulated operation counters, deterministic squad operations, ranking/popularity calculations, and local dashboard views. GitHub Actions run #51659678820 passed all 19 tests and published server/client packages. Black Division is explicitly out of scope. SAIN is not modified; Nemesis currently reuses an ordinary PMC identity and therefore receives normal SAIN behaviour. The local dashboard and Pause-key in-game Canvas interface expose the network data. Live spawn-frequency, in-raid rival behaviour and the new UI still require runtime verification.
 
-**PMC Network / World Activity update (server 0.13.4, client 0.3.6):** PMC Network has Overview, Squads, World Activity, Operatives and a gated Nemesis tab. The World Activity feed is backed by a bounded 500-record history with idempotent event IDs. It includes Simulated / SquadOperation and Simulated / CoRaid events, Observed / RaidOutcome and Observed / NemesisContact events, plus Observed / CombatKill and Observed / CoRaid social events. GET /pmclife/world-events returns the newest records. Simulated and observed sources remain separate.
+**PMC Network / World Activity update (server 0.13.6, client 0.3.7):** PMC Network has Overview, Squads, World Activity, Operatives and a gated Nemesis tab. The World Activity feed is backed by a bounded 500-record history with idempotent event IDs. It includes Simulated / SquadOperation and Simulated / CoRaid events, Observed / RaidOutcome and Observed / NemesisContact events, plus Observed / CombatKill and Observed / CoRaid social events. GET /pmclife/world-events returns the newest records. Simulated and observed sources remain separate.
 
 **Searchable Operatives registry:** the in-game roster has a TMP_InputField search and 10-entry pagination. Search covers nickname, source nickname, career ID, faction, archetype, biography and persistent squad name. The client sends UTF-8 search terms as Base64URL path segments to the existing SPT dashboard route. The server returns the filtered total count and requested page. Search state persists when opening and closing operative dossiers.
 
@@ -180,17 +182,17 @@ Do not lock in exact classes, interfaces, database technology, or patch points u
 
 The WorldEvents collection and relationship counters are additive to schema v7; existing saves initialize missing collections and new counters to zero. World events retain the newest 500 entries. Tests cover idempotency, retention, deterministic simulated squad operations, relationship progression, deterministic valid profile GroupIds, Nemesis contact gating and relationship status thresholds.
 
-Server version is 0.13.4; client version is 0.3.6. Native PMC wave grouping compiled successfully and the latest workflow passed 37/37 domain tests. The client versioned workflow is running. Black Division remains out of scope. SAIN remains unmodified.
+Server version is 0.13.6; client version is 0.3.7. GitHub Actions run #51672237754 passed both builds and all 40 domain test cases. Installable server and client artifacts are published and expire after 7 days. Black Division remains out of scope. SAIN remains unmodified.
 
 **Next implementation priorities:**
-1. Confirm green server 0.13.4 / client 0.3.6 workflow and provide fresh ZIP artifacts.
-2. Runtime-test the Operatives, Squads and World Activity search/pagination controls in SPT 5.0.
-3. Runtime-test the native PMC wave grouping patch: same wave members should share one BotsGroup; separate waves in the same zone should remain separate.
-4. Runtime-test the Nemesis contact threshold, tab unlock, first-contact timestamp, and off-screen death behavior.
-5. Runtime-test persistent GroupId assignment and confirm that SPT/SAIN grouping remains correct.
-6. Compare the interface with the user's Scene1 visual reference. The reference screenshot itself was not found in the Library or retrieved prior context; request it again before claiming an exact visual match.
-7. Investigate how SPT chooses persistent PMC careers for each ShallBeGroup wave. Current client patch groups a wave but does not choose which careers SPT selects.
-8. Implement the player's own recruitable and commandable squad.
+1. Install Server 0.13.6 and Client 0.3.7; test the PMC Network overview, squad pages, operative dossier tabs, Pause toggle and Escape close in SPT 5.0.
+2. Runtime-test Nemesis first-contact reveal, replacement timestamp reset, off-screen death retirement and archive identity filtering.
+3. Verify that observed raid history, skill progression, traits and milestones update correctly after real raids.
+4. Runtime-test native PMC wave grouping and persistent GroupId assignment. Do not claim that persistent squads choose their own spawn composition yet.
+5. Re-share the Scene1 interface screenshot if an exact visual match is expected; the reference image was not found in the Library or retrieved prior context.
+6. Investigate how SPT selects persistent PMC careers for each ShallBeGroup wave, then implement persistent squad-aware spawn composition.
+7. Expand social simulation with deeper relationships, squad rivalries and world events.
+8. Design and implement the player's own recruitable and commandable squad.
 
 Do not claim a bot was visually seen: contact is currently an approximation based on proximity/forward cone or direct combat, not a confirmed line-of-sight raycast. Do not modify SAIN or introduce Black Division into the current scope.
 
@@ -206,9 +208,9 @@ When continuing this project:
 6. Update this file after important architectural decisions, completed milestones, API discoveries or blockers.
 
 
-**PMC Network dossier update (server 0.13.5 / client 0.3.7):** the Operatives dossier now exposes Relationships, Traits & Skills, and Raid History as separate views. The client consumes the existing server detail payload for stable personality traits, five skill tracks, milestone awards and the latest five observed raids. The UI also closes with Escape when a search field is not focused. The sidebar client version is corrected to 0.3.7.
+**PMC Network dossier update (server 0.13.6 / client 0.3.7):** the Operatives dossier now exposes Relationships, Traits & Skills, and Raid History as separate views. The client consumes the existing server detail payload for stable personality traits, five skill tracks, milestone awards and the latest five observed raids. The UI also closes with Escape when a search field is not focused. The sidebar client version is corrected to 0.3.7.
 
-**Nemesis replacement timestamp fix (server 0.13.5):** assigning a new Nemesis resets the current rival's first-contact timestamp and reveal flag. Previous rival history and cumulative encounter counters remain intact. The Nemesis tab remains available after the player's first-ever rival contact so the archive can be revisited, but a newly assigned rival's identity and contact date remain hidden until that specific rival is encountered. One regression test covers timestamp reset.
+**Nemesis replacement timestamp fix (server 0.13.6):** assigning a new Nemesis resets the current rival's first-contact timestamp and reveal flag. Previous rival history and cumulative encounter counters remain intact. The Nemesis tab remains available after the player's first-ever rival contact so the archive can be revisited, but a newly assigned rival's identity and contact date remain hidden until that specific rival is encountered. One regression test covers timestamp reset.
 
 
 **Off-screen Nemesis death handling (server 0.13.6):** a Nemesis that dies during a raid is retired even if the player never contacted it. The server records the terminal outcome without setting CurrentNemesisRevealed; the rival's identity remains hidden in PMC Network until an actual proximity/combat contact has been recorded. Unseen survival and Missing outcomes do not retire the rival. A domain regression test covers these cases.
