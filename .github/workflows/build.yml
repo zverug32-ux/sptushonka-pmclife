@@ -34,12 +34,17 @@ jobs:
           mkdir -p "staging/PMC Life"
           cp "src/PMC.Life.Server/bin/Release/net10.0/PMC.Life.Server.dll" "staging/PMC Life/"
           cat > "staging/PMC Life/README.txt" <<'EOF'
-          PMC Life — SPT 5.0.0
+          PMC Life 0.1.1 — SPT 5.0.0
+
+          Required dependency:
+          - BotCallsigns 3.x for SPT 5.0:
+            https://github.com/harmonyzt/BotCallsigns/tree/SPT-5.0
 
           Installation:
-          1. Extract the "PMC Life" folder into SPT_Runtime/user/mods/.
-          2. Start the SPT 5.0.0 server.
-          3. Check the server log for the [PMC Life] initialization message.
+          1. Install BotCallsigns first.
+          2. Extract the "PMC Life" folder into SPT_Runtime/user/mods/.
+          3. Start the SPT 5.0.0 server.
+          4. Check the server log for BotCallsigns name import messages and [PMC Life] initialization.
 
           This is an early prototype. It has not yet been verified in a live SPT 5.0.0 installation.
           Back up your SPT installation and profiles before testing.
@@ -47,12 +52,12 @@ jobs:
           PMC Life currently stores its population under this mod's Data folder.
           EOF
           cd staging
-          zip -r "../PMC-Life-0.1.0.zip" "PMC Life"
+          zip -r "../PMC-Life-0.1.1.zip" "PMC Life"
 
       - name: Upload installable package
         uses: actions/upload-artifact@v4
         with:
-          name: PMC-Life-0.1.0
-          path: PMC-Life-0.1.0.zip
+          name: PMC-Life-0.1.1
+          path: PMC-Life-0.1.1.zip
           if-no-files-found: error
           retention-days: 7
