@@ -62,7 +62,6 @@ public sealed class RelationshipService
             relationship.Rivalry = Math.Clamp(relationship.Rivalry + 20, 0, 100);
             relationship.Affinity = Math.Clamp(relationship.Affinity - 12, -100, 100);
             relationship.LastInteractionUtc = occurredUtc;
-            attacker.PmcKills++;
 
             state.EventLedger.Add(eventId, new PmcRaidEvent
             {
