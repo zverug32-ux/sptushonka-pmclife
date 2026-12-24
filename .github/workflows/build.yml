@@ -38,7 +38,7 @@ jobs:
           cp "src/PMC.Life.Server/bin/Release/net10.0/PMC.Life.Server.dll" "staging/PMC Life/"
           cp -R "src/PMC.Life.Server/wwwroot" "staging/PMC Life/wwwroot"
           cat > "staging/PMC Life/README.txt" <<'EOF'
-          PMC Life 0.10.2 — SPT 5.0.0
+          PMC Life 0.10.3 — SPT 5.0.0
 
           Required dependency:
           - BotCallsigns 3.x for SPT 5.0:
@@ -58,12 +58,12 @@ jobs:
           PMC Life currently stores its population under this mod's Data folder.
           EOF
           cd staging
-          zip -r "../PMC-Life-0.10.2.zip" "PMC Life"
+          zip -r "../PMC-Life-0.10.3.zip" "PMC Life"
 
       - name: Upload installable package
         uses: actions/upload-artifact@v4
         with:
-          name: PMC-Life-0.10.2
-          path: PMC-Life-0.10.2.zip
+          name: PMC-Life-0.10.3
+          path: PMC-Life-0.10.3.zip
           if-no-files-found: error
           retention-days: 7

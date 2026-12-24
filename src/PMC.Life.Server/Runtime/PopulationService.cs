@@ -350,6 +350,7 @@ public sealed class PopulationService
                 GeneratedPrestige = info.PrestigeLevel ?? 0,
                 EquipmentJson = BuildEquipmentSnapshot(bot),
                 CustomizationJson = _jsonUtil.Serialize(bot.Customization) ?? string.Empty,
+                CustomizationStash = bot.Inventory?.HideoutCustomizationStashId?.ToString() ?? string.Empty,
             };
 
             // Save the alias before it becomes visible to SPT/client profile requests.

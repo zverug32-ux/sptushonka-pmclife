@@ -24,7 +24,7 @@ public sealed class PmcLifeStartup : IOnLoad, IDisposable
 
     private Harmony? _harmony;
     private Timer? _checkpointTimer;
-    private int _observedPmcs;
+    private int _generatedPmcs;
     private int _checkpointRunning;
 
     public PmcLifeStartup(
@@ -123,13 +123,13 @@ public sealed class PmcLifeStartup : IOnLoad, IDisposable
             return;
         }
 
-        int count = Interlocked.Increment(ref _observedPmcs);
+        int count = Interlocked.Increment(ref _generatedPmcs);
         if (count <= 3)
         {
             string nickname = bot.Info?.Nickname ?? "unknown";
             string side = bot.Info?.Side ?? "unknown";
             string map = details.Location ?? "unknown";
-            _logger.Info($"[PMC Life] Observed PMC #{count}: {nickname} ({side}) on {map}; encounter AID={bot.Aid}.");
+            _logger.Info($"[PMC Life] Generated PMC #{count}: {nickname} ({side}) on {map}; encounter AID={bot.Aid}.");
         }
     }
 

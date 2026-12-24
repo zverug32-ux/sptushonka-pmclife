@@ -18,6 +18,7 @@ public sealed class PmcEncounter
     public int GeneratedPrestige { get; set; }
     public string EquipmentJson { get; set; } = string.Empty;
     public string CustomizationJson { get; set; } = string.Empty;
+    public string CustomizationStash { get; set; } = string.Empty;
     public string RaidId { get; set; } = string.Empty;
     public int LastReportedActiveSeconds { get; set; }
     public int LastReportedExperienceGained { get; set; }

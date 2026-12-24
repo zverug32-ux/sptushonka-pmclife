@@ -1,8 +1,10 @@
 using System.Text.Json.Nodes;
 using PMC.Life.Server.Models;
 using PMC.Life.Server.Persistence;
+using SPTarkov.Common.Models.Logging;
 using SPTarkov.DI.Annotations;
 using SPTarkov.Server.Core.Models.Common;
+using SPTarkov.Server.Core.Models.Eft.Common.Tables;
 using SPTarkov.Server.Core.Models.Eft.Profile;
 using SPTarkov.Server.Core.Models.Enums;
 using SPTarkov.Server.Core.Utils;
@@ -15,19 +17,24 @@ namespace PMC.Life.Server.Runtime;
 [Injectable(InjectionType.Singleton)]
 public sealed class PmcProfileService
 {
+    private const string ZeroMongoId = "000000000000000000000000";
+
     private readonly PopulationRepository _repository;
     private readonly EncounterRepository _encounterRepository;
     private readonly JsonUtil _jsonUtil;
+    private readonly ISptLogger<PmcProfileService> _logger;
 
     public PmcProfileService(
         PopulationRepository repository,
         EncounterRepository encounterRepository,
-        JsonUtil jsonUtil
+        JsonUtil jsonUtil,
+        ISptLogger<PmcProfileService> logger
     )
     {
         _repository = repository;
         _encounterRepository = encounterRepository;
         _jsonUtil = jsonUtil;
+        _logger = logger;
     }
 
     public List<SearchFriendResponse> Search(string query)
@@ -39,7 +46,7 @@ public sealed class PmcProfileService
 
         lock (_repository.SyncRoot)
         {
-            return _repository.State.Careers.Values
+            var results = _repository.State.Careers.Values
                 // Roster-only careers have no in-game appearance yet; keep them in the web roster,
                 // but don't expose them through the game's profile viewer until they have spawned.
                 .Where(c => !c.Retired && c.HasSpawned && (
@@ -68,6 +75,9 @@ public sealed class PmcProfileService
                     },
                 })
                 .ToList();
+
+            _logger.Info($"[PMC Life] Native PMC profile search for '{query}' returned {results.Count} result(s).");
+            return results;
         }
     }
 
@@ -82,6 +92,7 @@ public sealed class PmcProfileService
             {
                 if (!string.Equals(foundEncounter.SessionId, sessionId.ToString(), StringComparison.Ordinal))
                 {
+                    _logger.Warning($"[PMC Life] Native profile view rejected encounter alias AID={accountId}: session mismatch.");
                     return null;
                 }
 
@@ -89,12 +100,15 @@ public sealed class PmcProfileService
                 _repository.State.Careers.TryGetValue(encounter.CareerId, out career);
             }
 
-            if (
-                career is null
-                || !career.HasSpawned
-                || !MongoId.IsValidMongoId(career.ProfileId)
-            )
+            if (career is null)
             {
+                _logger.Warning($"[PMC Life] Native profile view has no matching career for AID={accountId}.");
+                return null;
+            }
+
+            if (!career.HasSpawned || !MongoId.IsValidMongoId(career.ProfileId))
+            {
+                _logger.Warning($"[PMC Life] Native profile view skipped for {career.Nickname}: career is not viewable yet.");
                 return null;
             }
 
@@ -108,23 +122,44 @@ public sealed class PmcProfileService
 
             int displayedAid = accountId == career.AccountId ? career.AccountId : encounter?.AccountId ?? career.AccountId;
             int experience = accountId == career.AccountId ? career.Experience : encounter?.GeneratedExperience ?? career.Experience;
-            JsonObject equipment = ParseEquipment(encounter?.EquipmentJson);
             JsonObject? customizationSnapshot = ParseCustomization(encounter?.CustomizationJson);
+
             string? head = GetValidAppearanceId(career.Head, customizationSnapshot, "Head");
             string? body = GetValidAppearanceId(career.Body, customizationSnapshot, "Body");
             string? feet = GetValidAppearanceId(career.Feet, customizationSnapshot, "Feet");
             string? hands = GetValidAppearanceId(career.Hands, customizationSnapshot, "Hands");
             string? voice = GetValidAppearanceId(career.Voice, customizationSnapshot, "Voice");
 
-            // The game client deserializes every customization field as EFT.MongoID.
-            // If any required ID is missing, let SPT handle the request instead of sending
-            // an incomplete PMC profile that the client cannot parse.
+            // The game client deserializes these values as EFT.MongoID.
+            // Never send an empty or malformed appearance ID.
             if (head is null || body is null || feet is null || hands is null || voice is null)
             {
+                _logger.Warning(
+                    $"[PMC Life] Native profile view skipped for {career.Nickname}: incomplete appearance " +
+                    $"(head={head is not null}, body={body is not null}, feet={feet is not null}, " +
+                    $"hands={hands is not null}, voice={voice is not null})."
+                );
                 return null;
             }
 
-            var counters = new JsonArray();
+            string dogtag = GetValidAppearanceId(null, customizationSnapshot, "DogTag") ?? ZeroMongoId;
+            string customizationStash = MongoId.IsValidMongoId(encounter?.CustomizationStash)
+                ? encounter!.CustomizationStash
+                : ZeroMongoId;
+
+            JsonObject equipmentSnapshot = ParseEquipment(encounter?.EquipmentJson);
+            OtherProfileEquipment equipment =
+                _jsonUtil.Deserialize<OtherProfileEquipment>(equipmentSnapshot.ToJsonString())
+                ?? new OtherProfileEquipment { Id = ZeroMongoId, Items = [] };
+
+            if (!MongoId.IsValidMongoId(equipment.Id))
+            {
+                equipment.Id = ZeroMongoId;
+            }
+
+            equipment.Items ??= [];
+
+            List<CounterKeyValue> counters = [];
             AddCounter(counters, career.Raids, "Sessions", "Pmc");
             AddCounter(counters, career.Survived, "ExitStatus", "Survived", "Pmc");
             AddCounter(counters, career.Deaths, "Deaths");
@@ -140,70 +175,77 @@ public sealed class PmcProfileService
             AddCounter(counters, career.SimulatedDeaths, "PmcLife", "SimulatedDeaths");
             AddCounter(counters, career.Milestones.Count, "PmcLife", "Milestones");
 
-            var response = new JsonObject
+            // Match SPT's native GetOtherProfileResponse model instead of round-tripping
+            // a hand-built partial JSON object. The client expects the full profile shape,
+            // including dogtag and a valid customization-stash ObjectId.
+            var response = new GetOtherProfileResponse
             {
-                ["id"] = career.ProfileId,
-                ["aid"] = displayedAid,
-                ["info"] = new JsonObject
+                Id = new MongoId(career.ProfileId),
+                Aid = displayedAid,
+                Info = new OtherProfileInfo
                 {
-                    ["nickname"] = career.Nickname,
-                    ["side"] = career.Side,
-                    ["experience"] = experience,
-                    ["PrestigeLevel"] = 0,
-                    ["memberCategory"] = (int)MemberCategory.Default,
-                    ["SelectedMemberCategory"] = (int)MemberCategory.Default,
-                    ["bannedState"] = false,
-                    ["bannedUntil"] = 0,
-                    ["registrationDate"] = career.CreatedUtc.ToUnixTimeSeconds(),
+                    Nickname = career.Nickname,
+                    Side = career.Side,
+                    Experience = experience,
+                    MemberCategory = (int)MemberCategory.Default,
+                    BannedState = false,
+                    BannedUntil = 0,
+                    RegistrationDate = career.CreatedUtc.ToUnixTimeSeconds(),
                 },
-                ["customization"] = new JsonObject
+                Customization = new OtherProfileCustomization
                 {
-                    ["head"] = head,
-                    ["body"] = body,
-                    ["feet"] = feet,
-                    ["hands"] = hands,
-                    ["voice"] = voice,
+                    Head = head,
+                    Body = body,
+                    Feet = feet,
+                    Hands = hands,
+                    Dogtag = dogtag,
+                    Voice = voice,
                 },
-                ["skills"] = new JsonObject
+                Skills = new Skills
                 {
-                    ["Common"] = new JsonArray(),
-                    ["Mastering"] = new JsonArray(),
-                    ["Points"] = 0,
+                    Common = [],
+                    Mastering = [],
+                    Points = 0,
                 },
-                ["equipment"] = equipment,
-                ["achievements"] = new JsonObject(),
-                ["favoriteItems"] = new JsonArray(),
-                ["pmcStats"] = new JsonObject
+                Equipment = equipment,
+                Achievements = new Dictionary<MongoId, long>(),
+                FavoriteItems = [],
+                PmcStats = new OtherProfileStats
                 {
-                    ["eft"] = new JsonObject
+                    Eft = new OtherProfileSubStats
                     {
-                        ["totalInGameTime"] = career.TotalPlaytimeSeconds,
-                        ["overAllCounters"] = new JsonObject { ["Items"] = counters },
+                        TotalInGameTime = career.TotalPlaytimeSeconds,
+                        OverAllCounters = new OverallCounters { Items = counters },
                     },
                 },
-                ["scavStats"] = new JsonObject
+                ScavStats = new OtherProfileStats
                 {
-                    ["eft"] = new JsonObject
+                    Eft = new OtherProfileSubStats
                     {
-                        ["totalInGameTime"] = 0,
-                        ["overAllCounters"] = new JsonObject { ["Items"] = new JsonArray() },
+                        TotalInGameTime = 0,
+                        OverAllCounters = new OverallCounters { Items = [] },
                     },
                 },
-                ["hideout"] = new JsonObject
+                Hideout = new Hideout
                 {
-                    ["areas"] = new JsonArray(),
-                    ["production"] = new JsonObject(),
-                    ["improvements"] = new JsonObject(),
-                    ["hideoutCounters"] = new JsonObject(),
-                    ["mannequinPoses"] = new JsonObject(),
-                    ["customization"] = new JsonObject(),
+                    Areas = [],
+                    Production = new Dictionary<MongoId, Production?>(),
+                    Improvements = new Dictionary<MongoId, HideoutImprovement>(),
+                    HideoutCounters = new HideoutCounters(),
+                    Seed = BuildHideoutSeed(career),
+                    MannequinPoses = new Dictionary<MongoId, MongoId>(),
+                    SptUpdateLastRunTimestamp = 0,
+                    Customization = new Dictionary<string, MongoId>(),
                 },
-                ["customizationStash"] = "",
-                ["hideoutAreaStashes"] = new JsonObject(),
-                ["items"] = new JsonArray(),
+                CustomizationStash = customizationStash,
+                HideoutAreaStashes = new Dictionary<string, MongoId>(),
+                Items = [],
             };
 
-            return _jsonUtil.Deserialize<GetOtherProfileResponse>(response.ToJsonString());
+            _logger.Info(
+                $"[PMC Life] Served native PMC profile: {career.Nickname} ({career.Side}), AID={displayedAid}."
+            );
+            return response;
         }
     }
 
@@ -267,12 +309,11 @@ public sealed class PmcProfileService
             return null;
         }
 
-        string camelCaseName = char.ToLowerInvariant(propertyName[0]) + propertyName[1..];
-        foreach (string key in new[] { propertyName, camelCaseName })
+        foreach (var pair in snapshot)
         {
             if (
-                snapshot.TryGetPropertyValue(key, out JsonNode? node)
-                && node is JsonValue jsonValue
+                pair.Key.Equals(propertyName, StringComparison.OrdinalIgnoreCase)
+                && pair.Value is JsonValue jsonValue
                 && jsonValue.TryGetValue<string>(out string? value)
             )
             {
@@ -281,6 +322,18 @@ public sealed class PmcProfileService
         }
 
         return null;
+    }
+
+    private static string BuildHideoutSeed(PmcCareer career)
+    {
+        if (Guid.TryParse(career.Id, out Guid careerGuid))
+        {
+            return careerGuid.ToString("N");
+        }
+
+        return MongoId.IsValidMongoId(career.ProfileId)
+            ? career.ProfileId + "00000000"
+            : "00000000000000000000000000000000";
     }
 
     private static JsonObject ParseEquipment(string? equipmentJson)
@@ -302,17 +355,17 @@ public sealed class PmcProfileService
 
         return new JsonObject
         {
-            ["Id"] = "000000000000000000000000",
+            ["Id"] = ZeroMongoId,
             ["Items"] = new JsonArray(),
         };
     }
 
-    private static void AddCounter(JsonArray counters, long value, params string[] key)
+    private static void AddCounter(List<CounterKeyValue> counters, long value, params string[] key)
     {
-        counters.Add(new JsonObject
+        counters.Add(new CounterKeyValue
         {
-            ["Key"] = new JsonArray(key.Select(part => (JsonNode?)JsonValue.Create(part)).ToArray()),
-            ["Value"] = value,
+            Key = new HashSet<string>(key, StringComparer.Ordinal),
+            Value = value,
         });
     }
 }
