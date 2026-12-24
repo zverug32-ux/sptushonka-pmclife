@@ -201,6 +201,8 @@ public sealed class PmcNetworkOverlay : MonoBehaviour
     private string _selectedCareerId = string.Empty;
     private string _operativeSearch = string.Empty;
     private int _operativeOffset;
+    private string _squadSearch = string.Empty;
+    private int _squadOffset;
     private string _selectedSquadId = string.Empty;
     private string _error = string.Empty;
     private NetworkTab _tab;
@@ -745,7 +747,29 @@ public sealed class PmcNetworkOverlay : MonoBehaviour
         MetricCard("OBSERVED PMC KILLS", Number(_squads.Sum(x => x.ObservedKills)), "GROUP COMBAT RECORDS", 1014, 76, 316, Bear);
 
         var directory = CreatePanel(_pageRoot!, "Squad Directory", 0, 204, 850, 528, PanelRaised);
-        PanelHeading(directory, "NETWORK RANKING", $"{_squads.Length:N0} GROUPS  /  SELECT A SQUAD TO INSPECT", 15);
+        var filteredSquads = _squads
+            .Where(item =>
+            {
+                if (string.IsNullOrWhiteSpace(_squadSearch))
+                    return true;
+
+                string term = _squadSearch.Trim();
+                var squad = item.Squad;
+                return (squad?.Name?.Contains(term, StringComparison.OrdinalIgnoreCase) ?? false)
+                    || (squad?.Side?.Contains(term, StringComparison.OrdinalIgnoreCase) ?? false)
+                    || (squad?.Members?.Any(member =>
+                        member.Nickname.Contains(term, StringComparison.OrdinalIgnoreCase)
+                        || member.Role.Contains(term, StringComparison.OrdinalIgnoreCase)) ?? false);
+            })
+            .ToArray();
+
+        if (_squadOffset >= filteredSquads.Length)
+            _squadOffset = Math.Max(0, ((filteredSquads.Length - 1) / 7) * 7);
+
+        PanelHeading(directory, "NETWORK RANKING", $"{filteredSquads.Length:N0} MATCHING GROUPS  /  SELECT TO INSPECT", 15);
+        CreateSearchInput(directory, "Squad Search", "SEARCH SQUAD / FACTION / MEMBER", 460, 14, 280, 32, _squadSearch, SearchSquads);
+        CreateButton(directory, "Clear Squad Search", "CLEAR", 750, 14, 82, 32, () => SearchSquads(string.Empty), false);
+
         CreateText(directory, "Column Rank", "RANK", 8, TextMuted, 20, 54, 48, 18, true);
         CreateText(directory, "Column Squad", "SQUAD / MEMBERS", 8, TextMuted, 78, 54, 340, 18, true);
         CreateText(directory, "Column Faction", "FACTION", 8, TextMuted, 430, 54, 80, 18, true);
@@ -753,21 +777,23 @@ public sealed class PmcNetworkOverlay : MonoBehaviour
         CreateText(directory, "Column Survival", "SURVIVAL", 8, TextMuted, 620, 54, 80, 18, true);
         CreateText(directory, "Column Ops", "OPS", 8, TextMuted, 735, 54, 70, 18, true);
 
-        if (_squads.Length == 0)
+        var pageSquads = filteredSquads.Skip(_squadOffset).Take(7).ToArray();
+        if (filteredSquads.Length == 0)
         {
-            EmptyState(directory, "NO SQUADS REGISTERED", "Persistent groups are created as PMC identities enter the world.", 50, 110, 750, 280);
+            EmptyState(directory, "NO SQUADS FOUND", "Try another squad name, faction or operative.", 50, 110, 750, 280);
+            _selectedSquadId = string.Empty;
         }
         else
         {
-            var selected = _squads.FirstOrDefault(item =>
+            var selected = pageSquads.FirstOrDefault(item =>
                 string.Equals(item.Squad?.Id, _selectedSquadId, StringComparison.Ordinal))
-                ?? _squads.FirstOrDefault();
+                ?? pageSquads.FirstOrDefault();
             _selectedSquadId = selected?.Squad?.Id ?? string.Empty;
 
-            foreach (var item in _squads.Take(8))
+            for (int index = 0; index < pageSquads.Length; index++)
             {
+                var item = pageSquads[index];
                 string squadId = item.Squad?.Id ?? string.Empty;
-                int index = Array.IndexOf(_squads, item);
                 float y = 82 + index * 54;
                 string rowName = "Squad Select " + squadId;
                 CreateButton(directory, rowName, string.Empty, 14, y, 822, 48,
@@ -796,9 +822,29 @@ public sealed class PmcNetworkOverlay : MonoBehaviour
             }
         }
 
+        int first = filteredSquads.Length == 0 ? 0 : _squadOffset + 1;
+        int last = _squadOffset + pageSquads.Length;
+        CreateText(directory, "Squad Page", $"{first:N0}-{last:N0}  /  {filteredSquads.Length:N0}", 8, TextMuted, 310, 490, 220, 20, false, TextAlignmentOptions.Center);
+        CreateButton(directory, "Squad Previous", "←  PREVIOUS", 18, 482, 140, 30, () =>
+        {
+            if (_squadOffset >= 7)
+            {
+                _squadOffset -= 7;
+                RenderPage();
+            }
+        }, false);
+        CreateButton(directory, "Squad Next", "NEXT  →", 692, 482, 140, 30, () =>
+        {
+            if (_squadOffset + 7 < filteredSquads.Length)
+            {
+                _squadOffset += 7;
+                RenderPage();
+            }
+        }, false);
+
         var dossier = CreatePanel(_pageRoot!, "Selected Squad Dossier", 870, 204, 464, 528, PanelRaised);
         PanelHeading(dossier, "SQUAD DOSSIER", "PERSISTENT GROUP RECORD", 15);
-        var selectedItem = _squads.FirstOrDefault(item =>
+        var selectedItem = filteredSquads.FirstOrDefault(item =>
             string.Equals(item.Squad?.Id, _selectedSquadId, StringComparison.Ordinal));
         var squad = selectedItem?.Squad;
         if (selectedItem is null || squad is null)
@@ -836,7 +882,13 @@ public sealed class PmcNetworkOverlay : MonoBehaviour
         }
     }
 
-
+    private void SearchSquads(string value)
+    {
+        _squadSearch = value?.Trim() ?? string.Empty;
+        _squadOffset = 0;
+        _selectedSquadId = string.Empty;
+        RenderPage();
+    }
 
     private void BuildNemesisPage()
     {

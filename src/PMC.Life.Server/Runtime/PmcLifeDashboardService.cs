@@ -91,7 +91,7 @@ public sealed class PmcLifeDashboardService
                 .OrderByDescending(item => item.Metrics.Score)
                 .ThenByDescending(item => item.Metrics.Popularity)
                 .ThenBy(item => item.Squad.Name, StringComparer.OrdinalIgnoreCase)
-                .Take(100)
+                .Take(1000)
                 .ToList();
 
             return ranked.Select((item, index) => new PmcLifeSquadRanking
