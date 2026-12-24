@@ -13,9 +13,9 @@ namespace PMC.Life.Server.Patches;
 /// </summary>
 internal static class BotGenerationPatch
 {
-    private static Action<BotBase, BotGenerationDetails>? _onGenerated;
+    private static Action<BotBase, BotGenerationDetails, MongoId>? _onGenerated;
 
-    public static bool TryInstall(Harmony harmony, Action<BotBase, BotGenerationDetails> onGenerated)
+    public static bool TryInstall(Harmony harmony, Action<BotBase, BotGenerationDetails, MongoId> onGenerated)
     {
         MethodInfo? target = AccessTools.Method(
             typeof(BotGenerator),
@@ -37,14 +37,14 @@ internal static class BotGenerationPatch
         return true;
     }
 
-    private static void AfterGenerated(BotBase __result, BotGenerationDetails botGenerationDetails)
+    private static void AfterGenerated(BotBase __result, MongoId sessionId, BotGenerationDetails botGenerationDetails)
     {
         if (__result is null || !botGenerationDetails.IsPmc || botGenerationDetails.IsPlayerScav)
         {
             return;
         }
 
-        _onGenerated?.Invoke(__result, botGenerationDetails);
+        _onGenerated?.Invoke(__result, botGenerationDetails, sessionId);
     }
 
     public static void Clear()
