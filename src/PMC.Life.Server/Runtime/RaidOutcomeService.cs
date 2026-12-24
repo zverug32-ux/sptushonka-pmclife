@@ -15,17 +15,17 @@ public sealed class RaidOutcomeService
 {
     private readonly PopulationRepository _repository;
     private readonly EncounterRepository _encounters;
-    private readonly ProfileHelper _profileHelper;
+    private readonly CareerProgressionService _progressionService;
 
     public RaidOutcomeService(
         PopulationRepository repository,
         EncounterRepository encounters,
-        ProfileHelper profileHelper
+        CareerProgressionService progressionService
     )
     {
         _repository = repository;
         _encounters = encounters;
-        _profileHelper = profileHelper;
+        _progressionService = progressionService;
     }
 
     public bool Apply(PmcRaidOutcomeReport report)
@@ -69,7 +69,6 @@ public sealed class RaidOutcomeService
             int killDelta = report.PmcKills;
             career.Raids++;
             career.PmcKills += killDelta;
-            career.Experience = (int)Math.Clamp((long)career.Experience + experienceDelta, 0, int.MaxValue);
             career.TotalPlaytimeSeconds += report.ActiveSeconds;
             career.LastSeenUtc = report.OccurredUtc;
 
@@ -91,7 +90,7 @@ public sealed class RaidOutcomeService
                     break;
             }
 
-            career.Level = CalculateLevel(career.Experience);
+            _progressionService.ApplyObservedRaid(career, encounter, report);
             encounter.OutcomeApplied = true;
             encounter.Outcome = report.Outcome;
             encounter.EndedUtc = report.OccurredUtc;
@@ -114,22 +113,4 @@ public sealed class RaidOutcomeService
         }
     }
 
-    private int CalculateLevel(int experience)
-    {
-        int maxLevel = _profileHelper.GetMaxLevel();
-        int level = 1;
-
-        for (int candidate = 2; candidate <= maxLevel; candidate++)
-        {
-            int required = _profileHelper.GetExperience(candidate) ?? int.MaxValue;
-            if (experience < required)
-            {
-                break;
-            }
-
-            level = candidate;
-        }
-
-        return level;
-    }
 }
