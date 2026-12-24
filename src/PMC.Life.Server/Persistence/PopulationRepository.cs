@@ -54,7 +54,7 @@ public sealed class PopulationRepository : IDisposable
             State = new PopulationState();
         }
 
-        if (State.SchemaVersion is 1 or 2)
+        if (State.SchemaVersion >= 1 && State.SchemaVersion < PopulationState.CurrentSchemaVersion)
         {
             int previousVersion = State.SchemaVersion;
             string backupPath = _populationPath + $".schema-v{previousVersion}.bak";
