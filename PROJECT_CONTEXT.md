@@ -148,7 +148,7 @@ Do not lock in exact classes, interfaces, database technology, or patch points u
 - Bundled read-only `wwwroot` dashboard with population search and career detail views.
 - Seven automated domain tests run in CI before packaging.
 
-**Server build/test status:** PMC Life 0.9.0 is being verified by GitHub Actions run #195. Confirm Release build, all 7 domain tests and ZIP packaging before distributing the artifact.
+**Server build/test status:** PMC Life 0.9.0 passed GitHub Actions run #195: Release build succeeded, all 7 domain tests passed, and the server ZIP including dashboard assets was uploaded. [Run #195](https://github.com/zverug32-ux/sptushonka-pmclife/actions/runs/51636451343). Artifact expires 31 December 2026.
 
 **Client build status:** client source is not compiled by GitHub Actions because the runner has no SPT game assemblies. It must be built locally with `scripts/build-client.ps1` against the user's SPT 5.0 installation. Its runtime behaviour has not been verified.
 
