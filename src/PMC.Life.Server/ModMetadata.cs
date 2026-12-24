@@ -10,7 +10,7 @@ public sealed class ModMetadata : IModMetadata
     public string Name { get; init; } = "PMC Life";
     public string Author { get; init; } = "zverug32-ux";
     public List<string>? Contributors { get; init; }
-    public Version Version { get; init; } = new("0.1.3");
+    public Version Version { get; init; } = new("0.2.0");
     public Range SptVersion { get; init; } = new("~5.0.0");
     public bool HasPrepatcher { get; init; }
     public List<string>? Incompatibilities { get; init; }
