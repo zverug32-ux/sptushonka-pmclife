@@ -8,7 +8,6 @@
     <AssemblyName>PMC.Life.Server</AssemblyName>
     <RootNamespace>PMC.Life.Server</RootNamespace>
     <Version>0.1.0</Version>
-    <GenerateDocumentationFile>true</GenerateDocumentationFile>
   </PropertyGroup>
 
   <ItemGroup>
