@@ -15,6 +15,7 @@ public sealed class PmcPlayerWorldState
     public bool CurrentNemesisRevealed { get; set; }
     public string LastNemesisCareerId { get; set; } = string.Empty;
     public string LastNemesisNickname { get; set; } = string.Empty;
+    public bool LastNemesisRevealed { get; set; }
     public string LastNemesisOutcome { get; set; } = string.Empty;
     public bool NemesisDefeatedByPlayer { get; set; }
     public long NemesisEncounters { get; set; }

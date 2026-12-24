@@ -50,6 +50,25 @@ public static class NemesisRules
     public static bool HasEverBeenEncountered(PmcPlayerWorldState world) =>
         world.NemesisEncounters > 0;
 
+    public static bool IsNemesisIdentityRevealed(PmcPlayerWorldState world, string careerId)
+    {
+        if (string.IsNullOrWhiteSpace(careerId))
+            return false;
+
+        if (world.NemesisCareerId.Equals(careerId, StringComparison.Ordinal))
+            return IsCurrentRivalRevealed(world);
+
+        if (world.LastNemesisCareerId.Equals(careerId, StringComparison.Ordinal) && world.LastNemesisRevealed)
+            return true;
+
+        // Preserve archive visibility for older saves that predate LastNemesisRevealed.
+        return world.History.Any(entry =>
+            entry.CareerId.Equals(careerId, StringComparison.Ordinal)
+            && (entry.Event.Equals("First Contact", StringComparison.OrdinalIgnoreCase)
+                || entry.Event.Equals("Encounter", StringComparison.OrdinalIgnoreCase)
+                || entry.Event.Equals("Defeated", StringComparison.OrdinalIgnoreCase)));
+    }
+
     public static bool IsCurrentRivalRevealed(PmcPlayerWorldState world) =>
         world.CurrentNemesisRevealed
         || (world.NemesisEncounters > 0

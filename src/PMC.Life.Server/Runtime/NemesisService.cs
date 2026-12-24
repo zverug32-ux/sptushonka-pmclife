@@ -223,6 +223,7 @@ public sealed class NemesisService
                 career.Retired = true;
                 world.LastNemesisCareerId = career.Id;
                 world.LastNemesisNickname = career.Nickname;
+                world.LastNemesisRevealed = NemesisRules.IsCurrentRivalRevealed(world);
                 world.NemesisDefeatedByPlayer = killedByPlayer;
                 world.LastNemesisOutcome = killedByPlayer ? "Defeated by player" : "Killed during raid";
                 world.NemesisCareerId = string.Empty;

@@ -163,7 +163,9 @@ public sealed class PmcLifeDashboardService
                 CurrentNemesisNickname = current?.Nickname ?? string.Empty,
                 CurrentNemesisSide = current?.Side ?? string.Empty,
                 CurrentNemesisLevel = current?.Level ?? 0,
-                LastNemesisNickname = world.LastNemesisNickname,
+                LastNemesisNickname = NemesisRules.IsNemesisIdentityRevealed(world, world.LastNemesisCareerId)
+                    ? world.LastNemesisNickname
+                    : string.Empty,
                 LastNemesisOutcome = world.LastNemesisOutcome,
                 NemesisDefeatedByPlayer = world.NemesisDefeatedByPlayer,
                 Encounters = world.NemesisEncounters,
@@ -171,8 +173,7 @@ public sealed class PmcLifeDashboardService
                 NemesisDeathsByPlayer = world.NemesisDeathsByPlayer,
                 NextSpawnEligibleUtc = eligible > DateTimeOffset.UnixEpoch ? eligible : null,
                 History = world.History
-                    .Where(item => currentRevealed || string.IsNullOrWhiteSpace(world.NemesisCareerId)
-                        || item.CareerId != world.NemesisCareerId)
+                    .Where(item => NemesisRules.IsNemesisIdentityRevealed(world, item.CareerId))
                     .OrderByDescending(item => item.OccurredUtc)
                     .Take(20)
                     .ToList(),

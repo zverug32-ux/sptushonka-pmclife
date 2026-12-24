@@ -306,6 +306,35 @@ public sealed class NemesisVisibilityRulesTests
     }
 
     [Fact]
+    public void UnseenOffscreenRivalIsHiddenFromNemesisArchiveButKnownRivalsRemainVisible()
+    {
+        var world = new PmcPlayerWorldState
+        {
+            LastNemesisCareerId = "unseen-rival",
+            LastNemesisNickname = "HiddenName",
+            LastNemesisRevealed = false,
+            History =
+            [
+                new PmcNemesisHistoryEntry
+                {
+                    CareerId = "unseen-rival",
+                    Nickname = "HiddenName",
+                    Event = "Lost",
+                },
+                new PmcNemesisHistoryEntry
+                {
+                    CareerId = "known-rival",
+                    Nickname = "KnownName",
+                    Event = "First Contact",
+                },
+            ],
+        };
+
+        Assert.False(NemesisRules.IsNemesisIdentityRevealed(world, "unseen-rival"));
+        Assert.True(NemesisRules.IsNemesisIdentityRevealed(world, "known-rival"));
+    }
+
+    [Fact]
     public void ExistingSaveRetainsPreviouslyRevealedCurrentRival()
     {
         var assigned = DateTimeOffset.Parse("2026-12-20T10:00:00Z");
