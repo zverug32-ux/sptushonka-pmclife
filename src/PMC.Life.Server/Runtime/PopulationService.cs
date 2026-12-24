@@ -151,6 +151,24 @@ public sealed class PopulationService
                     changed++;
                 }
 
+                if (career.SkillProgress is null)
+                {
+                    career.SkillProgress = new Dictionary<string, double>(StringComparer.Ordinal);
+                    changed++;
+                }
+
+                if (career.Milestones is null)
+                {
+                    career.Milestones = [];
+                    changed++;
+                }
+
+                if (career.RecentRaidHistory is null)
+                {
+                    career.RecentRaidHistory = [];
+                    changed++;
+                }
+
                 if (career.HasSpawned && career.FirstSpawnUtc <= DateTimeOffset.UnixEpoch)
                 {
                     career.FirstSpawnUtc = career.LastSeenUtc > DateTimeOffset.UnixEpoch
