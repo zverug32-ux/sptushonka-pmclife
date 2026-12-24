@@ -312,7 +312,14 @@ internal static class RaidActivity
             if (response.Value<int>("ProtocolVersion") != 1 || response.Value<bool?>("Accepted") != true)
             {
                 Plugin.Report("SPT server rejected a PMC Life activity report: " + responseJson);
+                return;
             }
+
+            Plugin.Trace(
+                $"Activity report accepted: {response.Value<int>("AcceptedBots")} PMC(s), " +
+                $"{response.Value<int>("OutcomesApplied")} final outcome(s), " +
+                $"{response.Value<int>("RelationshipsApplied")} relationship event(s)."
+            );
         }
         catch (Exception ex)
         {

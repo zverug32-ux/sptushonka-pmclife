@@ -8,5 +8,7 @@ public sealed class PmcRaidActivityResponse
     public int RejectedBots { get; set; }
     public int OutcomesApplied { get; set; }
     public int RelationshipsApplied { get; set; }
+    public int PersistedEncounters { get; set; }
+    public int PersistenceFailures { get; set; }
     public string Message { get; set; } = string.Empty;
 }

@@ -1,5 +1,6 @@
 using PMC.Life.Server.Models;
 using PMC.Life.Server.Persistence;
+using SPTarkov.Common.Models.Logging;
 using SPTarkov.DI.Annotations;
 using SPTarkov.Server.Core.Models.Common;
 
@@ -21,18 +22,21 @@ public sealed class PmcRaidActivityService
     private readonly EncounterRepository _encounters;
     private readonly RaidOutcomeService _outcomes;
     private readonly RelationshipService _relationships;
+    private readonly ISptLogger<PmcRaidActivityService> _logger;
 
     public PmcRaidActivityService(
         PopulationRepository repository,
         EncounterRepository encounters,
         RaidOutcomeService outcomes,
-        RelationshipService relationships
+        RelationshipService relationships,
+        ISptLogger<PmcRaidActivityService> logger
     )
     {
         _repository = repository;
         _encounters = encounters;
         _outcomes = outcomes;
         _relationships = relationships;
+        _logger = logger;
     }
 
     public PmcRaidActivityResponse Process(PmcRaidActivityRequest request, MongoId sessionId)
@@ -41,33 +45,34 @@ public sealed class PmcRaidActivityService
         if (
             request.ProtocolVersion != 1
             || !Guid.TryParseExact(request.RaidId, "N", out _)
+            || request.Map is null
+            || request.Map.Length > 64
             || request.Bots is null
             || request.Bots.Count > MaximumBotsPerReport
         )
         {
-            response.Message = "Invalid activity protocol, raid ID or bot count.";
+            response.Message = "Invalid activity protocol, raid ID, map or bot count.";
             return response;
         }
 
         var pendingOutcomes = new List<PmcRaidOutcomeReport>();
+        var pendingEncounterSaves = new Dictionary<int, PmcEncounter>();
         var pendingKills = new HashSet<(string EventId, string AttackerCareerId, string VictimCareerId)>();
         string session = sessionId.ToString();
 
         foreach (var bot in request.Bots)
         {
-            if (!IsValidBotReport(bot))
+            if (bot is null || !IsValidBotReport(bot))
             {
                 response.RejectedBots++;
                 continue;
             }
 
-            PmcEncounter? encounter;
             PmcRaidOutcomeReport? outcome = null;
-
             lock (_repository.SyncRoot)
             {
                 if (
-                    !_encounters.Encounters.TryGetValue(bot.AccountId, out encounter)
+                    !_encounters.Encounters.TryGetValue(bot.AccountId, out var encounter)
                     || encounter.SessionId != session
                     || encounter.RuntimeProfileId != bot.RuntimeProfileId
                     || encounter.OutcomeApplied
@@ -79,6 +84,7 @@ public sealed class PmcRaidActivityService
                 }
 
                 encounter.RaidId = request.RaidId;
+                encounter.LastActivityReportUtc = DateTimeOffset.UtcNow;
                 encounter.LastReportedActiveSeconds = Math.Max(encounter.LastReportedActiveSeconds, bot.ActiveSeconds);
                 encounter.LastReportedExperienceGained = Math.Max(encounter.LastReportedExperienceGained, bot.ExperienceGained);
                 encounter.LastReportedPmcKills = Math.Max(encounter.LastReportedPmcKills, bot.PmcKills);
@@ -92,14 +98,16 @@ public sealed class PmcRaidActivityService
                 encounter.LastReportedKilledPlayer |= bot.KilledPlayer;
                 encounter.LastReportedNearExtract |= bot.NearExtract;
                 encounter.LastReportedLootValue = Math.Max(encounter.LastReportedLootValue, bot.LootValue);
+                pendingEncounterSaves[encounter.AccountId] = encounter;
 
-                string? finalOutcome = encounter.LastReportedDied
-                    ? "Died"
-                    : encounter.LastReportedExtracted
-                        ? "Survived"
-                        : encounter.LastReportedFinished || request.RaidEnded
-                            ? "Missing"
-                            : null;
+                // Unregister/despawn is not a final outcome. A PMC can be removed from the
+                // active world before the raid ends; only death, confirmed extraction, or the
+                // final raid snapshot can close its career entry.
+                string? finalOutcome = RaidOutcomeRules.ResolveOutcome(
+                    encounter.LastReportedDied,
+                    encounter.LastReportedExtracted,
+                    request.RaidEnded
+                );
 
                 if (finalOutcome is not null)
                 {
@@ -141,6 +149,7 @@ public sealed class PmcRaidActivityService
                     }
 
                     victim.RaidId = request.RaidId;
+                    pendingEncounterSaves[victim.AccountId] = victim;
                     pendingKills.Add((
                         $"{request.RaidId}:kill:{encounter.AccountId}:{victim.AccountId}",
                         encounter.CareerId,
@@ -152,8 +161,24 @@ public sealed class PmcRaidActivityService
             }
 
             if (outcome is not null)
-            {
                 pendingOutcomes.Add(outcome);
+        }
+
+        // Keep cumulative telemetry durable even before a final raid outcome arrives.
+        lock (_repository.SyncRoot)
+        {
+            foreach (var encounter in pendingEncounterSaves.Values)
+            {
+                try
+                {
+                    _encounters.Save(encounter);
+                    response.PersistedEncounters++;
+                }
+                catch (Exception ex)
+                {
+                    response.PersistenceFailures++;
+                    _logger.Error($"[PMC Life] Could not persist activity for encounter {encounter.AccountId}. {ex}");
+                }
             }
         }
 
@@ -166,23 +191,39 @@ public sealed class PmcRaidActivityService
                 kill.VictimCareerId,
                 DateTimeOffset.UtcNow
             ))
-            {
                 response.RelationshipsApplied++;
-            }
         }
 
-        foreach (var outcome in pendingOutcomes)
+        if (pendingOutcomes.Count > 0)
         {
-            if (_outcomes.Apply(outcome))
+            try
             {
-                response.OutcomesApplied++;
+                response.OutcomesApplied = _outcomes.ApplyBatch(pendingOutcomes);
+            }
+            catch (Exception ex)
+            {
+                response.PersistenceFailures++;
+                _logger.Error($"[PMC Life] Could not commit {pendingOutcomes.Count} raid outcome(s). {ex}");
+            }
+        }
+        else if (response.RelationshipsApplied > 0)
+        {
+            try
+            {
+                _repository.SaveAsync(CancellationToken.None).GetAwaiter().GetResult();
+            }
+            catch (Exception ex)
+            {
+                response.PersistenceFailures++;
+                _logger.Error($"[PMC Life] Could not persist PMC combat relationships. {ex}");
             }
         }
 
-        response.Accepted = response.AcceptedBots > 0 || request.Bots.Count == 0;
+        response.Accepted = (response.AcceptedBots > 0 && response.PersistenceFailures == 0)
+            || request.Bots.Count == 0;
         response.Message = response.Accepted
             ? "PMC Life activity accepted."
-            : "No activity records matched this SPT session.";
+            : "Activity was rejected or could not be fully persisted.";
         return response;
     }
 
@@ -193,10 +234,12 @@ public sealed class PmcRaidActivityService
             && bot.ActiveSeconds is >= 0 and <= 21_600
             && bot.ExperienceGained is >= 0 and <= 100_000
             && bot.PmcKills is >= 0 and <= 512
-            && bot.ScavKills is >= 0 and <= 1024
+            && bot.ScavKills is >= 0 and <= 1_024
             && bot.UsecKills is >= 0 and <= 512
             && bot.BearKills is >= 0 and <= 512
+            && bot.UsecKills + bot.BearKills <= bot.PmcKills
             && bot.LootValue is >= 0 and <= 100_000_000
-            && (bot.KilledPmcAccountIds?.Count ?? 0) <= 128;
+            && (bot.KilledPmcAccountIds?.Count ?? 0) <= 128
+            && (bot.KilledPmcAccountIds?.Count ?? 0) <= bot.PmcKills;
     }
 }

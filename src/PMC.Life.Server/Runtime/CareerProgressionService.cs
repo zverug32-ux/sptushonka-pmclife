@@ -18,26 +18,35 @@ public sealed class CareerProgressionService
         _profileHelper = profileHelper;
     }
 
-    public void ApplyObservedRaid(
-        PmcCareer career,
-        PmcEncounter encounter,
-        PmcRaidOutcomeReport report
-    )
+    /// <returns>The career XP awarded for this raid (not necessarily native EFT XP).</returns>
+    public int ApplyObservedRaid(PmcCareer career, PmcEncounter encounter, PmcRaidOutcomeReport report)
     {
-        career.Experience = (int)Math.Clamp((long)career.Experience + report.ExperienceGained, 0, int.MaxValue);
+        int earnedExperience = RaidOutcomeRules.CalculateCareerExperience(report);
+        career.Experience = (int)Math.Clamp((long)career.Experience + earnedExperience, 0, int.MaxValue);
         career.Level = Math.Max(career.Level, CalculateLevel(career.Experience));
 
         career.SkillProgress["marksmanship"] = ClampSkill(
-            career.SkillProgress.GetValueOrDefault("marksmanship") + report.PmcKills * 0.75
+            career.SkillProgress.GetValueOrDefault("marksmanship")
+                + report.PmcKills * 0.75
+                + (report.KilledPlayer ? 1.5 : 0)
         );
         career.SkillProgress["endurance"] = ClampSkill(
             career.SkillProgress.GetValueOrDefault("endurance") + report.ActiveSeconds / 900.0
         );
         career.SkillProgress["fieldcraft"] = ClampSkill(
-            career.SkillProgress.GetValueOrDefault("fieldcraft") + (report.Outcome == "Survived" ? 1.25 : 0.25)
+            career.SkillProgress.GetValueOrDefault("fieldcraft")
+                + (report.Outcome == "Survived" ? 1.25 : 0.25)
         );
         career.SkillProgress["awareness"] = ClampSkill(
-            career.SkillProgress.GetValueOrDefault("awareness") + 0.2 + report.PmcKills * 0.1
+            career.SkillProgress.GetValueOrDefault("awareness")
+                + 0.2
+                + report.PmcKills * 0.1
+                + report.ScavKills * 0.02
+        );
+        career.SkillProgress["scavenging"] = ClampSkill(
+            career.SkillProgress.GetValueOrDefault("scavenging")
+                + report.ScavKills * 0.5
+                + report.LootValue / 100_000.0
         );
 
         career.RecentRaidHistory.Add(new PmcRaidHistoryEntry
@@ -45,7 +54,7 @@ public sealed class CareerProgressionService
             RaidId = report.RaidId,
             Map = encounter.Map,
             Outcome = report.Outcome,
-            ExperienceGained = report.ExperienceGained,
+            ExperienceGained = earnedExperience,
             PmcKills = report.PmcKills,
             ScavKills = report.ScavKills,
             KilledByPlayer = report.KilledByPlayer,
@@ -64,24 +73,19 @@ public sealed class CareerProgressionService
         }
 
         EvaluateMilestones(career, report.OccurredUtc);
+        return earnedExperience;
     }
 
     private int CalculateLevel(int experience)
     {
         int maxLevel = _profileHelper.GetMaxLevel();
         int level = 1;
-
         for (int candidate = 2; candidate <= maxLevel; candidate++)
         {
             int required = _profileHelper.GetExperience(candidate) ?? int.MaxValue;
-            if (experience < required)
-            {
-                break;
-            }
-
+            if (experience < required) break;
             level = candidate;
         }
-
         return level;
     }
 
@@ -96,6 +100,10 @@ public sealed class CareerProgressionService
         Award(career, "streak_5", "On a Roll", "Reached a five-raid survival streak.", "Survival", career.BestSurvivalStreak >= 5, now);
         Award(career, "hunter_5", "PMC Hunter", "Recorded five PMC kills.", "Combat", career.PmcKills >= 5, now);
         Award(career, "hunter_25", "Dangerous", "Recorded twenty-five PMC kills.", "Combat", career.PmcKills >= 25, now);
+        Award(career, "scavenger_10", "Scav Cleaner", "Recorded ten scav kills.", "Combat", career.ScavKills >= 10, now);
+        Award(career, "first_player_kill", "Contract Killer", "Recorded the first player kill.", "Combat", career.PlayerKills >= 1, now);
+        Award(career, "time_1h", "Long Haul", "Spent one hour in observed raids.", "Career", career.TotalPlaytimeSeconds >= 3_600, now);
+        Award(career, "loot_100k", "Well Supplied", "Accumulated loot worth 100,000 roubles.", "Economy", career.TotalLootValue >= 100_000, now);
         Award(career, "veteran_10", "Veteran", "Completed ten recorded raids.", "Career", career.Raids >= 10, now);
         Award(career, "level_10", "Experienced", "Reached level 10.", "Progression", career.Level >= 10, now);
         Award(career, "level_25", "Seasoned", "Reached level 25.", "Progression", career.Level >= 25, now);
@@ -111,11 +119,7 @@ public sealed class CareerProgressionService
         DateTimeOffset now
     )
     {
-        if (!condition || career.Milestones.Any(m => m.Id == id))
-        {
-            return;
-        }
-
+        if (!condition || career.Milestones.Any(m => m.Id == id)) return;
         career.Milestones.Add(new PmcCareerMilestone
         {
             Id = id,

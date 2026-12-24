@@ -13,6 +13,7 @@ public sealed class PmcEncounter
     public string Map { get; set; } = string.Empty;
     public string SptGroupId { get; set; } = string.Empty;
     public DateTimeOffset GeneratedUtc { get; set; } = DateTimeOffset.UtcNow;
+    public DateTimeOffset LastActivityReportUtc { get; set; } = DateTimeOffset.UnixEpoch;
     public int GeneratedLevel { get; set; } = 1;
     public int GeneratedExperience { get; set; }
     public int GeneratedPrestige { get; set; }
