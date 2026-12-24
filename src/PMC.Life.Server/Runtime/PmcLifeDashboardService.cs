@@ -1,0 +1,165 @@
+using PMC.Life.Server.Models;
+using PMC.Life.Server.Persistence;
+using SPTarkov.DI.Annotations;
+
+namespace PMC.Life.Server.Runtime;
+
+/// <summary>
+/// Read-only projections for the local PMC Life dashboard.
+/// </summary>
+[Injectable(InjectionType.Singleton)]
+public sealed class PmcLifeDashboardService
+{
+    private readonly PopulationRepository _repository;
+    private readonly EncounterRepository _encounters;
+
+    public PmcLifeDashboardService(
+        PopulationRepository repository,
+        EncounterRepository encounters
+    )
+    {
+        _repository = repository;
+        _encounters = encounters;
+    }
+
+    public PmcLifeDashboardOverview GetOverview(PmcLifeDashboardRequest request)
+    {
+        lock (_repository.SyncRoot)
+        {
+            var state = _repository.State;
+            IEnumerable<PmcCareer> query = state.Careers.Values;
+
+            if (!string.IsNullOrWhiteSpace(request.Query))
+            {
+                string term = request.Query.Trim();
+                query = query.Where(career =>
+                    career.Nickname.Contains(term, StringComparison.OrdinalIgnoreCase)
+                    || career.SourceNickname.Contains(term, StringComparison.OrdinalIgnoreCase)
+                    || career.Side.Contains(term, StringComparison.OrdinalIgnoreCase)
+                    || career.Archetype.Contains(term, StringComparison.OrdinalIgnoreCase)
+                    || career.Biography.Contains(term, StringComparison.OrdinalIgnoreCase)
+                );
+            }
+
+            int matching = query.Count();
+            int offset = Math.Clamp(request.Offset, 0, 100_000);
+            int limit = Math.Clamp(request.Limit, 1, 100);
+
+            return new PmcLifeDashboardOverview
+            {
+                TotalCareers = state.Careers.Count,
+                SpawnedCareers = state.Careers.Values.Count(career => career.HasSpawned),
+                SimulatedCareers = state.Careers.Values.Count(career => career.SimulatedRaids > 0),
+                SquadCount = state.Squads.Values.Count(squad => !squad.Disbanded),
+                RelationshipCount = state.Relationships.Count,
+                EncounterCount = _encounters.Encounters.Count,
+                MatchingCareers = matching,
+                Careers = query
+                    .OrderByDescending(career => career.HasSpawned)
+                    .ThenByDescending(career => career.LastSeenUtc)
+                    .Skip(offset)
+                    .Take(limit)
+                    .Select(ToSummary)
+                    .ToList(),
+            };
+        }
+    }
+
+    public PmcLifeCareerDetail? GetCareer(string careerId)
+    {
+        if (string.IsNullOrWhiteSpace(careerId))
+        {
+            return null;
+        }
+
+        lock (_repository.SyncRoot)
+        {
+            var state = _repository.State;
+            if (!state.Careers.TryGetValue(careerId, out var career))
+            {
+                return null;
+            }
+
+            var squad = state.Squads.Values.FirstOrDefault(item =>
+                !item.Disbanded && item.MemberCareerIds.Contains(career.Id, StringComparer.Ordinal)
+            );
+
+            var relationships = state.Relationships.Values
+                .Where(item => item.CareerAId == career.Id || item.CareerBId == career.Id)
+                .Select(item =>
+                {
+                    bool isA = item.CareerAId == career.Id;
+                    string otherId = isA ? item.CareerBId : item.CareerAId;
+                    state.Careers.TryGetValue(otherId, out var otherCareer);
+
+                    return new PmcLifeRelationshipSummary
+                    {
+                        OtherCareerId = otherId,
+                        OtherNickname = otherCareer?.Nickname ?? "Unknown PMC",
+                        SharedRaids = item.SharedRaids,
+                        KillsByThisCareer = isA ? item.KillsByA : item.KillsByB,
+                        KillsByOther = isA ? item.KillsByB : item.KillsByA,
+                        Affinity = item.Affinity,
+                        Rivalry = item.Rivalry,
+                    };
+                })
+                .OrderByDescending(item => item.Rivalry + item.Affinity)
+                .Take(50)
+                .ToList();
+
+            return new PmcLifeCareerDetail
+            {
+                Career = ToSummary(career),
+                Traits = new Dictionary<string, double>(career.Traits, StringComparer.Ordinal),
+                SkillProgress = new Dictionary<string, double>(career.SkillProgress, StringComparer.Ordinal),
+                Milestones = career.Milestones.OrderByDescending(item => item.AwardedUtc).ToList(),
+                RecentRaidHistory = career.RecentRaidHistory
+                    .OrderByDescending(item => item.OccurredUtc)
+                    .Take(100)
+                    .ToList(),
+                Squad = squad is null ? null : ToSquadSummary(squad),
+                Relationships = relationships,
+            };
+        }
+    }
+
+    private static PmcLifeCareerSummary ToSummary(PmcCareer career)
+    {
+        var squadId = string.Empty;
+        return new PmcLifeCareerSummary
+        {
+            Id = career.Id,
+            Nickname = career.Nickname,
+            Side = career.Side,
+            Archetype = career.Archetype,
+            Biography = career.Biography,
+            Level = career.Level,
+            Experience = career.Experience,
+            Raids = career.Raids,
+            Survived = career.Survived,
+            Deaths = career.Deaths,
+            PmcKills = career.PmcKills,
+            ScavKills = career.ScavKills,
+            SimulatedRaids = career.SimulatedRaids,
+            MilestoneCount = career.Milestones.Count,
+            HasSpawned = career.HasSpawned,
+            Retired = career.Retired,
+            LastSeenUtc = career.LastSeenUtc,
+            SquadId = squadId,
+        };
+    }
+
+    private static PmcLifeSquadSummary ToSquadSummary(PmcSquad squad)
+    {
+        return new PmcLifeSquadSummary
+        {
+            Id = squad.Id,
+            Name = squad.Name,
+            Side = squad.Side,
+            LeaderCareerId = squad.LeaderCareerId,
+            MemberCount = squad.MemberCareerIds.Count,
+            Cohesion = squad.Cohesion,
+            Reputation = squad.Reputation,
+        };
+    }
+}
