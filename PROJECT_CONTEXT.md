@@ -140,13 +140,15 @@ Do not lock in exact classes, interfaces, database technology, or patch points u
 - New careers are saved immediately; a 30-second checkpoint and shutdown save persist later changes.
 - PMC Life metadata now requires BotCallsigns GUID `com.harmonyzt.botcallsigns` in version range `>=3.0.0 <4.0.0`.
 - `Integrations/BotCallsignsIntegration.cs` runs at `PostLoad + 50`, after BotCallsigns (`PostLoad + 1`) and before population startup (`PostLoad + 100`). It copies BotCallsigns' `BotTable.Types["usec"/"bear"].FirstNames` into SPT 5.0's `PmcConfig.PmcNames` lists. This bridge is necessary because SPT 5.0's `BotNameService` reads `PmcConfig.PmcNames`, not the BotTable lists BotCallsigns modifies.
-- SPT 5.0's default `botRolesThatMustHaveUniqueName` includes `pmcusec` and `pmcbear`, so its own name cache provides another layer of within-session uniqueness.
-- Project version bumped to `0.1.1`; CI now packages `PMC-Life-0.1.1` with BotCallsigns installation instructions. The new build is pending.
+- SPT 5.0's default `botRolesThatMustHaveUniqueName` includes `pmcusec` and `pmcbear`. `BotNameService` prevents duplicate names within a raid, but `LocationLifecycleService` clears that cache before a new raid; a callsign can therefore recur across raids.
+- `PopulationService.SeedFromNamePools()` now creates a persistent career for every unique faction + callsign in `PmcConfig.PmcNames` before installing the generation hook. The roster is saved at startup. First spawn captures appearance and is saved immediately; later spawns restore appearance and update progress.
+- `PmcCareer.HasSpawned` distinguishes roster entries that have never appeared in a raid.
+- Project version bumped to `0.1.2`; CI now packages `PMC-Life-0.1.2` with BotCallsigns installation instructions. The new build is pending.
 - `docs/SPT_5_COMPATIBILITY.md`, `docs/IDENTITY_MODEL.md`, and `docs/BUILD_AND_INSTALL.md` document verified APIs, dependency integration, prototype limitations, and installation.
 
-**Not yet verified:** the DLL has not been installed or tested in an actual SPT 5.0.0 game/server. The current identity key can merge distinct PMCs if they share the same faction and source nickname. AIDs/profile-view mapping and raid outcome telemetry are not implemented.
+**Not yet verified:** the DLL has not been installed or tested in an actual SPT 5.0.0 game/server. The current identity key intentionally treats a reused faction + callsign across separate raids as the same PMC. Same-raid duplicate names caused by another mod bypassing SPT's unique-name cache remain ambiguous. Persistent AIDs/profile-view mapping and raid outcome telemetry are not implemented.
 
-**Immediate next action:** verify the 0.1.1 CI build, install BotCallsigns SPT-5.0 plus PMC Life into an actual SPT 5.0.0 server, and confirm the startup logs show both faction name imports. Then improve identity disambiguation and encounter mapping before adding raid outcome telemetry.
+**Immediate next action:** verify the 0.1.2 CI build, install BotCallsigns SPT-5.0 plus PMC Life into an actual SPT 5.0.0 server, and confirm startup logs show both faction name imports and the seeded roster count. Then implement stable encounter/account aliases and raid outcome telemetry.
 
 ## 10. Instructions for a future assistant
 
