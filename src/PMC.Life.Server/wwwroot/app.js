@@ -51,6 +51,7 @@ async function loadOverview() {
     $("encounters").textContent = number(data.EncounterCount);
     $("matching").textContent = `${number(state.total)} matching careers · ${number(data.SimulatedCareers)} simulated`;
     renderRoster(data.Careers || []);
+    loadNetwork();
     const pages = Math.max(1, Math.ceil(state.total / state.limit));
     $("page-label").textContent = `Page ${Math.floor(state.offset / state.limit) + 1} of ${pages}`;
     $("previous").disabled = state.offset <= 0;
@@ -59,6 +60,124 @@ async function loadOverview() {
   } catch (error) {
     setStatus("Could not load PMC Life data: " + error.message, true);
     $("roster-body").innerHTML = '<tr><td colspan="6" class="empty">Dashboard API unavailable. Check that the PMC Life server mod loaded.</td></tr>';
+  }
+}
+
+
+async function loadNetwork() {
+  try {
+    const [squads, nemesis] = await Promise.all([
+      get("/pmclife/squads"),
+      get("/pmclife/nemesis")
+    ]);
+    renderSquadRankings(squads || []);
+    renderNemesis(nemesis || {});
+  } catch (error) {
+    $("squad-ranking").textContent = "Network data unavailable: " + error.message;
+    $("nemesis-card").textContent = "Nemesis data unavailable.";
+  }
+}
+
+function renderSquadRankings(items) {
+  const root = $("squad-ranking");
+  root.replaceChildren();
+  if (!items.length) {
+    const empty = document.createElement("p");
+    empty.className = "empty";
+    empty.textContent = "No squad ranking data yet. Squads appear as persistent PMC groups are encountered.";
+    root.append(empty);
+    return;
+  }
+
+  for (const item of items) {
+    const row = document.createElement("article");
+    row.className = "ranking-row";
+    const rank = document.createElement("span");
+    rank.className = "ranking-rank";
+    rank.textContent = String(item.Rank || "—").padStart(2, "0");
+    const content = document.createElement("div");
+    content.className = "ranking-content";
+    const title = document.createElement("strong");
+    title.textContent = item.Squad?.Name || "Unknown squad";
+    const meta = document.createElement("small");
+    meta.textContent = `${String(item.Squad?.Side || "Unknown").toUpperCase()} · ${number(item.Squad?.MemberCount)} members · popularity ${Number(item.Popularity || 0).toFixed(1)}`;
+    const bar = document.createElement("div");
+    bar.className = "ranking-bar";
+    const fill = document.createElement("i");
+    fill.style.width = Math.max(0, Math.min(100, Number(item.Score) || 0)) + "%";
+    bar.append(fill);
+    const activity = document.createElement("small");
+    activity.className = "ranking-activity";
+    activity.textContent = `Score ${Number(item.Score || 0).toFixed(1)} · observed ops ${number(item.ObservedOperations)} · simulated ops ${number(item.SimulatedOperations)} · observed kills ${number(item.ObservedKills)} · simulated kills ${number(item.SimulatedKills)}`;
+    content.append(title, meta, bar, activity);
+    row.append(rank, content);
+    root.append(row);
+  }
+}
+
+function renderNemesis(data) {
+  const root = $("nemesis-card");
+  root.replaceChildren();
+  const status = document.createElement("span");
+  status.className = "pill";
+  status.textContent = data.Status || "Not identified";
+  root.append(status);
+
+  const rival = document.createElement("div");
+  rival.className = "nemesis-name";
+  rival.textContent = data.CurrentNemesisNickname
+    ? data.CurrentNemesisNickname + " · " + String(data.CurrentNemesisSide || "").toUpperCase()
+    : data.LastNemesisNickname
+      ? "Last rival: " + data.LastNemesisNickname
+      : "No personal rival identified yet";
+  root.append(rival);
+
+  const heatLabel = document.createElement("div");
+  heatLabel.className = "heat-label";
+  heatLabel.textContent = `Player level ${number(data.PlayerLevel)} · Heat ${Number(data.PlayerHeat || 0).toFixed(1)} / 100`;
+  root.append(heatLabel);
+  const heat = document.createElement("div");
+  heat.className = "heat-bar";
+  const heatFill = document.createElement("i");
+  heatFill.style.width = Math.max(0, Math.min(100, Number(data.PlayerHeat) || 0)) + "%";
+  heat.append(heatFill);
+  root.append(heat);
+
+  const stats = document.createElement("div");
+  stats.className = "nemesis-stats";
+  for (const [label, value] of [
+    ["Encounters", data.Encounters],
+    ["Rival kills player", data.NemesisKillsOfPlayer],
+    ["Player defeats rival", data.NemesisDeathsByPlayer]
+  ]) {
+    const cell = document.createElement("div");
+    const caption = document.createElement("small"); caption.textContent = label;
+    const strong = document.createElement("strong"); strong.textContent = number(value);
+    cell.append(caption, strong); stats.append(cell);
+  }
+  root.append(stats);
+
+  if (data.LastNemesisOutcome) {
+    const last = document.createElement("p");
+    last.className = "network-note";
+    last.textContent = "Last outcome: " + data.LastNemesisOutcome;
+    root.append(last);
+  }
+  if (data.NextSpawnEligibleUtc) {
+    const next = document.createElement("small");
+    next.className = "muted";
+    next.textContent = "Next spawn check: " + new Date(data.NextSpawnEligibleUtc).toLocaleString();
+    root.append(next);
+  }
+  if (Array.isArray(data.History) && data.History.length) {
+    const history = document.createElement("div");
+    history.className = "nemesis-history";
+    for (const event of data.History.slice(0, 5)) {
+      const line = document.createElement("small");
+      line.textContent = `${event.Nickname}: ${event.Event} · ${event.Outcome || "—"}`;
+      history.append(line);
+    }
+    root.append(history);
   }
 }
 

@@ -74,3 +74,28 @@ tbody tr:hover,tbody tr.selected { background:#202d3b; }
 .status { margin:14px 2px 0; color:var(--muted); font-size:12px; }
 @media (max-width: 1050px) { .workspace { grid-template-columns:1fr; } .detail { min-height:0; } }
 @media (max-width: 700px) { .stats { grid-template-columns:repeat(2,1fr); } .panel-heading { align-items:stretch; flex-direction:column; } input { width:100%; } .topbar { align-items:flex-start; flex-direction:column; } }
+
+.network { margin: 0 0 18px; }
+.network-grid { display:grid; grid-template-columns:minmax(0,1.3fr) minmax(280px,1fr); gap:18px; padding:18px 20px 20px; }
+.network-column { min-width:0; }
+.network-column h3 { margin:0 0 12px; color:var(--muted); font-size:11px; letter-spacing:.1em; text-transform:uppercase; }
+.network-note { color:var(--muted); font-size:11px; }
+.ranking-list { display:grid; gap:9px; }
+.ranking-row { display:grid; grid-template-columns:34px 1fr; gap:11px; padding:10px; background:var(--panel-2); border:1px solid var(--border); border-radius:8px; }
+.ranking-rank { color:var(--accent); font-size:18px; font-weight:750; }
+.ranking-content { min-width:0; display:grid; gap:4px; }
+.ranking-content strong { font-size:13px; }
+.ranking-content small,.ranking-activity { color:var(--muted); font-size:10px; }
+.ranking-bar,.heat-bar { height:6px; overflow:hidden; border-radius:8px; background:#263546; }
+.ranking-bar i,.heat-bar i { display:block; height:100%; background:#8eaecb; border-radius:8px; }
+.nemesis-card { display:grid; gap:12px; padding:12px; background:var(--panel-2); border:1px solid var(--border); border-radius:8px; }
+.nemesis-name { font-size:20px; font-weight:700; letter-spacing:-.03em; }
+.heat-label { color:var(--muted); font-size:11px; }
+.heat-bar i { background:#b28d78; }
+.nemesis-stats { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; }
+.nemesis-stats div { padding:9px; border-radius:7px; background:#101923; }
+.nemesis-stats small { display:block; min-height:30px; color:var(--muted); font-size:10px; }
+.nemesis-stats strong { font-size:17px; }
+.nemesis-history { display:grid; gap:5px; padding-top:7px; border-top:1px solid var(--border); }
+.nemesis-history small { color:var(--muted); font-size:10px; }
+@media (max-width: 900px) { .network-grid { grid-template-columns:1fr; } }

@@ -12,6 +12,8 @@ PMC Life includes a read-only population dashboard in the server mod's `wwwroot`
 ## Features
 
 - Population totals, spawned careers, squads, relationships and encounter counts.
+- Squad leaderboard with separate observed/simulated operations and kills, ranking score and popularity.
+- Player-specific Nemesis status, heat, encounter record and rival history.
 - Search and pagination across the PMC roster.
 - Career details: faction, archetype, biography, observed statistics and skill progress.
 - Milestones, persistent squad information and the actual member roster observed in SPT bot groups, plus relationship summaries.
@@ -25,5 +27,7 @@ The dashboard uses GET requests deliberately. SPT 5's HTTP listener shuffles eve
 
 - `GET /pmclife/dashboard/{offset}/{limit}/{queryBase64Url}`: overview, search and pagination. The query segment is UTF-8 encoded as unpadded Base64URL; use an empty final segment for an empty search.
 - `GET /pmclife/career/{careerId}`: one career's details.
+- `GET /pmclife/squads`: ranked persistent squads.
+- `GET /pmclife/nemesis`: Nemesis status for the current SPT profile/session.
 
 The browser sends `responsecompressed: 0` so SPT returns ordinary JSON rather than its compressed/shuffled game-client response frame. Both endpoints still pass through SPT's normal local HTTP router/session pipeline. The dashboard does not load external scripts or services.

@@ -13,16 +13,17 @@ PMC Life is independent from SPTushonka Radar. The Radar is a separate project a
 - **Native profile integration:** Harmony hooks extend SPT's profile search and profile view with persistent PMC careers.
 - **Local dashboard:** bundled read-only web UI for searching the population and inspecting careers, squads, relationships, milestones and raid history.
 - **Career model:** observed stats, simulated stats, archetype, deterministic personality traits, generated biography, career XP, level progression, five skill tracks, milestones and the latest 100 observed raid-history entries. Career XP is explicitly separate from native EFT XP.
-- **Off-screen world simulation:** deterministic daily activity for previously spawned PMCs. Simulated counters remain separate from observed in-game counters.
-- **Squads:** persistent same-faction groups of up to four members, with leader/role metadata and correlation to actual SPT bot groups when the native GroupId is available.
+- **Off-screen world simulation:** deterministic daily activity for previously spawned PMCs and their persistent squads. Simulated counters remain separate from observed in-game counters.
+- **Personal Nemesis:** each SPT profile can acquire one persistent rival from the PMC population after level 10. Spawn checks scale with player level and heat; the rival retains its career, is permanently retired on death, and can later be replaced. The feature changes PMC identity selection only and does not modify SAIN.
+- **Squads and network ranking:** persistent same-faction groups of up to four members, observed and simulated operations, combat/survival records, reputation, cohesion, popularity and a composite leaderboard.
 - **Relationships:** idempotent combat/co-raid event processing updates persistent rivalry and affinity.
 - **Raid telemetry:** the optional SPT 5.0 IL2CPP/BepInXDX client observer reports cumulative bot activity to the session-bound `/pmclife/activity` endpoint. The client targets .NET 10 and is built separately from the server package. The server validates session, encounter AID and runtime profile ID, durably checkpoints encounter telemetry, records kill relationships and applies batched idempotent outcomes. A despawn alone no longer counts as a final raid result.
-- **Persistence:** schema v6, v1/v2/v3/v4/v5 backup migrations, atomic population snapshots, an exclusive data-directory lock, and per-encounter files with 30-day retention.
-- **Automated tests:** 14 domain tests cover identity normalization, world-simulation invariants, raid outcome resolution and career XP rules; CI runs them before packaging.
+- **Persistence:** schema v7, v1-v6 backup migrations, atomic population snapshots, an exclusive data-directory lock, and per-encounter files with 30-day retention.
+- **Automated tests:** 19 domain tests cover identity normalization, world-simulation invariants, raid outcome resolution and career XP rules; CI runs them before packaging.
 
 ## Current status and limitations
 
-This is a **CI-tested prototype, not yet verified in a live raid**.
+This is a **CI-tested prototype, not yet verified in a live raid**. Squad rankings and Nemesis status are exposed in the local dashboard as a development surface; a native in-game screen remains future work.
 
 The persistent career key is faction + source callsign. SPT's unique-name cache prevents simultaneous duplicates for configured PMC roles within a raid; the cache resets between raids. A reused faction + callsign across raids intentionally resolves to the same career. If another mod bypasses SPT's cache and creates same-faction duplicate names in one raid, they remain ambiguous.
 

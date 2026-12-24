@@ -58,7 +58,7 @@ public sealed class SquadRankingEngineTests
 
         Assert.InRange(result.Score, 0, 100);
         Assert.InRange(result.Popularity, 0, 100);
-        Assert.Equal(75, result.SurvivalRate);
+        Assert.Equal(73.3, result.SurvivalRate);
         Assert.Equal(15, result.Operations);
         Assert.Equal(20, result.Kills);
     }

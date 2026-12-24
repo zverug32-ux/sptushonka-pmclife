@@ -1,4 +1,4 @@
-# Implemented systems — PMC Life 0.10.4
+# Implemented systems — PMC Life 0.11.0
 
 ## Runtime flow
 
@@ -7,14 +7,14 @@ SPT startup
   ├─ BotCallsigns loads its name pools
   └─ PMC Life PostLoad + 100
        ├─ acquire Data/population.lock
-       ├─ migrate Data/population.json to schema v6 (backup first)
+       ├─ migrate Data/population.json to schema v7 (backup first)
        ├─ load Data/encounters/*.json
        ├─ reconcile interrupted career/encounter writes
        ├─ reserve player/career/encounter AIDs
        ├─ repair stable career identity records
        ├─ seed missing careers from USEC/BEAR PMC name pools
        ├─ repair squad references
-       ├─ advance deterministic off-screen simulation
+       ├─ advance deterministic PMC and squad simulations
        ├─ install bot generation postfix
        └─ install native profile search/view hooks
 
@@ -37,8 +37,10 @@ Client activity
 
 Local dashboard
   ├─ wwwroot static page
-  ├─ POST /pmclife/dashboard for search and population summary
-  └─ POST /pmclife/career for career details
+  ├─ GET /pmclife/dashboard for search and population summary
+  ├─ GET /pmclife/career for career details
+  ├─ GET /pmclife/squads for the observed/simulated squad leaderboard
+  └─ GET /pmclife/nemesis for the current player's rival status
 ```
 
 ## Identity layers
@@ -56,7 +58,7 @@ The source identity key remains normalized faction + callsign. This is reliable 
 
 ## Data storage
 
-- `Data/population.json`: careers, source index, event ledger, relationships, squads and simulation clock.
+- `Data/population.json`: careers, source index, event ledger, relationships, squads, per-player world/Nemesis state and simulation clock.
 - `Data/population.json.schema-v1.bak` through `.schema-v5.bak`: pre-migration backups.
 - `Data/population.lock`: exclusive writer lock.
 - `Data/encounters/{AID}.json`: one record per generated spawn, including equipment/customization and cumulative raid activity, pruned after 30 days.
@@ -75,7 +77,11 @@ The daily simulator processes only PMCs that have spawned at least once, and nev
 
 ### Squads
 
-Spawned PMCs have a stable chance to join a same-faction squad. When SPT supplies a native GroupId, PMC Life correlates bots generated in the same actual SPT group into one persistent squad for that session. Squads have up to four members, leader/role assignments, cohesion and persistent identity. This records observed group composition; it does not yet force future SPT group-spawn decisions.
+Spawned PMCs have a stable chance to join a same-faction squad. When SPT supplies a native GroupId, PMC Life correlates bots generated in the same actual SPT group into one persistent squad for that session. Squads have up to four members, leader/role assignments, cohesion, reputation and persistent identity. Their off-screen operations are simulated independently of individual PMC simulations. Observed group outcomes are counted only when SPT supplies a native GroupId. A deterministic ranking projection combines activity, survival, combat, cohesion and reputation; popularity measures exposure, not combat power. This records observed group composition; it does not yet force future SPT group-spawn decisions.
+
+### Personal Nemesis
+
+Player level is reported by the optional client observer. A per-profile heat value grows with progression and notable Nemesis encounters. Starting at level 10, the server makes cooldown-limited spawn checks while SPT generates PMCs. On a successful roll, one existing PMC career is selected as that player's persistent rival and its identity/appearance is applied to the generated bot. The rival's death retires that career; a replacement is not eligible until a cooldown expires. This is identity selection only: PMC Life does not modify SAIN's decision-making or combat parameters. Actual spawn frequency and player-profile/session identity still require live runtime verification.
 
 ### Relationships
 
@@ -95,7 +101,7 @@ Profile search returns persistent career AccountIds. Profile view accepts either
 
 ### Local dashboard
 
-The server package includes a read-only `wwwroot` dashboard. It uses authenticated POST routes `/pmclife/dashboard` and `/pmclife/career` to search careers and display stats, biography, traits, skill progress, milestones, squad, relationships and recent raid history. It does not mutate population data.
+The server package includes a read-only `wwwroot` dashboard. It uses GET routes `/pmclife/dashboard`, `/pmclife/career`, `/pmclife/squads` and `/pmclife/nemesis` to search careers and display stats, biography, traits, skill progress, milestones, squad, relationships and recent raid history. It does not mutate population data. The dashboard is a development/management surface; a native in-game PMC Network screen is not yet implemented.
 
 ## Automated domain tests
 
