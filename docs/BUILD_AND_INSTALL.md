@@ -11,9 +11,9 @@ The workflow:
 
 ## Download the latest package
 
-Open the [Actions workflow runs](https://github.com/zverug32-ux/sptushonka-pmclife/actions/workflows/build.yml), select a successful run, and download the `PMC-Life-0.1.2` artifact.
+Open the [Actions workflow runs](https://github.com/zverug32-ux/sptushonka-pmclife/actions/workflows/build.yml), select a successful run, and download the `PMC-Life-0.1.3` artifact.
 
-Artifacts are temporary CI outputs and expire after 7 days. They are not GitHub Releases. Version 0.1.2 passed CI in [run #40](https://github.com/zverug32-ux/sptushonka-pmclife/actions/runs/51629855863).
+Artifacts are temporary CI outputs and expire after 7 days. They are not GitHub Releases. Version 0.1.3 passed CI in [run #40](https://github.com/zverug32-ux/sptushonka-pmclife/actions/runs/51629855863).
 
 ## Required dependency and installation
 
