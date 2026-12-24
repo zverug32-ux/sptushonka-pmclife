@@ -1,4 +1,4 @@
-# Implemented systems — PMC Life 0.13.1
+# Implemented systems — PMC Life 0.13.2
 
 ## Runtime flow
 
@@ -171,3 +171,11 @@ The client source is in `src/PMC.Life.Client`. It targets `net10.0` and uses the
 - The contact flag is cumulative for the raid and is sent with normal activity telemetry.
 - The server reveals the current Nemesis only when contact or direct combat is confirmed. An unencountered Nemesis that dies off-screen does not disclose its identity.
 - The first-contact timestamp and Nemesis tab remain hidden until the gate is satisfied.
+
+
+## Searchable operative registry — server 0.13.2 / client 0.3.3
+
+- The in-game Operatives tab supports server-side search across nickname, source nickname, career ID, faction, archetype, biography and persistent squad name.
+- Search terms are UTF-8 encoded into a Base64URL route segment for SPT 5 routing compatibility.
+- Results are paginated in 10-career pages with previous/next controls and a clear-search action.
+- Matching count reflects the full filtered result set, not just the current page.
