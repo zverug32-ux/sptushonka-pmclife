@@ -9,7 +9,7 @@ namespace PMC.Life.Client;
 
 /// <summary>
 /// Lightweight in-game read-only view of the persistent PMC Network.
-/// Press F8 to toggle. The server remains the source of truth for rankings and Nemesis state.
+/// Press Pause to toggle. The server remains the source of truth for rankings and Nemesis state.
 /// </summary>
 public sealed class PmcNetworkOverlay : MonoBehaviour
 {
@@ -60,7 +60,7 @@ public sealed class PmcNetworkOverlay : MonoBehaviour
 
     public void Update()
     {
-        if (Input.GetKeyDown(KeyCode.F8))
+        if (Input.GetKeyDown(KeyCode.Pause))
         {
             _open = !_open;
             if (_open) Refresh();
@@ -73,7 +73,7 @@ public sealed class PmcNetworkOverlay : MonoBehaviour
     public void OnGUI()
     {
         if (!_open) return;
-        _window = GUI.Window(0x504D43, _window, (GUI.WindowFunction)DrawWindow, "PMC NETWORK  |  F8 to close");
+        _window = GUI.Window(0x504D43, _window, (GUI.WindowFunction)DrawWindow, "PMC NETWORK  |  PAUSE to close");
     }
 
     private void DrawWindow(int id)

@@ -35,3 +35,7 @@ The server mod exposes \`/pmclife/activity\`. Reports are cumulative, session-bo
 The client observer currently reports PMC spawns, active time, bot deaths, PMC/scav kills, kill links and successful exit status when the client profile exposes it. It does not yet report reliable loot value or exact native SPT XP. PMC Life derives internal career XP from observed time, kills and outcomes. A bot unregister/despawn alone is not finalized; only a confirmed death, confirmed successful exit, or the final raid snapshot closes its outcome. An unknown outcome at raid end is recorded as Missing, not Survived.
 
 A successful build verifies compilation against the SPT 5.0 package set, not in-game correctness. Test in a backed-up SPT installation and inspect \`BepInEx/LogOutput.log\` after launching.
+
+## In-game PMC Network
+
+Press the **Pause** key to toggle the read-only PMC Network overlay. It displays the squad leaderboard and the current player's Nemesis status. Use the Refresh button to fetch updated server data; the overlay also refreshes automatically while open.
