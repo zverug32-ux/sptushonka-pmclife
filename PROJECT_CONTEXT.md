@@ -130,7 +130,7 @@ Do not lock in exact classes, interfaces, database technology, or patch points u
 
 ## 9. Current status and next action
 
-**Current target version:** PMC Life 0.10.1, SPT 5.0.0, .NET 10 server + optional netstandard2.1 client observer.
+**Current target version:** PMC Life 0.10.2, SPT 5.0.0, .NET 10 server + optional netstandard2.1 client observer.
 
 **Implemented in GitHub:**
 - Required BotCallsigns 3.x integration and 3552-call-sign roster seeding in the user's confirmed runtime.
@@ -150,7 +150,7 @@ Do not lock in exact classes, interfaces, database technology, or patch points u
 - Native PMC profile views validate customization ObjectIds, recover missing values from the latest encounter snapshot where possible, and send null rather than empty strings for unavailable appearance IDs.
 - Seven automated domain tests run in CI before packaging.
 
-**Server build/test status:** PMC Life 0.10.0 passed GitHub Actions run #216: Release build succeeded, all 7 domain tests passed, and the server ZIP including dashboard assets was uploaded. [Run #216](https://github.com/zverug32-ux/sptushonka-pmclife/actions/runs/51637000231). Artifact expires 31 December 2026.
+**Server build/test status:** PMC Life 0.10.2 passed GitHub Actions run #51643726024: Release build succeeded, all 7 domain tests passed, and the installable server ZIP including dashboard assets was uploaded. [Run #51643726024](https://github.com/zverug32-ux/sptushonka-pmclife/actions/runs/51643726024).
 
 **Client build status:** client source is not compiled by GitHub Actions because the runner has no SPT game assemblies. It must be built locally with `scripts/build-client.ps1` against the user's SPT 5.0 installation. Its runtime behaviour has not been verified.
 
