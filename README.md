@@ -14,7 +14,7 @@ PMC Life is independent from SPTushonka Radar. The Radar is a separate project a
 - **Local dashboard:** bundled read-only web UI for searching the population and inspecting careers, squads, relationships, milestones and raid history.
 - **Career model:** observed stats, simulated stats, archetype, deterministic personality traits, generated biography, skill progression, milestones and recent raid history.
 - **Off-screen world simulation:** deterministic daily activity for previously spawned PMCs. Simulated counters remain separate from observed in-game counters.
-- **Squad foundation:** persistent same-faction squads of up to four members, with leader/role metadata.
+- **Squads:** persistent same-faction groups of up to four members, with leader/role metadata and correlation to actual SPT bot groups when the native GroupId is available.
 - **Relationships:** idempotent combat/co-raid event processing updates persistent rivalry and affinity.
 - **Raid telemetry:** an optional BepInEx client observer reports cumulative bot activity to the session-bound `/pmclife/activity` endpoint. The server validates session, encounter AID and runtime profile ID, records kill relationships and applies one idempotent final outcome.
 - **Persistence:** schema v6, v1/v2/v3/v4/v5 backup migrations, atomic population snapshots, an exclusive data-directory lock, and per-encounter files with 30-day retention.
