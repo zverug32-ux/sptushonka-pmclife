@@ -94,9 +94,18 @@ public sealed class PmcProfileService
                 return null;
             }
 
-            int displayedAid = encounter?.AccountId ?? career.AccountId;
-            int experience = encounter?.GeneratedExperience ?? career.Experience;
-            int level = encounter?.GeneratedLevel ?? career.Level;
+            if (encounter is null)
+            {
+                encounter = _encounterRepository.Encounters.Values
+                    .Where(e => e.CareerId == career.Id)
+                    .OrderByDescending(e => e.GeneratedUtc)
+                    .FirstOrDefault();
+            }
+
+            int displayedAid = accountId == career.AccountId ? career.AccountId : encounter?.AccountId ?? career.AccountId;
+            int experience = accountId == career.AccountId ? career.Experience : encounter?.GeneratedExperience ?? career.Experience;
+            int level = accountId == career.AccountId ? career.Level : encounter?.GeneratedLevel ?? career.Level;
+            JsonObject equipment = ParseEquipment(encounter?.EquipmentJson);
 
             var counters = new JsonArray();
             AddCounter(counters, career.Raids, "Sessions", "Pmc");
@@ -138,11 +147,7 @@ public sealed class PmcProfileService
                     ["Mastering"] = new JsonArray(),
                     ["Points"] = 0,
                 },
-                ["equipment"] = new JsonObject
-                {
-                    ["Id"] = "000000000000000000000000",
-                    ["Items"] = new JsonArray(),
-                },
+                ["equipment"] = equipment,
                 ["achievements"] = new JsonObject(),
                 ["favoriteItems"] = new JsonArray(),
                 ["pmcStats"] = new JsonObject
@@ -177,6 +182,30 @@ public sealed class PmcProfileService
 
             return _jsonUtil.Deserialize<GetOtherProfileResponse>(response.ToJsonString());
         }
+    }
+
+    private static JsonObject ParseEquipment(string? equipmentJson)
+    {
+        if (!string.IsNullOrWhiteSpace(equipmentJson))
+        {
+            try
+            {
+                if (JsonNode.Parse(equipmentJson) is JsonObject equipment && equipment["Items"] is JsonArray)
+                {
+                    return (JsonObject)equipment.DeepClone();
+                }
+            }
+            catch
+            {
+                // A malformed optional encounter snapshot must not break profile viewing.
+            }
+        }
+
+        return new JsonObject
+        {
+            ["Id"] = "000000000000000000000000",
+            ["Items"] = new JsonArray(),
+        };
     }
 
     private static void AddCounter(JsonArray counters, long value, params string[] key)
