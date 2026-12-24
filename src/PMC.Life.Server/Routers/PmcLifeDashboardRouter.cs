@@ -33,6 +33,24 @@ public sealed class PmcLifeDashboardRouter : DynamicRouter
                     }
                 ),
                 new RouteAction<EmptyRequestData>(
+                    "/pmclife/squads",
+                    (url, info, sessionId, output, cancellationToken) =>
+                    {
+                        return ValueTask.FromResult(
+                            jsonUtil.Serialize(dashboardService.GetSquadRankings()) ?? "[]"
+                        );
+                    }
+                ),
+                new RouteAction<EmptyRequestData>(
+                    "/pmclife/nemesis",
+                    (url, info, sessionId, output, cancellationToken) =>
+                    {
+                        return ValueTask.FromResult(
+                            jsonUtil.Serialize(dashboardService.GetNemesis(sessionId.ToString())) ?? "{}"
+                        );
+                    }
+                ),
+                new RouteAction<EmptyRequestData>(
                     "/pmclife/career",
                     (url, info, sessionId, output, cancellationToken) =>
                     {

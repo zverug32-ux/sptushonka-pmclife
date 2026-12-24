@@ -35,6 +35,7 @@ internal static class RaidActivity
         public string RaidId { get; set; } = string.Empty;
         public string Map { get; set; } = string.Empty;
         public bool RaidEnded { get; set; }
+        public int PlayerLevel { get; set; } = 1;
         public List<BotActivityReport> Bots { get; set; } = [];
     }
 
@@ -64,6 +65,7 @@ internal static class RaidActivity
     private static readonly HashSet<string> Deaths = new(StringComparer.Ordinal);
     private static string _raidId = string.Empty;
     private static string _map = string.Empty;
+    private static int _playerLevel = 1;
     private static bool _observing;
     private static float _nextUpload;
     private static GameWorld? _world;
@@ -76,6 +78,7 @@ internal static class RaidActivity
         Deaths.Clear();
         _raidId = raidId;
         _map = world.LocationId ?? string.Empty;
+        _playerLevel = ReadPlayerLevel(world.MainPlayer);
         _world = world;
         _observing = true;
         _nextUpload = Time.realtimeSinceStartup + 45;
@@ -187,6 +190,7 @@ internal static class RaidActivity
 
     internal static void Tick()
     {
+        if (_world is not null) _playerLevel = ReadPlayerLevel(_world.MainPlayer);
         if (!_observing || Time.realtimeSinceStartup < _nextUpload || !_pending.IsCompleted) return;
         _nextUpload = Time.realtimeSinceStartup + 45;
         if (_world is not null)
@@ -199,6 +203,7 @@ internal static class RaidActivity
     internal static void End()
     {
         if (!_observing) return;
+        if (_world is not null) _playerLevel = ReadPlayerLevel(_world.MainPlayer);
         _observing = false;
         _world = null;
         foreach (Observation bot in Bots.Values)
@@ -220,6 +225,7 @@ internal static class RaidActivity
             RaidId = _raidId,
             Map = _map,
             RaidEnded = raidEnded,
+            PlayerLevel = _playerLevel,
             Bots = Bots.Values.Select(bot =>
             {
                 CheckDead(bot);
@@ -277,6 +283,21 @@ internal static class RaidActivity
         catch (Exception ex)
         {
             Plugin.Report("PMC Life activity upload failed; a later cumulative report will retry: " + ex.Message);
+        }
+    }
+
+    private static int ReadPlayerLevel(Player? player)
+    {
+        try
+        {
+            object? info = player?.Profile?.Info;
+            PropertyInfo? property = info?.GetType().GetProperty("Level");
+            object? value = property?.GetValue(info);
+            return value is null ? _playerLevel : Math.Clamp(Convert.ToInt32(value), 1, 79);
+        }
+        catch
+        {
+            return _playerLevel;
         }
     }
 

@@ -68,6 +68,85 @@ public sealed class PmcLifeDashboardService
         }
     }
 
+    public List<PmcLifeSquadRanking> GetSquadRankings()
+    {
+        lock (_repository.SyncRoot)
+        {
+            var state = _repository.State;
+            var ranked = state.Squads.Values
+                .Where(squad => !squad.Disbanded && squad.MemberCareerIds.Count > 0)
+                .Select(squad =>
+                {
+                    var members = squad.MemberCareerIds
+                        .Where(state.Careers.ContainsKey)
+                        .Select(id => state.Careers[id])
+                        .ToList();
+                    var metrics = SquadRankingEngine.Calculate(squad, members);
+                    return new { Squad = squad, Metrics = metrics };
+                })
+                .OrderByDescending(item => item.Metrics.Score)
+                .ThenByDescending(item => item.Metrics.Popularity)
+                .ThenBy(item => item.Squad.Name, StringComparer.OrdinalIgnoreCase)
+                .Take(100)
+                .ToList();
+
+            return ranked.Select((item, index) => new PmcLifeSquadRanking
+            {
+                Rank = index + 1,
+                Score = item.Metrics.Score,
+                Popularity = item.Metrics.Popularity,
+                SurvivalRate = item.Metrics.SurvivalRate,
+                ObservedOperations = item.Squad.ObservedOperations,
+                SimulatedOperations = item.Squad.SimulatedOperations,
+                ObservedKills = item.Squad.ObservedKills,
+                SimulatedKills = item.Squad.SimulatedKills,
+                Squad = ToSquadSummary(item.Squad, state.Careers),
+            }).ToList();
+        }
+    }
+
+    public PmcLifeNemesisSummary GetNemesis(string playerProfileId)
+    {
+        lock (_repository.SyncRoot)
+        {
+            var state = _repository.State;
+            if (!state.PlayerWorlds.TryGetValue(playerProfileId, out var world))
+                return new PmcLifeNemesisSummary { Status = "Awaiting player activity" };
+
+            state.Careers.TryGetValue(world.NemesisCareerId, out var current);
+            DateTimeOffset eligible = world.NextSpawnCheckUtc > world.NemesisCooldownUntilUtc
+                ? world.NextSpawnCheckUtc
+                : world.NemesisCooldownUntilUtc;
+
+            return new PmcLifeNemesisSummary
+            {
+                Status = current is not null
+                    ? "Active"
+                    : world.NemesisDefeatedByPlayer
+                        ? "Defeated — replacement pending"
+                        : !string.IsNullOrWhiteSpace(world.LastNemesisOutcome)
+                            ? "Rival lost — replacement pending"
+                            : world.PlayerLevel < 10
+                                ? "Locked until level 10"
+                                : "Not yet identified",
+                PlayerLevel = world.PlayerLevel,
+                PlayerHeat = Math.Round(world.PlayerHeat, 1),
+                CurrentNemesisCareerId = current?.Id ?? string.Empty,
+                CurrentNemesisNickname = current?.Nickname ?? string.Empty,
+                CurrentNemesisSide = current?.Side ?? string.Empty,
+                CurrentNemesisLevel = current?.Level ?? 0,
+                LastNemesisNickname = world.LastNemesisNickname,
+                LastNemesisOutcome = world.LastNemesisOutcome,
+                NemesisDefeatedByPlayer = world.NemesisDefeatedByPlayer,
+                Encounters = world.NemesisEncounters,
+                NemesisKillsOfPlayer = world.NemesisKillsOfPlayer,
+                NemesisDeathsByPlayer = world.NemesisDeathsByPlayer,
+                NextSpawnEligibleUtc = eligible > DateTimeOffset.UnixEpoch ? eligible : null,
+                History = world.History.OrderByDescending(item => item.OccurredUtc).Take(20).ToList(),
+            };
+        }
+    }
+
     public PmcLifeCareerDetail? GetCareer(string careerId)
     {
         if (string.IsNullOrWhiteSpace(careerId))
@@ -187,6 +266,13 @@ public sealed class PmcLifeDashboardService
                 .ToList(),
             Cohesion = squad.Cohesion,
             Reputation = squad.Reputation,
+            ObservedOperations = squad.ObservedOperations,
+            SimulatedOperations = squad.SimulatedOperations,
+            ObservedKills = squad.ObservedKills,
+            SimulatedKills = squad.SimulatedKills,
+            Popularity = SquadRankingEngine.Calculate(squad, squad.MemberCareerIds.Where(careers.ContainsKey).Select(id => careers[id]).ToList()).Popularity,
+            RankingScore = SquadRankingEngine.Calculate(squad, squad.MemberCareerIds.Where(careers.ContainsKey).Select(id => careers[id]).ToList()).Score,
+            SurvivalRate = SquadRankingEngine.Calculate(squad, squad.MemberCareerIds.Where(careers.ContainsKey).Select(id => careers[id]).ToList()).SurvivalRate,
         };
     }
 }

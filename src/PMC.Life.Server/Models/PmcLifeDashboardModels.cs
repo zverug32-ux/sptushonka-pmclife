@@ -58,6 +58,45 @@ public sealed class PmcLifeSquadSummary
     public List<PmcLifeSquadMemberSummary> Members { get; set; } = [];
     public double Cohesion { get; set; }
     public double Reputation { get; set; }
+    public double Popularity { get; set; }
+    public double RankingScore { get; set; }
+    public double SurvivalRate { get; set; }
+    public long ObservedOperations { get; set; }
+    public long SimulatedOperations { get; set; }
+    public long ObservedKills { get; set; }
+    public long SimulatedKills { get; set; }
+}
+
+public sealed class PmcLifeSquadRanking
+{
+    public int Rank { get; set; }
+    public double Score { get; set; }
+    public double Popularity { get; set; }
+    public double SurvivalRate { get; set; }
+    public long ObservedOperations { get; set; }
+    public long SimulatedOperations { get; set; }
+    public long ObservedKills { get; set; }
+    public long SimulatedKills { get; set; }
+    public PmcLifeSquadSummary Squad { get; set; } = new();
+}
+
+public sealed class PmcLifeNemesisSummary
+{
+    public string Status { get; set; } = string.Empty;
+    public int PlayerLevel { get; set; }
+    public double PlayerHeat { get; set; }
+    public string CurrentNemesisCareerId { get; set; } = string.Empty;
+    public string CurrentNemesisNickname { get; set; } = string.Empty;
+    public string CurrentNemesisSide { get; set; } = string.Empty;
+    public int CurrentNemesisLevel { get; set; }
+    public string LastNemesisNickname { get; set; } = string.Empty;
+    public string LastNemesisOutcome { get; set; } = string.Empty;
+    public bool NemesisDefeatedByPlayer { get; set; }
+    public long Encounters { get; set; }
+    public long NemesisKillsOfPlayer { get; set; }
+    public long NemesisDeathsByPlayer { get; set; }
+    public DateTimeOffset? NextSpawnEligibleUtc { get; set; }
+    public List<PmcNemesisHistoryEntry> History { get; set; } = [];
 }
 
 public sealed class PmcLifeSquadMemberSummary
