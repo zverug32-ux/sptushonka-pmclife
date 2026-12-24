@@ -26,7 +26,7 @@ Artifacts are temporary CI outputs and expire after 7 days. They are CI packages
 
 ## Data upgrade
 
-Version 0.8.0 uses population schema v6. Existing schema v1/v2/v3/v4/v5 data is migrated automatically. Before writing the new schema, PMC Life preserves a backup named `population.json.schema-v1.bak`, `.schema-v2.bak`, `.schema-v3.bak` or `.schema-v4.bak`.
+Version 0.8.0 uses population schema v6. Existing schema v1/v2/v3/v4/v5 data is migrated automatically. Before writing the new schema, PMC Life preserves a backup named `population.json.schema-v1.bak`, `.schema-v2.bak`, `.schema-v3.bak`, `.schema-v4.bak` or `.schema-v5.bak`.
 
 Do not delete the `Data` folder when upgrading. Per-spawn encounter aliases are stored under `Data/encounters/`.
 
@@ -34,4 +34,4 @@ Do not delete the `Data` folder when upgrading. Per-spawn encounter aliases are 
 
 A successful CI build proves compilation against the SPT 5.0.0 package set, not in-game correctness.
 
-The current prototype includes stable career/profile identities, per-spawn encounter AIDs, saved encounter equipment snapshots, native profile search/view, deterministic off-screen simulation, squad metadata, relationship processing, career skills/milestones/history and a session-bound raid activity endpoint. CI runs seven domain tests before packaging. Raid outcome processing is not yet connected to a trusted telemetry source. Persistent hideout data and actual group-spawn integration are not implemented. The optional client observer is in `src/PMC.Life.Client`; build and install it using [the client instructions](../src/PMC.Life.Client/README.md) and `scripts/build-client.ps1`. It must be compiled against the local SPT 5.0 game assemblies and is not included in the server ZIP. Live raid verification remains a separate milestone.
+The current prototype includes stable career/profile identities, per-spawn encounter AIDs, saved encounter equipment snapshots, native profile search/view, deterministic off-screen simulation, squad metadata, relationship processing, career skills/milestones/history and a session-bound raid activity endpoint. CI runs seven domain tests before packaging. The optional client observer submits session-bound cumulative reports; reports are validated against the server-issued encounter AID and runtime profile ID, but are not cryptographically signed. Persistent hideout data and actual group-spawn integration are not implemented. The optional client observer is in `src/PMC.Life.Client`; build and install it using [the client instructions](../src/PMC.Life.Client/README.md) and `scripts/build-client.ps1`. It must be compiled against the local SPT 5.0 game assemblies and is not included in the server ZIP. Live raid verification remains a separate milestone.
