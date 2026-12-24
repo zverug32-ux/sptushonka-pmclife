@@ -30,8 +30,16 @@ public sealed class PmcNetworkOverlay : MonoBehaviour
         public string Name { get; set; } = string.Empty;
         public string Side { get; set; } = string.Empty;
         public int MemberCount { get; set; }
+        public string LeaderCareerId { get; set; } = string.Empty;
         public double Cohesion { get; set; }
         public double Reputation { get; set; }
+        public double Popularity { get; set; }
+        public double RankingScore { get; set; }
+        public double SurvivalRate { get; set; }
+        public long ObservedOperations { get; set; }
+        public long SimulatedOperations { get; set; }
+        public long ObservedKills { get; set; }
+        public long SimulatedKills { get; set; }
         public SquadMemberDto[] Members { get; set; } = [];
     }
 
@@ -53,12 +61,16 @@ public sealed class PmcNetworkOverlay : MonoBehaviour
         public string Nickname { get; set; } = string.Empty;
         public string Event { get; set; } = string.Empty;
         public string Outcome { get; set; } = string.Empty;
+        public string RaidId { get; set; } = string.Empty;
         public string OccurredUtc { get; set; } = string.Empty;
     }
 
     private sealed class NemesisDto
     {
         public string Status { get; set; } = string.Empty;
+        public bool HasEncounteredNemesis { get; set; }
+        public bool CurrentNemesisRevealed { get; set; }
+        public string FirstContactUtc { get; set; } = string.Empty;
         public int PlayerLevel { get; set; }
         public double PlayerHeat { get; set; }
         public string CurrentNemesisNickname { get; set; } = string.Empty;
@@ -132,7 +144,7 @@ public sealed class PmcNetworkOverlay : MonoBehaviour
         public CareerSummaryDto[] Careers { get; set; } = [];
     }
 
-    private enum NetworkTab { Overview, Squads, Nemesis, Population }
+    private enum NetworkTab { Overview, Squads, Population, Nemesis }
 
     private static readonly Color Backdrop = new(0.012f, 0.018f, 0.021f, 0.86f);
     private static readonly Color Panel = new(0.045f, 0.057f, 0.060f, 1f);
@@ -154,6 +166,7 @@ public sealed class PmcNetworkOverlay : MonoBehaviour
     private readonly List<Button> _navButtons = [];
     private readonly List<Image> _navIndicators = [];
     private readonly List<TextMeshProUGUI> _navLabels = [];
+    private readonly List<NetworkTab> _navTabs = [];
 
     private GameObject? _canvasObject;
     private GameObject? _windowObject;
@@ -165,6 +178,7 @@ public sealed class PmcNetworkOverlay : MonoBehaviour
     private NemesisDto _nemesis = new();
     private CareerDetailDto? _selectedCareer;
     private string _selectedCareerId = string.Empty;
+    private string _selectedSquadId = string.Empty;
     private string _error = string.Empty;
     private NetworkTab _tab;
     private bool _open;
@@ -267,7 +281,7 @@ public sealed class PmcNetworkOverlay : MonoBehaviour
         CreateImage(header, "Brand Mark", 24, 18, 46, 46, AccentDim);
         CreateText(header, "Brand Initials", "PMC", 15, TextMain, 24, 18, 46, 46, true, TextAlignmentOptions.Center);
         CreateText(header, "Header Title", "PMC NETWORK", 21, TextMain, 86, 15, 320, 28, true);
-        CreateText(header, "Header Subtitle", "PERSISTENT CONTRACTOR INTELLIGENCE", 9, TextMuted, 88, 46, 420, 16, false);
+        CreateText(header, "Header Subtitle", "CONTRACTOR INTELLIGENCE  /  PERSISTENT WORLD DATABASE", 9, TextMuted, 88, 46, 560, 16, false);
 
         _headerStatus = CreateText(header, "Header Status", "LOCAL NODE  /  CONNECTING", 10, TextMuted, 1010, 30, 250, 22, false, TextAlignmentOptions.MidlineRight);
 
@@ -281,18 +295,18 @@ public sealed class PmcNetworkOverlay : MonoBehaviour
         var sidebar = CreateRect(window, "Navigation", 0, 82, 220, 818);
         var image = sidebar.gameObject.AddComponent<Image>();
         image.sprite = WhiteSprite;
-        image.color = new Color(0.035f, 0.045f, 0.047f, 1f);
+        image.color = new Color(0.032f, 0.041f, 0.043f, 1f);
         image.raycastTarget = false;
 
-        CreateText(sidebar, "Nav Caption", "COMMAND", 9, TextMuted, 22, 28, 170, 18, true);
+        CreateText(sidebar, "Nav Caption", "INTELLIGENCE", 9, TextMuted, 22, 28, 170, 18, true);
         CreateImage(sidebar, "Nav Rule", 22, 56, 176, 1, Border);
 
         var tabs = new[]
         {
             ("OVERVIEW", "01", NetworkTab.Overview),
             ("SQUADS", "02", NetworkTab.Squads),
-            ("NEMESIS", "03", NetworkTab.Nemesis),
-            ("POPULATION", "04", NetworkTab.Population)
+            ("OPERATIVES", "03", NetworkTab.Population),
+            ("NEMESIS", "04", NetworkTab.Nemesis)
         };
 
         for (int i = 0; i < tabs.Length; i++)
@@ -306,20 +320,26 @@ public sealed class PmcNetworkOverlay : MonoBehaviour
                 82 + i * 58,
                 196,
                 48,
-                () => SelectTab((NetworkTab)index),
+                () => SelectTab(tabs[index].Item3),
                 false
             );
             _navButtons.Add(button);
+            _navTabs.Add(tabs[i].Item3);
             _navIndicators.Add(button.GetComponent<Image>());
             _navLabels.Add(button.GetComponentInChildren<TextMeshProUGUI>());
+
+            if (tabs[i].Item3 == NetworkTab.Nemesis)
+                button.gameObject.SetActive(_nemesis.HasEncounteredNemesis);
         }
 
         CreateImage(sidebar, "Sidebar Footer Rule", 22, 714, 176, 1, Border);
         CreateText(sidebar, "Node Label", "DATABASE NODE", 9, TextMuted, 22, 735, 170, 16, true);
         CreateText(sidebar, "Node Value", "LOCAL  /  SPT 5.0", 11, Accent, 22, 755, 176, 18, true);
-        CreateText(sidebar, "Client Version", "PMC LIFE CLIENT  0.1.5", 8, TextMuted, 22, 785, 176, 16, false);
+        CreateText(sidebar, "Client Version", "PMC LIFE CLIENT  0.2.0", 8, TextMuted, 22, 785, 176, 16, false);
         CreateImage(window, "Sidebar Divider", 219, 82, 1, 818, Border);
     }
+
+
 
     private void EnsureEventSystem()
     {
@@ -367,6 +387,9 @@ public sealed class PmcNetworkOverlay : MonoBehaviour
 
     private void SelectTab(NetworkTab tab)
     {
+        if (tab == NetworkTab.Nemesis && !_nemesis.HasEncounteredNemesis)
+            tab = NetworkTab.Overview;
+
         _tab = tab;
         if (tab != NetworkTab.Population)
         {
@@ -382,7 +405,10 @@ public sealed class PmcNetworkOverlay : MonoBehaviour
     {
         for (int i = 0; i < _navButtons.Count; i++)
         {
-            bool selected = i == (int)_tab;
+            bool visible = _navTabs[i] != NetworkTab.Nemesis || _nemesis.HasEncounteredNemesis;
+            _navButtons[i].gameObject.SetActive(visible);
+
+            bool selected = _navTabs[i] == _tab;
             var colors = _navButtons[i].colors;
             colors.normalColor = selected ? new Color(0.12f, 0.16f, 0.13f, 1f) : new Color(0.055f, 0.068f, 0.068f, 1f);
             colors.highlightedColor = selected ? new Color(0.15f, 0.19f, 0.15f, 1f) : new Color(0.10f, 0.12f, 0.11f, 1f);
@@ -392,6 +418,8 @@ public sealed class PmcNetworkOverlay : MonoBehaviour
             _navLabels[i].color = selected ? TextMain : TextMuted;
         }
     }
+
+
 
     private void Refresh()
     {
@@ -407,6 +435,9 @@ public sealed class PmcNetworkOverlay : MonoBehaviour
             _overview = JsonSerializer.Deserialize<OverviewDto>(overviewJson, _jsonOptions) ?? new OverviewDto();
             _squads = JsonSerializer.Deserialize<SquadRankingDto[]>(squadJson, _jsonOptions) ?? [];
             _nemesis = JsonSerializer.Deserialize<NemesisDto>(nemesisJson, _jsonOptions) ?? new NemesisDto();
+            if (_tab == NetworkTab.Nemesis && !_nemesis.HasEncounteredNemesis)
+                _tab = NetworkTab.Overview;
+            RefreshNavigation();
             _error = string.Empty;
 
             if (_headerStatus != null)
@@ -465,7 +496,7 @@ public sealed class PmcNetworkOverlay : MonoBehaviour
 
     private void BuildOverviewPage()
     {
-        BuildPageHeading("NETWORK OVERVIEW", "GLOBAL POPULATION STATUS  /  OBSERVED AND SIMULATED RECORDS REMAIN SEPARATE");
+        BuildPageHeading("NETWORK OVERVIEW", "LIVE CONTRACTOR INTELLIGENCE  /  OBSERVED AND SIMULATED RECORDS REMAIN SEPARATE");
 
         float cardWidth = 316;
         float[] xs = [0, 338, 676, 1014];
@@ -474,65 +505,128 @@ public sealed class PmcNetworkOverlay : MonoBehaviour
         MetricCard("SQUADS", Number(_overview.SquadCount), "PERSISTENT GROUPS", xs[2], 76, cardWidth, Amber);
         MetricCard("OBSERVED RAIDS", Number(_overview.ObservedRaids), "PLAYER-WORLD TELEMETRY", xs[3], 76, cardWidth, Bear);
 
-        var ranking = CreatePanel(_pageRoot!, "Squad Leaderboard Panel", 0, 204, 790, 528, PanelRaised);
+        var ranking = CreatePanel(_pageRoot!, "Squad Leaderboard Panel", 0, 204, 790, 330, PanelRaised);
         PanelHeading(ranking, "SQUAD LEADERBOARD", "TOP PERFORMING PERSISTENT GROUPS", 18);
         if (_squads.Length == 0)
         {
-            EmptyState(ranking, "NO SQUAD DATA", "Squads will appear as persistent PMC groups are generated and observed.", 56, 100, 670, 280);
+            EmptyState(ranking, "NO SQUAD DATA", "Persistent groups will appear as PMC careers enter the world.", 42, 88, 700, 190);
         }
         else
         {
-            foreach (var item in _squads.Take(6))
+            foreach (var item in _squads.Take(3))
             {
                 int row = Array.IndexOf(_squads, item);
-                float y = 62 + row * 73;
-                var itemPanel = CreatePanel(ranking, "Squad Row " + item.Rank, 16, y, 758, 64, PanelSoft, false);
+                float y = 66 + row * 78;
+                var itemPanel = CreatePanel(ranking, "Squad Row " + item.Rank, 16, y, 758, 66, PanelSoft, false);
                 CreateText(itemPanel, "Rank", item.Rank.ToString("00"), 17, Accent, 14, 14, 44, 32, true, TextAlignmentOptions.MidlineLeft);
                 CreateText(itemPanel, "Squad Name", item.Squad?.Name ?? "UNKNOWN SQUAD", 14, TextMain, 64, 8, 390, 23, true);
                 string side = item.Squad?.Side?.ToUpperInvariant() ?? "UNKNOWN";
-                CreateText(itemPanel, "Squad Meta", $"{side}   /   {item.Squad?.MemberCount ?? 0} MEMBERS   /   SURVIVAL {item.SurvivalRate:0}%", 9, TextMuted, 65, 34, 420, 17, false);
+                CreateText(itemPanel, "Squad Meta", $"{side}   /   {item.Squad?.MemberCount ?? 0} MEMBERS   /   SURVIVAL {item.SurvivalRate:0}%", 9, TextMuted, 65, 36, 420, 17, false);
                 CreateText(itemPanel, "Squad Score", item.Score.ToString("0.0"), 19, Amber, 650, 11, 88, 28, true, TextAlignmentOptions.MidlineRight);
                 CreateText(itemPanel, "Score Label", "NETWORK SCORE", 8, TextMuted, 630, 39, 108, 13, false, TextAlignmentOptions.MidlineRight);
             }
         }
 
-        var nemesisPanel = CreatePanel(_pageRoot!, "Nemesis Summary Panel", 810, 204, 524, 528, PanelRaised);
-        PanelHeading(nemesisPanel, "PERSONAL NEMESIS", "PLAYER-SPECIFIC RIVAL STATUS", 18);
-        BuildNemesisSummary(nemesisPanel, 16, 70, 492, 440);
+        var intelligence = CreatePanel(_pageRoot!, "Network Intelligence Panel", 810, 204, 524, 330, PanelRaised);
+        if (_nemesis.HasEncounteredNemesis)
+        {
+            PanelHeading(intelligence, "PERSONAL RIVAL", "A CONTACT RECORDED IN YOUR RAID HISTORY", 17);
+            BuildNemesisSummary(intelligence, 16, 70, 492, 330);
+        }
+        else
+        {
+            PanelHeading(intelligence, "WORLD ACTIVITY", "THE POPULATION CONTINUES BETWEEN YOUR RAIDS", 17);
+            BuildWorldStatusSummary(intelligence);
+        }
+
+        BuildRecentContactsPanel();
     }
+
+    private void BuildWorldStatusSummary(RectTransform parent)
+    {
+        MiniMetric(parent, "SIMULATED PMC", Number(_overview.SimulatedCareers), 18, 82, 220);
+        MiniMetric(parent, "RELATIONSHIPS", Number(_overview.RelationshipCount), 254, 82, 220);
+        MiniMetric(parent, "OBSERVED PMC KILLS", Number(_overview.ObservedPmcKills), 18, 166, 220);
+        MiniMetric(parent, "OBSERVED LOSSES", Number(_overview.ObservedDeaths), 254, 166, 220);
+        CreateText(parent, "World Activity Note",
+            "Off-screen operations advance independently. Real raid outcomes remain separate from simulated activity.",
+            10, TextMuted, 20, 254, 480, 48, false);
+    }
+
+    private void BuildRecentContactsPanel()
+    {
+        var panel = CreatePanel(_pageRoot!, "Recent Contacts Panel", 0, 552, 1334, 180, PanelRaised);
+        PanelHeading(panel, "RECENT OPERATIVES", "IDENTITIES MOST RECENTLY OBSERVED IN YOUR RAIDS  /  SELECT TO OPEN DOSSIER", 15);
+
+        var contacts = _overview.Careers.Where(career => career.HasSpawned).Take(4).ToArray();
+        if (contacts.Length == 0)
+        {
+            EmptyState(panel, "NO OPERATIVES OBSERVED YET", "PMC dossiers populate as persistent identities are encountered in raids.", 70, 72, 1190, 88);
+            return;
+        }
+
+        for (int i = 0; i < contacts.Length; i++)
+        {
+            var career = contacts[i];
+            float x = 18 + i * 326;
+            string buttonName = "Recent Contact " + career.Id;
+            CreateButton(panel, buttonName, string.Empty, x, 72, 315, 92, () => OpenCareer(career.Id), false);
+            var card = panel.Find(buttonName) as RectTransform;
+            if (card == null) continue;
+            card.GetComponent<Image>().color = PanelSoft;
+            CreateImage(card, "Faction Stripe", 0, 0, 3, 92, FactionColor(career.Side));
+            CreateText(card, "Contact Name", career.Nickname, 12, TextMain, 16, 10, 270, 22, true);
+            CreateText(card, "Contact Meta", $"{career.Side.ToUpperInvariant()}  /  LEVEL {career.Level}  /  {career.Archetype.ToUpperInvariant()}",
+                8, TextMuted, 16, 36, 280, 16, false);
+            CreateText(card, "Contact Last Seen", FormatLastSeen(career.LastSeenUtc), 8, Accent, 16, 62, 280, 16, true);
+        }
+    }
+
+    private static string FormatLastSeen(string value) =>
+        DateTimeOffset.TryParse(value, out var parsed)
+            ? parsed.ToLocalTime().ToString("dd MMM yyyy  HH:mm")
+            : "LAST SEEN RECENTLY";
+
+
 
     private void BuildNemesisSummary(RectTransform parent, float x, float y, float width, float height)
     {
-        string status = string.IsNullOrWhiteSpace(_nemesis.Status) ? "AWAITING PLAYER ACTIVITY" : _nemesis.Status.ToUpperInvariant();
-        CreateText(parent, "Nemesis Status", status, 9, _nemesis.CurrentNemesisNickname.Length > 0 ? Accent : Amber, x + 2, y, width - 4, 18, true);
-
-        string name = !string.IsNullOrWhiteSpace(_nemesis.CurrentNemesisNickname)
+        bool currentRevealed = _nemesis.CurrentNemesisRevealed
+            && !string.IsNullOrWhiteSpace(_nemesis.CurrentNemesisNickname);
+        string status = currentRevealed
+            ? "IDENTITY CONFIRMED  /  ACTIVE RIVAL"
+            : "RIVAL ARCHIVE  /  REPLACEMENT NOT YET IDENTIFIED";
+        string name = currentRevealed
             ? _nemesis.CurrentNemesisNickname
             : !string.IsNullOrWhiteSpace(_nemesis.LastNemesisNickname)
-                ? _nemesis.LastNemesisNickname
-                : "NO RIVAL IDENTIFIED";
-        CreateText(parent, "Nemesis Name", name, 25, TextMain, x + 2, y + 34, width - 4, 42, true);
-        string identity = !string.IsNullOrWhiteSpace(_nemesis.CurrentNemesisNickname)
+                ? "LAST RIVAL  /  " + _nemesis.LastNemesisNickname
+                : "PERSONAL RIVAL";
+
+        CreateText(parent, "Nemesis Status", status, 9, currentRevealed ? Accent : Amber, x + 2, y, width - 4, 18, true);
+        CreateText(parent, "Nemesis Name", name, 21, TextMain, x + 2, y + 28, width - 4, 36, true);
+        string identity = currentRevealed
             ? $"{_nemesis.CurrentNemesisSide.ToUpperInvariant()}   /   LEVEL {_nemesis.CurrentNemesisLevel}"
-            : "RIVAL SELECTION BEGINS AT PLAYER LEVEL 10";
-        CreateText(parent, "Nemesis Identity", identity, 10, TextMuted, x + 3, y + 78, width - 6, 20, false);
+            : "A new identity remains undisclosed until its first in-raid contact.";
+        CreateText(parent, "Nemesis Identity", identity, 9, TextMuted, x + 3, y + 66, width - 6, 20, false);
 
-        CreateImage(parent, "Nemesis Divider", x + 2, y + 114, width - 4, 1, Border);
-        CreateText(parent, "Heat Label", "PLAYER HEAT", 9, TextMuted, x + 2, y + 132, 150, 18, true);
-        CreateText(parent, "Heat Value", $"{_nemesis.PlayerHeat:0.0} / 100", 13, Amber, width - 120, y + 128, 112, 24, true, TextAlignmentOptions.MidlineRight);
-        ProgressBar(parent, "Heat", x + 2, y + 158, width - 4, 8, _nemesis.PlayerHeat / 100.0, Amber);
+        CreateImage(parent, "Nemesis Divider", x + 2, y + 94, width - 4, 1, Border);
+        CreateText(parent, "Heat Label", "PLAYER HEAT", 9, TextMuted, x + 2, y + 106, 150, 18, true);
+        CreateText(parent, "Heat Value", $"{_nemesis.PlayerHeat:0.0} / 100", 12, Amber, width - 120, y + 102, 112, 24, true, TextAlignmentOptions.MidlineRight);
+        ProgressBar(parent, "Heat", x + 2, y + 132, width - 4, 8, _nemesis.PlayerHeat / 100.0, Amber);
 
-        float metricY = y + 194;
+        float metricY = y + 148;
         float metricW = (width - 16) / 3;
         MiniMetric(parent, "ENCOUNTERS", Number(_nemesis.Encounters), x, metricY, metricW);
         MiniMetric(parent, "RIVAL KILLS", Number(_nemesis.NemesisKillsOfPlayer), x + metricW + 8, metricY, metricW);
         MiniMetric(parent, "DEFEATS", Number(_nemesis.NemesisDeathsByPlayer), x + (metricW + 8) * 2, metricY, metricW);
 
-        CreateText(parent, "Nemesis Note", _nemesis.NemesisDefeatedByPlayer
-            ? "The rival career has been retired. A replacement becomes eligible after the cooldown."
-            : "The rival retains a persistent career identity. Its history follows it between raids.", 10, TextMuted, x + 2, metricY + 92, width - 4, 58, false);
-        CreateButton(parent, "Open Nemesis", "OPEN NEMESIS DOSSIER  →", x + 2, height - 50, width - 4, 38, () => SelectTab(NetworkTab.Nemesis), false);
+        string firstContact = string.IsNullOrWhiteSpace(_nemesis.FirstContactUtc)
+            ? "FIRST CONTACT RECORDED"
+            : "FIRST CONTACT  /  " + FormatLastSeen(_nemesis.FirstContactUtc);
+        CreateText(parent, "Nemesis First Contact", firstContact, 8, TextMuted, x + 2, height - 27, width - 4, 18, false);
     }
+
+
 
     private void BuildSquadsPage()
     {
@@ -542,66 +636,138 @@ public sealed class PmcNetworkOverlay : MonoBehaviour
         MetricCard("SIMULATED OPERATIONS", Number(_squads.Sum(x => x.SimulatedOperations)), "OFF-SCREEN WORLD ACTIVITY", 676, 76, 316, Amber);
         MetricCard("OBSERVED PMC KILLS", Number(_squads.Sum(x => x.ObservedKills)), "GROUP COMBAT RECORDS", 1014, 76, 316, Bear);
 
-        var panel = CreatePanel(_pageRoot!, "Squad Directory", 0, 204, 1334, 528, PanelRaised);
-        PanelHeading(panel, "NETWORK RANKING", $"{_squads.Length:N0} GROUPS  /  RANKED BY COMPOSITE PERFORMANCE", 16);
-
-        CreateText(panel, "Column Rank", "RANK", 8, TextMuted, 20, 54, 60, 18, true);
-        CreateText(panel, "Column Squad", "SQUAD / MEMBERS", 8, TextMuted, 92, 54, 430, 18, true);
-        CreateText(panel, "Column Side", "FACTION", 8, TextMuted, 620, 54, 110, 18, true);
-        CreateText(panel, "Column Score", "SCORE", 8, TextMuted, 780, 54, 90, 18, true);
-        CreateText(panel, "Column Survival", "SURVIVAL", 8, TextMuted, 900, 54, 100, 18, true);
-        CreateText(panel, "Column Ops", "OPERATIONS", 8, TextMuted, 1040, 54, 120, 18, true);
-        CreateText(panel, "Column Popularity", "POPULARITY", 8, TextMuted, 1190, 54, 110, 18, true);
+        var directory = CreatePanel(_pageRoot!, "Squad Directory", 0, 204, 850, 528, PanelRaised);
+        PanelHeading(directory, "NETWORK RANKING", $"{_squads.Length:N0} GROUPS  /  SELECT A SQUAD TO INSPECT", 15);
+        CreateText(directory, "Column Rank", "RANK", 8, TextMuted, 20, 54, 48, 18, true);
+        CreateText(directory, "Column Squad", "SQUAD / MEMBERS", 8, TextMuted, 78, 54, 340, 18, true);
+        CreateText(directory, "Column Faction", "FACTION", 8, TextMuted, 430, 54, 80, 18, true);
+        CreateText(directory, "Column Score", "SCORE", 8, TextMuted, 530, 54, 70, 18, true);
+        CreateText(directory, "Column Survival", "SURVIVAL", 8, TextMuted, 620, 54, 80, 18, true);
+        CreateText(directory, "Column Ops", "OPS", 8, TextMuted, 735, 54, 70, 18, true);
 
         if (_squads.Length == 0)
         {
-            EmptyState(panel, "NO SQUADS REGISTERED", "Persistent groups are created as PMC identities enter the world.", 80, 110, 1160, 280);
+            EmptyState(directory, "NO SQUADS REGISTERED", "Persistent groups are created as PMC identities enter the world.", 50, 110, 750, 280);
+        }
+        else
+        {
+            var selected = _squads.FirstOrDefault(item =>
+                string.Equals(item.Squad?.Id, _selectedSquadId, StringComparison.Ordinal))
+                ?? _squads.FirstOrDefault();
+            _selectedSquadId = selected?.Squad?.Id ?? string.Empty;
+
+            foreach (var item in _squads.Take(8))
+            {
+                string squadId = item.Squad?.Id ?? string.Empty;
+                int index = Array.IndexOf(_squads, item);
+                float y = 82 + index * 54;
+                string rowName = "Squad Select " + squadId;
+                CreateButton(directory, rowName, string.Empty, 14, y, 822, 48,
+                    () =>
+                    {
+                        _selectedSquadId = squadId;
+                        RenderPage();
+                    }, false);
+                var row = directory.Find(rowName) as RectTransform;
+                if (row == null) continue;
+                row.GetComponent<Image>().color = squadId == _selectedSquadId
+                    ? new Color(0.11f, 0.15f, 0.13f, 1f)
+                    : PanelSoft;
+
+                CreateText(row, "Rank", item.Rank.ToString("00"), 13, Accent, 12, 9, 42, 28, true);
+                string members = item.Squad?.Members is { Length: > 0 }
+                    ? string.Join("  /  ", item.Squad.Members.Take(3).Select(member => member.Nickname))
+                    : $"{item.Squad?.MemberCount ?? 0} members";
+                CreateText(row, "Squad Name", item.Squad?.Name ?? "UNKNOWN", 10, TextMain, 64, 4, 345, 18, true);
+                CreateText(row, "Squad Members", members, 8, TextMuted, 64, 24, 350, 15, false);
+                string side = item.Squad?.Side?.ToUpperInvariant() ?? "—";
+                CreateText(row, "Faction", side, 8, FactionColor(side), 420, 12, 84, 20, true);
+                CreateText(row, "Score", item.Score.ToString("0.0"), 11, Amber, 520, 11, 72, 22, true);
+                CreateText(row, "Survival", $"{item.SurvivalRate:0}%", 9, TextMain, 616, 12, 76, 20, true);
+                CreateText(row, "Operations", $"{item.ObservedOperations + item.SimulatedOperations:N0}", 9, TextMain, 735, 12, 68, 20, false);
+            }
+        }
+
+        var dossier = CreatePanel(_pageRoot!, "Selected Squad Dossier", 870, 204, 464, 528, PanelRaised);
+        PanelHeading(dossier, "SQUAD DOSSIER", "PERSISTENT GROUP RECORD", 15);
+        var selectedItem = _squads.FirstOrDefault(item =>
+            string.Equals(item.Squad?.Id, _selectedSquadId, StringComparison.Ordinal));
+        var squad = selectedItem?.Squad;
+        if (selectedItem is null || squad is null)
+        {
+            EmptyState(dossier, "SELECT A SQUAD", "Choose a group from the network ranking to inspect its roster and record.", 24, 100, 416, 280);
             return;
         }
 
-        foreach (var item in _squads.Take(8))
+        CreateText(dossier, "Selected Squad Name", squad.Name, 18, TextMain, 20, 76, 424, 30, true);
+        CreateText(dossier, "Selected Squad Faction", $"{squad.Side.ToUpperInvariant()}  /  RANK #{selectedItem.Rank:00}",
+            9, FactionColor(squad.Side), 22, 108, 420, 18, true);
+
+        MiniMetric(dossier, "NETWORK SCORE", selectedItem.Score.ToString("0.0"), 20, 138, 196);
+        MiniMetric(dossier, "POPULARITY", selectedItem.Popularity.ToString("0"), 236, 138, 196);
+        MiniMetric(dossier, "OBSERVED OPS", Number(squad.ObservedOperations), 20, 222, 196);
+        MiniMetric(dossier, "SIMULATED OPS", Number(squad.SimulatedOperations), 236, 222, 196);
+
+        CreateText(dossier, "Cohesion Label", "COHESION", 8, TextMuted, 20, 308, 110, 16, true);
+        CreateText(dossier, "Cohesion Value", $"{squad.Cohesion:0}", 8, TextMain, 380, 308, 64, 16, true, TextAlignmentOptions.MidlineRight);
+        ProgressBar(dossier, "Cohesion", 20, 328, 424, 7, squad.Cohesion / 100.0, Accent);
+        CreateText(dossier, "Reputation Label", "REPUTATION", 8, TextMuted, 20, 346, 110, 16, true);
+        CreateText(dossier, "Reputation Value", $"{squad.Reputation:0}", 8, TextMain, 380, 346, 64, 16, true, TextAlignmentOptions.MidlineRight);
+        ProgressBar(dossier, "Reputation", 20, 366, 424, 7, squad.Reputation / 100.0, Amber);
+
+        string leader = squad.Members.FirstOrDefault(member => member.CareerId == squad.LeaderCareerId)?.Nickname
+            ?? "LEADER NOT IDENTIFIED";
+        CreateText(dossier, "Squad Leader", "LEADER  /  " + leader, 9, TextMain, 20, 388, 420, 18, true);
+        for (int i = 0; i < squad.Members.Length && i < 4; i++)
         {
-            int index = Array.IndexOf(_squads, item);
-            float y = 82 + index * 54;
-            var row = CreatePanel(panel, "Squad Directory Row " + item.Rank, 14, y, 1306, 48, PanelSoft, false);
-            CreateText(row, "Rank", item.Rank.ToString("00"), 14, Accent, 12, 9, 48, 28, true);
-            string members = item.Squad?.Members is { Length: > 0 }
-                ? string.Join("  /  ", item.Squad.Members.Take(4).Select(m => m.Nickname))
-                : $"{item.Squad?.MemberCount ?? 0} members";
-            CreateText(row, "Squad Name", item.Squad?.Name ?? "UNKNOWN", 11, TextMain, 78, 4, 450, 18, true);
-            CreateText(row, "Squad Members", members, 8, TextMuted, 78, 24, 470, 15, false);
-            string side = item.Squad?.Side?.ToUpperInvariant() ?? "—";
-            CreateText(row, "Faction", side, 9, FactionColor(side), 606, 11, 120, 22, true);
-            CreateText(row, "Score", item.Score.ToString("0.0"), 13, Amber, 770, 9, 100, 24, true);
-            CreateText(row, "Survival", $"{item.SurvivalRate:0}%", 11, TextMain, 900, 10, 90, 22, true);
-            CreateText(row, "Operations", $"{item.ObservedOperations:N0} / {item.SimulatedOperations:N0}", 10, TextMain, 1035, 10, 130, 22, false);
-            CreateText(row, "Popularity", $"{item.Popularity:0}", 11, Accent, 1200, 10, 80, 22, true);
+            var member = squad.Members[i];
+            float y = 414 + i * 25;
+            CreateText(dossier, "Member " + i, member.Nickname, 8, TextMuted, 24, y, 260, 18, false);
+            CreateText(dossier, "Member Role " + i, $"{member.Role.ToUpperInvariant()}  /  LV.{member.Level}",
+                8, Accent, 280, y, 164, 18, false, TextAlignmentOptions.MidlineRight);
         }
     }
 
+
+
     private void BuildNemesisPage()
     {
+        if (!_nemesis.HasEncounteredNemesis)
+        {
+            BuildOverviewPage();
+            return;
+        }
+
         BuildPageHeading("PERSONAL NEMESIS", "A PERSISTENT RIVAL  /  ONE CAREER  /  A HISTORY THAT SURVIVES THE RAID");
         var rival = CreatePanel(_pageRoot!, "Nemesis Dossier", 0, 76, 820, 284, PanelRaised);
         PanelHeading(rival, "RIVAL DOSSIER", "PLAYER-SPECIFIC IDENTITY RECORD", 18);
 
-        string rivalName = !string.IsNullOrWhiteSpace(_nemesis.CurrentNemesisNickname)
+        bool currentRevealed = _nemesis.CurrentNemesisRevealed
+            && !string.IsNullOrWhiteSpace(_nemesis.CurrentNemesisNickname);
+        string rivalName = currentRevealed
             ? _nemesis.CurrentNemesisNickname
             : !string.IsNullOrWhiteSpace(_nemesis.LastNemesisNickname)
-                ? _nemesis.LastNemesisNickname
-                : "NO RIVAL IDENTIFIED";
-        CreateText(rival, "Rival Status", string.IsNullOrWhiteSpace(_nemesis.Status) ? "AWAITING PLAYER ACTIVITY" : _nemesis.Status.ToUpperInvariant(), 9, Accent, 22, 72, 740, 18, true);
-        CreateText(rival, "Rival Name", rivalName, 30, TextMain, 22, 103, 740, 48, true);
-        string identity = !string.IsNullOrWhiteSpace(_nemesis.CurrentNemesisNickname)
+                ? "LAST RIVAL  /  " + _nemesis.LastNemesisNickname
+                : "RIVAL IDENTITY WITHHELD";
+        CreateText(rival, "Rival Status",
+            currentRevealed ? "IDENTITY CONFIRMED  /  ACTIVE RIVAL" : _nemesis.Status.ToUpperInvariant(),
+            9, currentRevealed ? Accent : Amber, 22, 72, 740, 18, true);
+        CreateText(rival, "Rival Name", rivalName, 26, TextMain, 22, 103, 740, 44, true);
+        string identity = currentRevealed
             ? $"{_nemesis.CurrentNemesisSide.ToUpperInvariant()}  /  LEVEL {_nemesis.CurrentNemesisLevel}"
-            : "The network has not assigned a personal rival yet.";
-        CreateText(rival, "Rival Identity", identity, 11, TextMuted, 24, 158, 740, 22, false);
-        CreateImage(rival, "Dossier Rule", 22, 194, 776, 1, Border);
+            : "A replacement identity remains hidden until its first in-raid contact.";
+        CreateText(rival, "Rival Identity", identity, 10, TextMuted, 24, 151, 760, 22, false);
+        CreateImage(rival, "Dossier Rule", 22, 184, 776, 1, Border);
+        string firstContact = string.IsNullOrWhiteSpace(_nemesis.FirstContactUtc)
+            ? "FIRST CONTACT  /  RECORDED"
+            : "FIRST CONTACT  /  " + FormatLastSeen(_nemesis.FirstContactUtc);
+        CreateText(rival, "First Contact", firstContact, 9, Accent, 24, 198, 760, 20, true);
         CreateText(rival, "Rival Record", _nemesis.NemesisDefeatedByPlayer
             ? "RIVAL DEFEATED  /  CAREER RETIRED"
-            : !string.IsNullOrWhiteSpace(_nemesis.CurrentNemesisNickname)
+            : currentRevealed
                 ? "ACTIVE RIVAL  /  IDENTITY PERSISTENT ACROSS ENCOUNTERS"
-                : "RIVAL SELECTION UNLOCKS AT PLAYER LEVEL 10", 9, Amber, 24, 211, 760, 20, true);
+                : "PREVIOUS RIVAL ARCHIVED  /  REPLACEMENT NOT YET ENCOUNTERED",
+            8, Amber, 24, 230, 760, 18, true);
 
         var player = CreatePanel(_pageRoot!, "Player Heat Panel", 840, 76, 494, 284, PanelRaised);
         PanelHeading(player, "PLAYER PROFILE", "NEMESIS SELECTION PARAMETERS", 18);
@@ -633,6 +799,8 @@ public sealed class PmcNetworkOverlay : MonoBehaviour
             CreateText(row, "History Nickname", item.Nickname, 9, Amber, 1030, 12, 240, 20, true, TextAlignmentOptions.MidlineRight);
         }
     }
+
+
 
     private void BuildPopulationPage()
     {
@@ -681,7 +849,9 @@ public sealed class PmcNetworkOverlay : MonoBehaviour
             string json = RequestHandler.GetJson("/pmclife/career/" + Uri.EscapeDataString(careerId));
             _selectedCareer = JsonSerializer.Deserialize<CareerDetailDto>(json, _jsonOptions);
             _selectedCareerId = careerId;
-            if (_selectedCareer?.Career == null)
+            _tab = NetworkTab.Population;
+            RefreshNavigation();
+            if (_selectedCareer?.Career == null
             {
                 _error = "Career details were not returned by the server.";
                 return;
@@ -786,8 +956,9 @@ public sealed class PmcNetworkOverlay : MonoBehaviour
 
     private void PanelHeading(RectTransform parent, string title, string subtitle, float titleSize)
     {
-        CreateText(parent, "Panel Title", title, titleSize, TextMain, 18, 12, 720, 26, true);
-        CreateText(parent, "Panel Subtitle", subtitle, 8, TextMuted, 19, 38, 900, 15, false);
+        float availableWidth = Math.Max(120, parent.rect.width - 36);
+        CreateText(parent, "Panel Title", title, titleSize, TextMain, 18, 12, availableWidth, 26, true);
+        CreateText(parent, "Panel Subtitle", subtitle, 8, TextMuted, 19, 38, availableWidth, 15, false);
         CreateImage(parent, "Panel Heading Divider", 18, 58, parent.rect.width - 36, 1, Border);
     }
 
