@@ -1,5 +1,6 @@
 using HarmonyLib;
 using PMC.Life.Server.Patches;
+using PMC.Life.Server.Runtime;
 using PMC.Life.Server.Persistence;
 using SPTarkov.Common.Models.Logging;
 using SPTarkov.DI.Annotations;
@@ -18,6 +19,7 @@ public sealed class PmcLifeStartup : IOnLoad, IDisposable
     private readonly PopulationService _populationService;
     private readonly EncounterRepository _encounterRepository;
     private readonly WorldSimulationService _worldSimulationService;
+    private readonly PmcProfileService _profileService;
 
     private Harmony? _harmony;
     private Timer? _checkpointTimer;
@@ -29,7 +31,8 @@ public sealed class PmcLifeStartup : IOnLoad, IDisposable
         PopulationRepository populationRepository,
         PopulationService populationService,
         EncounterRepository encounterRepository,
-        WorldSimulationService worldSimulationService
+        WorldSimulationService worldSimulationService,
+        PmcProfileService profileService
     )
     {
         _logger = logger;
@@ -37,6 +40,7 @@ public sealed class PmcLifeStartup : IOnLoad, IDisposable
         _populationService = populationService;
         _encounterRepository = encounterRepository;
         _worldSimulationService = worldSimulationService;
+        _profileService = profileService;
     }
 
     public async Task OnLoadAsync(CancellationToken cancellationToken)
@@ -72,6 +76,15 @@ public sealed class PmcLifeStartup : IOnLoad, IDisposable
             _harmony = null;
             _logger.Warning("[PMC Life] SPT 5.0 PMC generation hook was not found. Native bot generation remains unchanged.");
             return;
+        }
+
+        if (ProfilePatch.TryInstall(_harmony, _profileService))
+        {
+            _logger.Info("[PMC Life] Native PMC profile search and view integration installed.");
+        }
+        else
+        {
+            _logger.Warning("[PMC Life] Native profile search/view hooks were not found. Persistent generation remains enabled.");
         }
 
         _checkpointTimer = new Timer(
@@ -158,6 +171,7 @@ public sealed class PmcLifeStartup : IOnLoad, IDisposable
         SaveImmediately();
 
         BotGenerationPatch.Clear();
+        ProfilePatch.Clear();
         _harmony?.UnpatchSelf();
         _harmony = null;
     }
