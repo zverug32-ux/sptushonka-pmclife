@@ -35,3 +35,6 @@ The GitHub Actions build runs the tests after compiling the server project and b
 23. Legacy schema-v7 state still reveals a current rival whose encounter timestamp predates the new reveal flag.
 
 These are domain tests. They do not replace runtime validation against an actual SPT 5.0.0 server or an in-game raid.
+
+24. A simulated squad operation is written to persistent world activity history.
+25. World-event IDs are idempotent and history retains only the newest 500 records.

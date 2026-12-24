@@ -36,7 +36,18 @@ The client observer currently reports PMC spawns, active time, bot deaths, PMC/s
 
 A successful build verifies compilation against the SPT 5.0 package set, not in-game correctness. Test in a backed-up SPT installation and inspect \`BepInEx/LogOutput.log\` after launching.
 
-## In-game PMC Network
+## In-game PMC Network 0.3.0
+
+Press the **Pause** key to toggle the native Unity Canvas/uGUI PMC Network interface. It includes:
+- **Overview:** persistent population metrics, squad ranking, latest world activity and recently observed operatives.
+- **Squads:** selectable ranking rows and a persistent squad dossier with leader, roster, cohesion, reputation, observed operations and simulated operations.
+- **World Activity:** newest-first event timeline showing simulated squad operations, observed raid outcomes and Nemesis contacts. Source labels keep virtual and in-game records separate.
+- **Operatives:** persistent career registry and detailed dossiers.
+- **Nemesis:** the section stays hidden until the current rival is recorded in one of the player's raids. A replacement identity remains hidden until its own first in-raid contact.
+
+The client refreshes automatically while open and also has a manual Refresh action. First contact means the client observer confirmed that the Nemesis was present in the same raid; it does not claim the player visually spotted the bot.
+
+
 
 Press the **Pause** key to toggle the read-only PMC Network interface. It displays persistent population metrics, squad ranking, operative dossiers and (after first contact) the player's Nemesis dossier. Use the Refresh button to fetch updated server data; the overlay also refreshes automatically while open.
 

@@ -1,4 +1,4 @@
-# Implemented systems — PMC Life 0.11.1
+# Implemented systems — PMC Life 0.12.0
 
 ## Runtime flow
 
@@ -130,3 +130,15 @@ The client source is in `src/PMC.Life.Client`. It targets `net10.0` and uses the
 - The server records first contact from the first accepted cumulative report containing the current Nemesis encounter. This means the rival was present in the same raid and observed by the client bridge; it does not claim that the player visually spotted the bot.
 - After a rival has been revealed once, the archive remains available. A replacement rival remains undisclosed until its own first in-raid contact.
 - Existing schema-v7 saves remain compatible. The visibility rule uses the stored reveal flag and encounter timestamps to recognize an already encountered current rival from an older save.
+
+
+## World Activity — server 0.12.0 / client 0.3.0
+
+- Persistent world-event history is capped at the newest 500 records and deduplicated by event ID.
+- Simulated squad operations generate events with squad, faction, outcome and kill snapshots.
+- Observed raid outcomes generate separate events from accepted in-game telemetry.
+- Nemesis first contact generates a distinct observed event.
+- The in-game World Activity tab shows the newest records and source breakdown.
+- The Overview panel shows the latest world events when available.
+- Event sources remain distinct: Simulated is off-screen world activity; Observed is a confirmed in-game telemetry record.
+- The event history is an additive schema-v7 field. Existing saves initialize an empty history and continue to load without a schema bump.
